@@ -172,7 +172,10 @@ description, checks the GraphQL mutation, reloads the document and verifies
 the Markdown and fresh static build. A single worker owns mutations.
 On failure the server processes and workspace are cleaned up. The full
 CMS check runs in the required validate job without a second independent
-dependency installation. Further Page Builder and icon picker cases are planned.
+dependency installation. A separate synthetic Page Builder document exercises
+block insertion, editing, drag reordering, disabling and deletion, icon library
+search/selection and saved rendering. Further preset, pagination and settings
+cases are planned.
 
 ## Content model
 

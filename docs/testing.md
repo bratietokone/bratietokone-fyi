@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium and isolated CMS workspace/build checks merged and verified in CI; first editor round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build and editor round-trip verified in CI; Page Builder lifecycle and icon scenario proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -93,9 +93,21 @@ a malicious-code sandbox or a complete byte-level audit of every file.
 
 The existing isolated-build command remains available; CI uses the combined
 editor command so baseline build checks are not dropped or unnecessarily
-repeated in a separate workspace. New editor scenarios require successful
-CI verification. Block operations, icons, settings and other locales remain
-planned.
+repeated in a separate workspace. The two initial editor cases passed CI before merging PR #16.
+
+## Page Builder lifecycle
+
+A separate synthetic document makes the block scenario independent of the
+initial title/description round-trip. A shared browser fixture retains the
+same local-only routing and mutation checks. The new browser case adds a Note
+block, edits title/description, searches both icon libraries and selects a
+Tabler icon, verifies save and re-open, drags the block ahead of the hero,
+disables a content block and finally deletes it. Each mutation is saved and
+verified against actual Markdown and/or the Astro response. The final build
+checks the persisted icon, block order and absence of deleted content.
+Only the two synthetic documents may change. The existing required CI runs
+all scenarios; new coverage remains unverified until CI passes. More block
+presets, icon pagination and clearing, settings and locales remain planned.
 
 ## Coverage matrix
 
