@@ -18,7 +18,16 @@ test('global theme mode, visitor precedence and palette persist through Tina', a
 
   const openSettings = () => enterEditor(page, route, mode);
   async function openObject(label: string, field: Locator) {
-    if (!(await field.isVisible())) await page.getByText(label, { exact: true }).click();
+    if (!(await field.isVisible())) {
+      // Tina 3.14.0 GroupField renders the label and optional description
+      // inside the same button. Match the accessible name's label prefix,
+      // not the entire text, and exclude the nested panel's close button.
+      const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\    if (!(await field.isVisible())) await page.getByText(label, { exact: true }).click();');
+      const group = page.getByRole('button', { name: new RegExp('^' + escaped + '(?:\\s|$)') })
+        .and(page.locator('button:not([tabindex="-1"])'));
+      await expect(group).toBeVisible({ timeout: 15000 });
+      await group.click({ timeout: 15000 });
+    }
     await expect(field).toBeVisible();
   }
   async function expectSaved(expectedMode: string, allowed: boolean) {
@@ -38,7 +47,7 @@ test('global theme mode, visitor precedence and palette persist through Tina', a
     await saveDocument(page);
     await expectSaved(value, allowed);
   }
-  async function showSite(expectedMode: string, allowed: boolean) {
+  async function showSite(expectedMode: string, allowed: boolean, palette: string[] = []) {
     // Wait for the dev server to invalidate its imported JSON. Check the
     // values emitted by Astro's inline define:vars script before navigation.
     await expect.poll(async () => {
@@ -46,7 +55,8 @@ test('global theme mode, visitor precedence and palette persist through Tina', a
       if (!response.ok()) return false;
       const html = await response.text();
       return new RegExp('\\bdefaultTheme\\s*=\\s*["\\x27]' + expectedMode + '["\\x27]').test(html) &&
-        new RegExp('\\ballowVisitorSwitcher\\s*=\\s*' + allowed + '\\b').test(html);
+        new RegExp('\\ballowVisitorSwitcher\\s*=\\s*' + allowed + '\\b').test(html) &&
+        palette.every((variable) => html.includes(variable));
     }).toBe(true);
     await page.goto(site);
     await expect(page.locator('main')).toBeVisible();
@@ -148,7 +158,11 @@ test('global theme mode, visitor precedence and palette persist through Tina', a
     await openObject('Accent colours', lightPreset);
     await expect(lightPreset).toHaveValue('green');
 
-    await showSite('system', false);
+    await showSite('system', false, [
+      '--theme-light-primary:#16a34a;',
+      '--theme-dark-primary:#7ab8ee;',
+      '--theme-dark-background:#182331;',
+    ]);
     await expectTheme('dark', '#182331', '#7ab8ee');
     await page.emulateMedia({ colorScheme: 'light' });
     await expectTheme('light', '#ffffff', '#16a34a');
