@@ -4,7 +4,7 @@ import { access, readFile, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, commitWorkspaceBaseline,
-  fixturePath, builderFixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
+  fixturePath, builderFixturePath, widgetFixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -17,7 +17,7 @@ if (editor) {
   await access(browserExecutable, constants.X_OK);
 }
 
-const originalFixtures = [fixturePath, builderFixturePath].map((path) => join(repositoryRoot, path));
+const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath].map((path) => join(repositoryRoot, path));
 for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
 const workspace = await createCmsWorkspace();
 const group = createProcessGroup(workspace);
@@ -43,7 +43,10 @@ try {
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
   await installCmsFixture(workspace);
-  if (editor) await installCmsFixture(workspace, 'builder');
+  if (editor) {
+    await installCmsFixture(workspace, 'builder');
+    await installCmsFixture(workspace, 'widgets');
+  }
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
   await npm(['run', 'tina:check']);
@@ -66,7 +69,7 @@ try {
       await stopServers();
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
-      [fixturePath, builderFixturePath].map((path) => 'M ' + path).sort());
+      [fixturePath, builderFixturePath, widgetFixturePath].map((path) => 'M ' + path).sort());
     await npm(['run', 'build']);
     const savedHtml = await readFile(output, 'utf8');
     assert.match(savedHtml, /CMS browser saved title/);
@@ -79,7 +82,11 @@ try {
     assert.match(builderHtml, /CMS builder original hero/);
     assert.ok(builderHtml.indexOf('CMS builder added note') < builderHtml.indexOf('CMS builder original hero'));
     assert.doesNotMatch(builderHtml, /CMS builder removable content/);
-    console.log('[cms] Saved Markdown, Page Builder changes and fresh static build verified');
+    const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+    assert.match(widgetHtml, /CMS widget settings hero/);
+    assert.match(widgetHtml, /data-spacing="spacious"/);
+    assert.match(widgetHtml, /id="cms-widget-hero"/);
+    console.log('[cms] Saved Markdown, Page Builder changes, widget settings and fresh static build verified');
   }
 } finally {
   try {

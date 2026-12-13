@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 export const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 export const fixturePath = 'src/content/pages/en/cms-test-page.md';
 export const builderFixturePath = 'src/content/pages/en/cms-builder-page.md';
+export const widgetFixturePath = 'src/content/pages/en/cms-widget-settings.md';
 
 // Do not spread process.env. In particular, do not pass through GitHub,
 // Tina Cloud, SSH, npm registry or deployment credentials.
@@ -113,7 +114,11 @@ export async function createCmsWorkspace(sourceRoot = repositoryRoot) {
 }
 
 export async function installCmsFixture(workspace, scenario = 'page') {
-  const fixtures = { page: ['page.md', fixturePath], builder: ['builder.md', builderFixturePath] };
+  const fixtures = {
+    page: ['page.md', fixturePath],
+    builder: ['builder.md', builderFixturePath],
+    widgets: ['widget-settings.md', widgetFixturePath],
+  };
   if (!Object.hasOwn(fixtures, scenario)) throw new Error('Unknown CMS fixture scenario');
   const [filename, path] = fixtures[scenario];
   const source = join(workspace.directory, 'tests/fixtures/cms', filename);
