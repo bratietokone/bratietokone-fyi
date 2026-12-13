@@ -22,7 +22,7 @@ test('global theme mode, visitor precedence and palette persist through Tina', a
       // Tina 3.14.0 GroupField renders the label and optional description
       // inside the same button. Match the accessible name's label prefix,
       // not the entire text, and exclude the nested panel's close button.
-      const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\    if (!(await field.isVisible())) await page.getByText(label, { exact: true }).click();');
+      const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const group = page.getByRole('button', { name: new RegExp('^' + escaped + '(?:\\s|$)') })
         .and(page.locator('button:not([tabindex="-1"])'));
       await expect(group).toBeVisible({ timeout: 15000 });
