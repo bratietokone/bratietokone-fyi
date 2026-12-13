@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: initial browser-test infrastructure proposed; subsequent coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
+Status: initial Chromium baseline merged and verified in CI; expanded public browser coverage proposed; subsequent coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -63,7 +63,18 @@ Known current limitations are not requirements to invent functionality: project/
 
 The initial suite defines six Chromium tests: one for each of five published routes, and one for the static assets and excluded routes. The page checks require HTTP 200, a visible main element, document title, English language, description, matching canonical pathname, and no uncaught page errors. The output check covers favicon files, sitemap, license notices, excluded admin paths, and disabled Russian root. Browser requests to external origins are blocked. The loopback server is a test harness, not a production Nginx simulator.
 
-Not yet implemented: full link traversal, navigation interactions, mobile layout, theme switching, CMS editing, fixture scenarios, screenshots, and other browsers. Do not claim these checks have passed.
+## Expanded public browser coverage
+
+The second browser-test stage adds 33 cases (39 total with the initial six):
+- Header and footer navigation, active header link state, returning home, and mobile menu click/keyboard activation and collapsed state after navigation.
+- Visible same-site link destinations on all five published pages; external destinations and fragment-only controls are not contacted. Resolve same-site absolute links against the local test server without following redirects.
+- System theme updates, manual light/dark toggles on desktop and mobile, persistence across reloads and navigation, system changes after an override, and clearing the override.
+- Current header and footer logo variants, inversion fallback, actual CSS heights and loaded images.
+- Horizontal document overflow at 340, 390, 768 and 1440 px on every current page, plus the expanded mobile menu at 340 px. A one-pixel tolerance accounts for rounding, not actual layout overflow.
+
+Shared browser fixtures block external network requests, report uncaught page errors and local HTTP failures, and disable service workers. The tests exercise the current content/settings baseline; intentional changes to its theme mode, logo settings, or enabled navigation require corresponding review of expectations. Alternate configurations belong in isolated fixture scenarios.
+
+The new cases require a successful CI run before being considered verified. Remaining coverage includes fragment target checks, additional accessibility interactions, CMS editing, alternate settings and locales, populated collections, screenshots, and other browsers.
 
 ## Browser and visual policy
 

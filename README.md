@@ -117,7 +117,7 @@ npm run build
 
 ## Browser regression tests
 
-The initial Playwright suite tests the public static build on a loopback-only
+The Playwright suite tests the public static build on a loopback-only
 server. It does not start TinaCMS or contact the live website.
 
 ```bash
@@ -134,7 +134,9 @@ browser libraries.
 Use `npm run test:e2e:built` only after a successful fresh build. The test
 server copies the build to an isolated temporary directory, excludes the root
 admin directory, rejects non-regular entries, and leaves the original build
-and content unchanged. Port 41731 must be free; the suite never reuses a
+and content unchanged. Browser coverage includes page smoke tests, navigation,
+mobile menu, theme persistence, logo variants, internal link destinations, and
+responsive layout at widths from 340 to 1440 px. Port 41731 must be free; the suite never reuses a
 running server. Reports are ignored by Git. The required CI job runs the same
 built-site tests after the existing quality checks.
 
