@@ -32,7 +32,9 @@ jobs:
           node scripts/check-public-tree.mjs
           bash -n scripts/local-dev.sh
       - name: Verify isolated CMS workspace lifecycle
-        run: npm run test:cms:workspace
+        run: |
+          npm run test:cms:workspace
+          npm run test:visual:workspace
       - run: npm ci --no-audit --no-fund
       - run: npm run tina:check
       - run: npm run astrowind:check
@@ -51,19 +53,16 @@ jobs:
       - name: Run public-site browser tests
         run: npm run test:e2e:built
 
-      - name: Compare public site against reviewed visual baselines
-        id: visual
-        run: npm run test:visual:built
-      - name: Upload public visual regression differences and report
-        if: ${{ failure() && steps.visual.outcome == 'failure' }}
+      - name: Verify isolated Tina editor and fixed-content visual regression
+        id: isolated
+        run: npm run test:cms:editor -- --visual
+      - name: Upload fixed-content visual regression differences and report
+        if: ${{ failure() && steps.isolated.outcome == 'failure' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: public-visual-regression-report
+          name: fixture-visual-regression-report
           path: |
-            test-results/visual-run/
-            test-results/visual-report/
-          if-no-files-found: warn
+            test-results/visual-fixture/visual-run/
+            test-results/visual-fixture/visual-report/
+          if-no-files-found: ignore
           retention-days: 7
-
-      - name: Verify isolated Tina build and browser editor round-trip
-        run: npm run test:cms:editor
