@@ -51,7 +51,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
     "@tinacms/cli": "^3.0.0",
-    "@types/node": "^25.9.1",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.2.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
