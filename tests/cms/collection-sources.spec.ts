@@ -35,7 +35,10 @@ test('collection drafts, publication and widget source filters persist through T
       const html = await response.text();
       return expected.every((value) => html.includes(value));
     }).toBe(true);
-    await page.goto(path);
+    // Close the editor document before loading the public dev page.
+    await page.goto('about:blank', { waitUntil: 'commit', timeout: 15000 });
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    expect(response?.status()).toBe(200);
     await expect(page.locator('main')).toBeVisible();
   }
   async function assertNoDrafts() {
@@ -152,9 +155,27 @@ test('collection drafts, publication and widget source filters persist through T
     await expect(recent.locator('article h3')).toHaveText(['CMS published news', 'CMS published article']);
     await expect(recent).not.toContainText('CMS older article');
     await expect(page.locator('#cms-featured-articles article h3')).toHaveText(['CMS published article']);
-    await expect(page.locator('#cms-news article h3')).toHaveText(['CMS published news']);
+    await expect(page.locator('#cms-news article h3')).toHaveText(['CMS published news', 'CMS reference news']);
     await expect(recent.getByRole('link', { name: 'CMS published article' })).toHaveAttribute('href', '/articles/cms-created/');
     await expect(recent.getByRole('link', { name: 'CMS published news' })).toHaveAttribute('href', '/news/cms-created/');
+    // Keep the real editor-created publication checks in this scenario;
+    // the separate publication-detail scenario uses immutable fixtures.
+    for (const [kind, name] of [['articles', 'article'], ['news', 'news']] as const) {
+      const path = '/' + kind + '/cms-created/';
+      await expect.poll(async () => (await request.get(path, { maxRedirects: 0 })).status()).toBe(200);
+      await recent.getByRole('link', { name: 'CMS published ' + name }).click({ timeout: 15000 });
+      await expect(page).toHaveURL(new RegExp(path + '$'));
+      await expect(page.locator('main h1')).toHaveText('CMS published ' + name);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(page.locator('main time[datetime]').first()).toBeVisible();
+      await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
+      expect(new URL((await page.locator('link[rel="canonical"]').getAttribute('href'))!).pathname).toBe(path);
+      await expect(page.locator('main a[href="/publications/"]')).toBeVisible();
+      if (kind === 'news') {
+        await expect(page.locator('main [data-news-target]')).toHaveAttribute('href', 'https://example.invalid/cms-news');
+      }
+      await showSite(['CMS published news', 'CMS published article']);
+    }
   });
 
   await test.step('Change project source, featured filter and limit in Page Builder', async () => {
