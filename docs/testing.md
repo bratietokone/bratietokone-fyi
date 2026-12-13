@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings and expanded Icon Picker interactions verified in CI; Header/Footer settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions and Header/Footer settings verified in CI; global theme settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -143,8 +143,22 @@ new header style and footer text, and force-hide both. Each save is verified
 against the persisted JSON or Markdown and actual served pages. The final
 build must hide both sections on the override page and show the updated global
 sections on an inheriting page. Only the five synthetic pages and the synthetic
-English settings document may change. The new browser case requires CI
-verification. Theme, logo, other settings and locale scenarios remain planned.
+English settings document were verified in CI before merging PR #20.
+
+## Global theme settings
+
+The editor workspace also installs a fixed synthetic theme JSON, with a
+separate integration check and original-file byte comparison during teardown.
+A browser scenario edits the actual theme settings document: system mode
+tracks OS changes, Light and Dark defaults apply independently of OS, a
+visitor override takes priority when enabled and is ignored when disabled.
+The scenario saves a light accent preset and custom dark primary/background,
+checks JSON and reopened editor values, computed CSS, color-scheme and theme
+color metadata. The final static build must contain the saved palette and no
+visitor toggle element. Five synthetic pages and the two synthetic settings
+documents are the only allowed content/configuration mutations. CI verification
+is required for the new tests. Logo, other settings and locale scenarios
+remain planned.
 
 ## Coverage matrix
 

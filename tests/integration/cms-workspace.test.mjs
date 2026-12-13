@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, commitWorkspaceBaseline,
-  isolatedEnvironment, fixturePath, siteSettingsPath } from '../helpers/cms-workspace.mjs';
+  isolatedEnvironment, fixturePath, siteSettingsPath, themeSettingsPath } from '../helpers/cms-workspace.mjs';
 
 async function fixtureRepo(t) {
   const root = await mkdtemp(join(tmpdir(), 'cms-workspace-test-'));
@@ -118,4 +118,24 @@ test('global settings fixture replaces only the exported copy', async (t) => {
   assert.equal(await readFile(original, 'utf8'), '{"site":"uncommitted local edit"}');
   await workspace.cleanup();
   assert.equal(await readFile(original, 'utf8'), '{"site":"uncommitted local edit"}');
+});
+
+test('theme fixture is isolated from original theme settings', async (t) => {
+  const { directory, git, commit } = await fixtureRepo(t);
+  const original = join(directory, themeSettingsPath);
+  await mkdir(join(directory, 'src/config/theme'), { recursive: true });
+  await writeFile(original, '{"mode":"system"}');
+  await writeFile(join(directory, 'tests/fixtures/cms/theme-settings.json'), '{"mode":"light"}');
+  git('add', '--all');
+  commit();
+  await writeFile(original, '{"mode":"dark"}');
+  const workspace = await createCmsWorkspace(directory);
+  t.after(workspace.cleanup);
+  await assert.rejects(installCmsSettingsFixture(workspace, 'unknown'), /Unknown CMS settings fixture/);
+  const destination = await installCmsSettingsFixture(workspace, 'theme');
+  assert.equal(destination, join(workspace.directory, themeSettingsPath));
+  assert.equal(await readFile(destination, 'utf8'), '{"mode":"light"}');
+  assert.equal(await readFile(original, 'utf8'), '{"mode":"dark"}');
+  await workspace.cleanup();
+  assert.equal(await readFile(original, 'utf8'), '{"mode":"dark"}');
 });
