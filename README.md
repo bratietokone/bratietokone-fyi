@@ -188,7 +188,9 @@ existing local assets, fallback precedence, per-section heights and a forced
 footer theme. The editor workspace also activates Russian only in the exported
 config, installs synthetic managed pages and settings, and exercises creation,
 draft publication, language navigation and independent localized settings.
-The ordinary public build remains English-only.
+The ordinary public build remains English-only. Collection coverage creates and
+publishes synthetic projects, services, articles and news through Tina, checks
+localized widget sources, drafts, filters, limits and manual source switching.
 
 ## Content model
 

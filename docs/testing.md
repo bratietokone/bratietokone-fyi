@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme and logo settings verified in CI; localization round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme, logo and localization verified in CI; collection/source round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -190,8 +190,27 @@ locale home links and Russian internal navigation, and verifies language
 attributes, canonical paths, locale-specific text and settings. The current
 switcher intentionally links to each locale's homepage, not its matching
 translation. The final build verifies Russian routes and content separation.
-No real locale is enabled. Collection and widget-source coverage remains
-planned. CI verification is required.
+No real locale is enabled. The localization scenario passed CI before merging PR #23.
+
+## Collection and widget sources
+
+The disposable editor workspace seeds two source pages and independent
+English/Russian collection records, including excluded drafts, a nonfeatured
+project and an older article. A CMS browser scenario creates draft records in
+Projects, Services, Articles and News using their real creation forms, selects
+publication dates using Tina's calendar, edits and publishes each record,
+reopens the documents and verifies the collection-backed widgets. It tests
+the projects empty state, featured filter, limit, manual source and restoration
+of collection source through the Page Builder. Publications checks source
+selection, featured filtering, chronological ordering and limit. Both locales
+are checked for content separation. The static build and precise permitted
+mutations are checked. No production collection files are changed.
+
+Known product gap: Publications currently emits per-article/news links,
+but those individual detail routes are not implemented. This scenario checks
+the rendered data and link targets, not successful navigation to those
+unimplemented pages. News target resolution, body rich-text editing and
+deletion are not covered. CI verification is required.
 
 ## Coverage matrix
 

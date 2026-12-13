@@ -8,6 +8,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
+import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths } from '../helpers/cms-collections.mjs';
 
 const editor = process.argv.includes('--editor');
 let browserExecutable;
@@ -20,7 +21,7 @@ if (editor) {
 }
 
 const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-  russianPagePath, ...russianRequiredPages].map((path) => join(repositoryRoot, path));
+  russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths].map((path) => join(repositoryRoot, path));
 for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
 const workspace = await createCmsWorkspace();
 const group = createProcessGroup(workspace);
@@ -62,6 +63,7 @@ try {
     await installCmsSettingsFixture(workspace);
     await installCmsSettingsFixture(workspace, 'theme');
     await installCmsLocaleFixtures(workspace);
+    await installCmsCollectionFixtures(workspace);
   }
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
@@ -94,7 +96,8 @@ try {
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
         siteSettingsPath, themeSettingsPath, russianSettingsPath].map((path) => 'M ' + path),
-        '?? ' + russianPagePath].sort());
+        '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path),
+        'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
     const savedHtml = await readFile(output, 'utf8');
     assert.match(savedHtml, /CMS browser saved title/);
@@ -176,7 +179,27 @@ try {
       const localized = await readFile(join(workspace.directory, 'dist/ru', slug, 'index.html'), 'utf8');
       assert.match(localized, /<html\b[^>]*lang="ru"/);
     }
-    console.log('[cms] Saved Markdown, site, theme, logo and locale settings and fresh static build verified');
+    const collectionHtml = await readFile(join(workspace.directory, 'dist/cms-collection-sources/index.html'), 'utf8');
+    const russianCollectionHtml = await readFile(join(workspace.directory, 'dist/ru/cms-collection-sources/index.html'), 'utf8');
+    for (const type of ['project', 'service', 'article', 'news']) {
+      assert.ok(collectionHtml.includes('CMS published ' + type), 'Missing published ' + type);
+      assert.ok(!collectionHtml.includes('CMS excluded draft ' + type), 'Draft leaked: ' + type);
+      assert.ok(!collectionHtml.includes('CMS Russian ' + type), 'Russian entry leaked: ' + type);
+      assert.ok(russianCollectionHtml.includes('CMS Russian ' + type), 'Missing localized ' + type);
+      assert.ok(!russianCollectionHtml.includes('CMS published ' + type), 'English entry leaked: ' + type);
+    }
+    assert.ok(!collectionHtml.includes('CMS regular project'));
+    assert.ok(!collectionHtml.includes('CMS manual project'));
+    assert.ok(collectionHtml.includes('href="https://example.invalid/cms-project"'));
+    const recent = collectionHtml.match(/<section\b[^>]*\bid="cms-recent"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(recent, 'Missing recent publications section');
+    assert.ok(recent.indexOf('CMS published news') < recent.indexOf('CMS published article'));
+    assert.doesNotMatch(recent, /CMS older article/);
+    const savedSourcePage = await readFile(join(workspace.directory, collectionPagePaths.en), 'utf8');
+    assert.match(savedSourcePage, /type:\s+projects\b/);
+    assert.match(savedSourcePage, /featuredOnly:\s+true\b/);
+    assert.match(savedSourcePage, /limit:\s+1\b/);
+    console.log('[cms] Saved Markdown, site, theme, logo, locale and collection sources and fresh static build verified');
   }
 } finally {
   try {
