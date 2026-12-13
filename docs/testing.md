@@ -255,9 +255,10 @@ To capture current real public content without comparing or updating
 the fixture, build the real site and run `npm run test:visual:public`.
 Those optional PNGs live in `test-results/visual-public/` and do not
 produce an approval manifest. This is supplementary inspection, not a CI
-requirement. Normal public functional and responsive checks still run
-against the real build. Any remaining editorial assumptions in those tests
-are a separate audit task.
+requirement. Normal public functional and responsive checks run against
+every generated real HTML route, with the enabled locale and actual theme
+configuration. The 39 detailed component scenarios now run unchanged
+against the same fixed reference build before the 22 visual cases.
 
 The frozen set does not yet include populated project/article/news cards
 or every widget preset; the CMS scenarios cover collection behavior and
@@ -293,7 +294,7 @@ The second browser-test stage adds 33 cases (39 total with the initial six):
 - Current header and footer logo variants, inversion fallback, actual CSS heights and loaded images.
 - Horizontal document overflow at 340, 390, 768 and 1440 px on every current page, plus the expanded mobile menu at 340 px. A one-pixel tolerance accounts for rounding, not actual layout overflow.
 
-Shared browser fixtures block external network requests, report uncaught page errors and local HTTP failures, and disable service workers. The tests exercise the current content/settings baseline; intentional changes to its theme mode, logo settings, or enabled navigation require corresponding review of expectations. Alternate configurations belong in isolated fixture scenarios.
+Shared browser fixtures block external network requests, report uncaught page errors and local HTTP failures, and disable service workers. The original 39 tests now exercise the fixed reference settings rather than the live content. The new public suite discovers generated HTML routes (including article/news pages), requires the dedicated routes of every enabled locale, checks semantic metadata and configured theme, validates same-site HTTP link destinations on desktop and expanded mobile navigation, and checks layout at 340/390/768/1440 px. Explicit canonical overrides and hidden Header/Footer are valid. Missing dedicated pages, broken internal links and real layout overflow remain failures. The live suite has one scenario per generated route plus a static asset/exclusion scenario, so its count grows with the site. It does not test external sites, fragment targets, or independently enumerate all expected source-derived catch-all routes. The isolated CMS starts from the fixed reference dataset before installing its editor fixtures. It no longer requires real Russian pages or synthetic-named slugs to be absent in the original repository. The fixed functional and visual suites reuse one build and one isolated dependency installation.
 
 All 39 cases passed CI before merging PR #11, including the narrow-screen header and footer fixes. Remaining coverage includes fragment target checks, additional accessibility interactions, CMS editing, alternate settings and locales, populated collections, screenshots, and other browsers.
 

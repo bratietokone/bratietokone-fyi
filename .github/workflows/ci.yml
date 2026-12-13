@@ -50,10 +50,10 @@ jobs:
           done
       - name: Install Chromium for browser regression tests
         run: npx --no-install playwright install --with-deps chromium
-      - name: Run public-site browser tests
+      - name: Verify every generated public page and internal links
         run: npm run test:e2e:built
 
-      - name: Verify isolated Tina editor and fixed-content visual regression
+      - name: Verify isolated Tina editor, fixed functional and visual regression
         id: isolated
         run: npm run test:cms:editor -- --visual
       - name: Upload fixed-content visual regression differences and report

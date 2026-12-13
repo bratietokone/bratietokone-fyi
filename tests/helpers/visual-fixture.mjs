@@ -25,7 +25,13 @@ export async function installVisualFixture(workspace) {
   assert.equal(root, await realpath(join(workspace.root, 'source')));
   assert.equal(root, join(await realpath(workspace.root), 'source'));
   for (const path of directories) {
-    await requireRegular(join(root, path), true);
+    // A live collection may legitimately have no tracked directory.
+    await requireRegular(dirname(join(root, path)), true);
+    const existing = await lstat(join(root, path)).catch((error) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (existing) await requireRegular(join(root, path), true);
     await requireRegular(join(root, fixtureRoot, path), true);
   }
   for (const path of [theme, locale]) await requireRegular(join(root, path), false);
@@ -34,7 +40,7 @@ export async function installVisualFixture(workspace) {
   const flag = /(ru:\s*\{\s*label:\s*'Русский',\s*prefix:\s*'ru',\s*enabled:\s*)(true|false)\b/g;
   assert.equal([...config.matchAll(flag)].length, 1, 'Expected one Russian locale flag');
   for (const path of directories) {
-    await rm(join(root, path), { recursive: true, force: false });
+    await rm(join(root, path), { recursive: true, force: true });
     await cp(join(root, fixtureRoot, path), join(root, path), { recursive: true, errorOnExist: true, force: false });
   }
   await cp(join(root, fixtureRoot, theme), join(root, theme));
@@ -55,7 +61,7 @@ export async function clearVisualOutputs(reportRoot) {
   await rm(destination, { recursive: true, force: true });
 }
 
-export async function runVisualFixture(workspace, group, { browserExecutable, reportRoot, capture = false }) {
+export async function runVisualFixture(workspace, group, { browserExecutable, reportRoot, capture = false, functional = false }) {
   const destination = await safeReportDirectory(reportRoot);
   const rel = relative(workspace.directory, destination);
   assert.ok(isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep), 'Reports must be outside the disposable source');
@@ -76,6 +82,9 @@ export async function runVisualFixture(workspace, group, { browserExecutable, re
     await writeFile(join(directory, 'dist/.visual-fixture.json'), JSON.stringify({
       kind: 'fixed-visual-fixture', sourceCommit: workspace.revision,
     }) + '\n', { flag: 'wx' });
+    if (functional) {
+      await group.run('npm', ['run', 'test:e2e:reference:built'], env);
+    }
     if (capture) {
       await group.run('npm', ['run', 'test:visual:capture'], env);
       await group.run('npm', ['run', 'test:visual:verify-capture'], env);

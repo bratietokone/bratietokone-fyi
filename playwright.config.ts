@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const baseURL = 'http://127.0.0.1:41731';
 
 export default defineConfig({
-  testDir: './tests/e2e',
+  testDir: './tests/public',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

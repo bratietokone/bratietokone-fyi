@@ -1,0 +1,127 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Page, APIRequestContext } from '@playwright/test';
+import { expect, test } from '../helpers/public-browser';
+import { getEnabledLocales, localeConfig } from '../../src/i18n/config';
+import { localePath } from '../../src/i18n/paths';
+import { site } from '../../src/config/site';
+import { getThemeConfig } from '../../src/lib/theme';
+
+const root = new URL('../../dist/', import.meta.url);
+const dist = decodeURIComponent(root.pathname);
+const enabled = getEnabledLocales();
+const theme = getThemeConfig();
+
+// Enumerate the actual deployable index pages, not a fixed list of content
+// slugs. Keep private admin and generated asset directories out of scope.
+function routes(directory: string, parts: string[] = []): string[] {
+  const result: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (parts.length === 0 && ['admin', '_astro'].includes(entry.name)) continue;
+      result.push(...routes(join(directory, entry.name), [...parts, entry.name]));
+    } else if (entry.isFile() && entry.name === 'index.html') {
+      result.push(parts.length ? '/' + parts.map(encodeURIComponent).join('/') + '/' : '/');
+    }
+  }
+  return result;
+}
+const published = routes(dist).sort();
+for (const locale of enabled) {
+  for (const path of ['/', '/services/', '/projects/', '/publications/']) {
+    if (!published.includes(localePath(locale, path))) {
+      throw new Error('Missing required built route: ' + localePath(locale, path));
+    }
+  }
+}
+function expectedLocale(path: string) {
+  return enabled.find((locale) => localeConfig.locales[locale].prefix &&
+    path.startsWith('/' + localeConfig.locales[locale].prefix + '/')) ?? localeConfig.defaultLocale;
+}
+
+async function checkLayout(page: Page, path: string, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect.poll(() => page.evaluate(() =>
+    Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) -
+      document.documentElement.clientWidth), { message: path + ' overflows at ' + width + ' px' }).toBeLessThanOrEqual(1);
+  // Hidden chrome is an intentional setting, not a missing-page error.
+  const footer = page.locator('body > footer');
+  if (await footer.count()) {
+    const overflowing = await footer.evaluate((element) => {
+      const width = document.documentElement.clientWidth;
+      return Array.from(element.querySelectorAll('a, p, span, li, div')).filter((child) => {
+        const rect = child.getBoundingClientRect();
+        return rect.width > 0 && (rect.left < -1 || rect.right > width + 1);
+      }).map((child) => child.tagName + ':' + (child.getAttribute('class') ?? ''));
+    });
+    expect(overflowing, path + ' footer overflow at ' + width + ' px').toEqual([]);
+  }
+}
+
+async function checkLinks(page: Page, request: APIRequestContext, origin: string, seen: Set<string>) {
+  const hrefs = await page.locator('a[href]:visible').evaluateAll((anchors) =>
+    anchors.map((anchor) => anchor.getAttribute('href') ?? ''));
+  for (const href of hrefs) {
+    if (!href || href.startsWith('#')) continue;
+    const url = new URL(href, page.url());
+    if (url.origin !== origin && url.origin !== new URL(site.url).origin) continue;
+    const target = url.pathname + url.search;
+    if (seen.has(target)) continue;
+    seen.add(target);
+    const response = await request.get(origin + target, { maxRedirects: 0 });
+    expect(response.status(), page.url() + ' links to ' + target).toBe(200);
+  }
+}
+
+for (const path of published) {
+  test('live route, links and responsive layout: ' + path, async ({ page, request, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    await page.emulateMedia({ colorScheme: 'light' });
+    const response = await page.goto(path, { waitUntil: 'load' });
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page).toHaveTitle(/\S/);
+    await expect(page.locator('html')).toHaveAttribute('lang', expectedLocale(path));
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /\S/);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(canonical).toBeTruthy();
+    // SEO permits an explicit canonical override, including an external URL.
+    expect(['http:', 'https:']).toContain(new URL(canonical!).protocol);
+    const expectedTheme = theme.mode === 'dark' ? 'dark' : 'light';
+    await expect(page.locator('html')).toHaveAttribute('data-theme', expectedTheme);
+    await expect(page.locator('html')).toHaveCSS('color-scheme', expectedTheme);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', theme[expectedTheme].background);
+    const seen = new Set<string>();
+    for (const width of [1440, 768, 390, 340]) {
+      await checkLayout(page, path, width);
+      await checkLinks(page, request, origin, seen);
+    }
+    const menu = page.locator('header[data-style] button[data-menu-toggle]');
+    if (await menu.isVisible()) {
+      await menu.click();
+      await expect(menu).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('header[data-style] nav[data-menu]')).toBeVisible();
+      await checkLayout(page, path, 340);
+      await checkLinks(page, request, origin, seen);
+      await menu.click();
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    }
+  });
+}
+
+test('live assets, admin exclusion and disabled locale roots', async ({ request }) => {
+  for (const path of ['/favicon.ico', '/favicon-16x16.png', '/favicon-32x32.png',
+    '/apple-touch-icon.png', '/sitemap-index.xml', '/licenses/README.txt']) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(200);
+    expect((await response.body()).length, path).toBeGreaterThan(0);
+  }
+  const excluded = ['/admin/', '/admin/index.html'];
+  for (const locale of Object.keys(localeConfig.locales) as (keyof typeof localeConfig.locales)[]) {
+    if (!enabled.includes(locale) && localeConfig.locales[locale].prefix) excluded.push(localePath(locale, '/'));
+  }
+  for (const path of excluded) {
+    expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
+  }
+});
