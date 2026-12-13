@@ -40,7 +40,7 @@
     "@tinacms/astro": "^0.7.0",
     "astro": "^7.4.0",
     "astro-icon": "^1.1.5",
-    "tailwind-merge": "^3.6.0",
+    "tailwind-merge": "^3.7.3",
     "unpic": "^4.2.2"
   },
   "devDependencies": {
