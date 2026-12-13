@@ -327,6 +327,23 @@ Original source code is [MIT](LICENSE). Original editorial text is [CC BY 4.0](L
 
 See [licensing scope](LICENSES/README.md), [brand notice](LICENSES/BRAND.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
+## Dependency maintenance
+
+Dependabot checks npm and GitHub Actions weekly. Version-update pull requests
+are limited to two for npm and one for GitHub Actions; Tailwind-related packages
+and GitHub Actions are grouped within their respective ecosystems.
+
+Automatic rebasing is disabled to reduce repeated CI runs during active
+development. Existing Dependabot PRs may retain the previous rebasing behavior
+for 30 days from their creation. Update the selected dependency PR against
+current main when it is ready for review, and require a successful `validate`
+check before merging. Review grouped updates for compatibility and preserve
+the full-SHA action pinning policy. No automatic merging is enabled.
+
+These limits apply to version updates, not security alerts or the separate
+security-update PR limit. Review security alerts independently and prioritize
+fixes when needed. See the [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
+
 ## Contributions and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
