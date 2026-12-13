@@ -29,3 +29,7 @@ The site also uses the following separately licensed materials:
 The icon collections are consumed through the corresponding Iconify JSON packages. The upstream Flat Color Icons notice offers a choice of MIT or Good Boy License; this project uses the MIT option. The standard MIT terms are reproduced with attribution for clarity.
 
 The notices in [`public/licenses/`](public/licenses/) are included in the static build so the distributed fonts and icons retain their notices. The AstroWind MIT notice is also included. Other npm dependencies retain their own license terms and notices; see the lockfile and installed packages. The repository does not redistribute the full node_modules tree.
+
+## Development-only browser testing
+
+Playwright Test, Playwright and Playwright Core are development dependencies under Apache-2.0. They are not shipped as website assets. See the [upstream license](https://github.com/microsoft/playwright/blob/v1.66.0/LICENSE) and installed package notices. The downloaded browsers and their third-party components have their own licensing terms.

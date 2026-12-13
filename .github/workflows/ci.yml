@@ -43,3 +43,7 @@ jobs:
           for notice in public/licenses/*.txt; do
             cmp -- "$notice" "dist/licenses/${notice##*/}"
           done
+      - name: Install Chromium for browser regression tests
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Run public-site browser tests
+        run: npm run test:e2e:built

@@ -115,6 +115,32 @@ npm run build
 
 `astrowind:check` verifies that every widget in the pinned upstream AstroWind snapshot is accounted for by our Widget Registry or a global adapter. A new upstream widget therefore cannot silently disappear from the local editing experience.
 
+## Browser regression tests
+
+The initial Playwright suite tests the public static build on a loopback-only
+server. It does not start TinaCMS or contact the live website.
+
+```bash
+npm ci
+npm run test:e2e:install  # install the pinned Playwright Chromium browser
+npm run test:e2e          # build and run browser checks
+```
+
+On a supported Linux CI image, use the local Playwright CLI with
+`npx --no-install playwright install --with-deps chromium` to install browser
+system dependencies as well. Other Linux distributions may require additional
+browser libraries.
+
+Use `npm run test:e2e:built` only after a successful fresh build. The test
+server copies the build to an isolated temporary directory, excludes the root
+admin directory, rejects non-regular entries, and leaves the original build
+and content unchanged. Port 41731 must be free; the suite never reuses a
+running server. Reports are ignored by Git. The required CI job runs the same
+built-site tests after the existing quality checks.
+
+See [testing architecture](docs/testing.md) for implemented coverage, planned
+CMS isolation, and the staged regression strategy.
+
 ## Content model
 
 Astro exposes six logical collections:

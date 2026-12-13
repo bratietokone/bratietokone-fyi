@@ -1,0 +1,89 @@
+# Testing architecture and regression strategy
+
+Status: initial browser-test infrastructure proposed; subsequent coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
+
+## Baseline
+
+The initial public source release is 0566e0d2a915aa7aff3809b6c0e16768250af4dc. Local and GitHub CI validation succeeded with Node.js 22.22.3 and npm 10.9.8: 37 upstream widgets accounted for, five static pages, no Astro type errors or warnings (six deprecation hints). Keep this baseline while introducing browser regression tests. Do not mix framework upgrades with test infrastructure changes.
+
+## Existing checks
+
+| Check | Coverage | Direction |
+| --- | --- | --- |
+| check-public-tree.mjs | Tracked files and configured secret patterns | Retain; not a comprehensive secret scanner |
+| check-tina-icon-picker.mjs | React static rendering and pagination | Retain, add browser interactions |
+| check-theme-logo.mjs | Logo resolution and source/schema contracts | Retain, add computed-style and browser coverage |
+| check-section-spacing.mjs | Spacing resolution and source contracts | Retain, add actual layout checks |
+| check-favicon.mjs | PNG/ICO structure and HTML head references | Retain, add served asset checks |
+| check-astrowind-widgets.mjs | Upstream inventory and dark-theme compatibility | Retain, add representative render tests |
+| npm run tina:check | Local Tina build and existing smoke checks | Retain, add editor round-trip tests |
+| astro check / astro build | Type checking and static compilation | Retain, add HTTP/browser checks of build output |
+
+Source-pattern assertions are useful contracts but are not evidence of runtime behavior. The registry remains the sole Page Builder schema source. Tests must not introduce a parallel registry or duplicate the entire application configuration.
+
+## Target layout
+
+    tests/
+      unit/          # pure functions and domain rules
+      integration/   # schema, data sources and rendering contracts
+      e2e/           # public-site browser scenarios
+      cms/           # local editor and persistence scenarios
+      visual/        # screenshot specifications and reviewed baselines
+      fixtures/      # synthetic localized documents, settings and assets
+      helpers/       # shared test utilities, server lifecycle, isolation
+    playwright.config.ts
+
+Create directories as their tests are implemented. Keep existing scripts and commands working; reorganize only when justified. Prefer Node's built-in test runner for pure logic where practical. Playwright Test is the browser runner, pinned in package.json and the lockfile. Avoid extra frameworks without a demonstrated need. Module boundaries follow responsibilities, not arbitrary line counts.
+
+## Test environments and isolation
+
+- Public E2E: serve a fresh static build over loopback, not the live site. Test the five currently published routes directly, including routes intentionally absent from navigation.
+- CMS E2E and alternate settings/locales: use a disposable checkout of the exact tested source, including its own content, Tina generated output and Astro cache. Use synthetic fixtures only. Do not edit the developer's checkout, existing publications or production data. Never copy ignored local configuration, archive history or credentials into the test checkout.
+- Use an explicit allowlist of necessary environment variables for CMS processes; do not load real cloud or deployment credentials. Run local Tina and Astro on loopback. Reserve distinct ports, require readiness checks, and fail if another process owns the intended test endpoint. Use one worker for CMS mutations until each worker has its own checkout and backend.
+- Use browser contexts with isolated storage. Wait on observable readiness and use web-first assertions; avoid fixed sleeps. Ensure teardown terminates owned processes and removes only test-owned directories. Failed runs must not modify the active content checkout.
+- Tina's build generates public/admin/index.html. A raw build after Tina validation may include admin assets. Test the deployable output after explicit admin removal, not an assumption that raw dist is already sanitized. The initial test helper copies dist to a temporary directory, excludes root admin, and rejects non-regular entries. Keep CI/deploy validation aligned; test regular files, nonempty homepage, notices and no admin paths. Do not connect a deployment target.
+
+## Coverage matrix
+
+| Area | Scenarios | Level |
+| --- | --- | --- |
+| Routing | Dedicated and catch-all route rules, five current routes, HTTP responses, links actually enabled in navigation, no duplicate paths | Unit, integration, E2E |
+| Localization | English default without prefix; Russian disabled by default; enabled Russian with complete synthetic mandatory pages; translation keys and absent optional translations | Unit, integration, E2E |
+| Content | Empty collections, draft exclusion for collection sources, locale filtering, manual and collection sources, featured filters and limits, Markdown/MDX fixture rendering | Integration, E2E |
+| Page Builder | Registry/schema/template agreement, disabled blocks, representative presets, header/footer inherit/show/hide, ordering and spacing | Integration, CMS, E2E |
+| Theme | Light/dark/system resolution, visitor switcher allowed/disabled, reload persistence, OS color scheme changes, theme metadata, palettes, logo fallback and dimensions | Unit, E2E, visual |
+| Header/footer | Desktop/mobile navigation, accessibility state of menu, keyboard interaction, configured visible links, locale switcher, global and per-page overrides | E2E, visual |
+| TinaCMS | Open editor and document, edit fields, add/remove/reorder blocks, search/select icon, save, confirm actual Markdown/JSON change and resulting page, reload editor | CMS |
+| Output | Canonical, title, description, robots metadata, sitemap, favicon and assets, no unexpected local HTTP failures or uncaught page errors | Integration, E2E |
+| Security | Tracked-file scan, dependency audit reporting, sanitized publish tree, no live credentials or admin output in release | Static, integration |
+
+Known current limitations are not requirements to invent functionality: project/service cards do not have dedicated detail routes; article/news source URLs need validation when content is populated, since no corresponding per-item route currently exists. Treat such gaps as explicit findings, not a reason to silently ignore broken links or implement unrelated features in the test PR. Tina collections currently use Markdown format; test MDX support in the Astro content layer separately from the editor's supported formats. All 37 widgets are accounted for by static inventory, not yet verified in a browser.
+
+## Initial suite
+
+The initial suite defines six Chromium tests: one for each of five published routes, and one for the static assets and excluded routes. The page checks require HTTP 200, a visible main element, document title, English language, description, matching canonical pathname, and no uncaught page errors. The output check covers favicon files, sitemap, license notices, excluded admin paths, and disabled Russian root. Browser requests to external origins are blocked. The loopback server is a test harness, not a production Nginx simulator.
+
+Not yet implemented: full link traversal, navigation interactions, mobile layout, theme switching, CMS editing, fixture scenarios, screenshots, and other browsers. Do not claim these checks have passed.
+
+## Browser and visual policy
+
+Run Chromium smoke and functional tests on every PR. Add Firefox and WebKit as an extended suite after the basic suite is stable. Use desktop and mobile viewport projects, accessible selectors and semantic assertions; add stable test identifiers only when necessary. Use deterministic fixture data, fixed viewport, fonts, locale, timezone, reduced motion and disabled animations as appropriate for screenshots. Generate and review reference images in a documented reproducible environment; do not automatically accept screenshot changes. Only synthetic public-safe screenshots, traces and reports may be uploaded to public CI, with short retention. Keep local reports, browser state and transient test workspaces ignored by Git.
+
+## CI and local interface
+
+Preserve the required GitHub Actions check named validate and its app binding. Integrate the browser suite into that job, or explicitly introduce a required aggregate check before splitting the job. Continue using read-only default permissions, SHA-pinned allowed GitHub actions, approval for external contributions, and no deployment secrets. Install browser binaries through the pinned Playwright CLI rather than adding an unreviewed external action. CI tests must fail on assertion failures, startup failures or missing required coverage; do not treat retries as a substitute for fixing flakes.
+
+Initial commands: npm run test:e2e:install (Chromium installation), npm run test:e2e (fresh build and browser tests), npm run test:e2e:built (tests after a successful build). The same commands should work on a compatible local Linux workstation, CI and a future isolated test VM. Future unit, integration, CMS, visual and aggregate commands will be documented as implemented.
+
+## Delivery sequence and acceptance
+
+1. Inventory and architecture (this document).
+2. Add Playwright, lockfile, ignored output paths, server lifecycle and minimal Chromium smoke suite. Verify installation and test execution locally and in CI.
+3. Expand public E2E and integration coverage: navigation, mobile, theme, SEO and sanitized output.
+4. Add isolated CMS workspace and editor round-trip tests. Demonstrate that developer content stays unchanged, including on failure.
+5. Add synthetic localized and collection fixtures, representative widget/preset coverage and settings overrides.
+6. Add reviewed visual baselines and extended browser coverage.
+7. Complete CI quality gate and documentation. Verify a deliberately failing test fails the gate before relying on it; never merge deliberately failing tests to main.
+8. Modernize Node.js, Astro, TinaCMS, TypeScript and dependencies in focused PRs using the baseline suite to identify regressions. Re-audit security and licenses. Production deployment remains disabled until separately approved.
+
+For each PR: fetch current main, preserve existing checks, inspect the diff for public-safe metadata and content, run the relevant local tests, require the green CI check, and document remaining gaps. Never claim planned coverage has already been implemented. Never weaken a failing test merely to make CI pass; investigate whether the expectation or implementation is wrong.
