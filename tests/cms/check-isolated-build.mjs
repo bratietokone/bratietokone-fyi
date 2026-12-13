@@ -119,7 +119,32 @@ try {
       assert.match(html, /--theme-dark-background:#182331;/);
       assert.doesNotMatch(html, /<aw-theme-toggle\b/);
     }
-    console.log('[cms] Saved Markdown, widget settings, cleared icon, site and theme settings and fresh static build verified');
+    const finalSite = JSON.parse(await readFile(join(workspace.directory, siteSettingsPath), 'utf8'));
+    assert.equal(finalSite.general.logoLight, '/images/bratietokone_logo.png');
+    assert.equal(finalSite.general.logoDark, '/images/bratietokone_logo_compact.png');
+    assert.equal(finalSite.general.logo, '/images/bratietokone_logo_micro.png');
+    assert.equal(finalSite.general.logoDarkFallback, 'invert');
+    assert.equal(finalSite.general.logoAlt, 'CMS saved logo');
+    assert.equal(finalSite.header.logoHeight, 64);
+    assert.equal(finalSite.footer.logoHeight, 36);
+    assert.equal(finalSite.footer.theme, 'inherit');
+    // Match each header/footer independently, not images elsewhere in the page.
+    for (const [section, height] of [['header', 64], ['footer', 36]]) {
+      const markup = savedHtml.match(new RegExp('<' + section + '\\b[^>]*>[\\s\\S]*?</' + section + '>'))?.[0];
+      assert.ok(markup, 'Missing ' + section);
+      for (const [variant, source] of [
+        ['light', '/images/bratietokone_logo.png'],
+        ['dark', '/images/bratietokone_logo_compact.png'],
+      ]) {
+        const image = markup.match(new RegExp('<img\\b[^>]*class="[^"]*site-theme-logo__' + variant + '[^"]*"[^>]*>'))?.[0];
+        assert.ok(image, 'Missing ' + section + ' ' + variant + ' logo');
+        assert.ok(image.includes('src="' + source + '"'));
+        assert.ok(image.includes('alt="CMS saved logo"'));
+        assert.match(image, new RegExp('height:\\s*' + height + 'px'));
+        assert.doesNotMatch(image, /site-theme-logo__invert/);
+      }
+    }
+    console.log('[cms] Saved Markdown, widget settings, cleared icon, site, theme and logo settings and fresh static build verified');
   }
 } finally {
   try {

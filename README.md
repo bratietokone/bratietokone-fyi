@@ -183,7 +183,9 @@ also uses a synthetic English settings document and a fifth page for global
 Header/Footer visibility, style, text and per-page overrides. The original
 settings are never replaced in the active checkout. A separate synthetic theme
 JSON supports testing CMS theme modes, visitor overrides, accent presets,
-custom colors and rendered metadata. Logo and other settings cases are planned.
+custom colors and rendered metadata. Logo coverage uses Tina's Media Manager,
+existing local assets, fallback precedence, per-section heights and a forced
+footer theme. Other settings cases are planned.
 
 ## Content model
 
