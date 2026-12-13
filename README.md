@@ -150,11 +150,13 @@ npm run test:visual:verify-capture  # compare again without updates, seal manife
 npm run test:visual:built          # strict comparison against reviewed PNGs
 ```
 
-Generate reference candidates in the Ubuntu 24.04 CI environment with the
-pinned Chromium version. Inspect the CI artifact before approving the PNGs
-and manifest in `tests/visual-baselines/`. During bootstrap, the CI pass
-checks repeatability only. The strict command fails until approved
-baselines are committed and never updates them automatically.
+The initial 22 reference PNGs were reviewed and approved from CI run
+49151614033. The required CI job now compares against the approved PNGs and
+manifest in `tests/visual-baselines/` without updating them. Visual failures
+upload a public comparison report and differences for seven days.
+Generate any replacement candidates in the Ubuntu 24.04 reference
+configuration with pinned Chromium, and explicitly review changes before
+committing updated PNGs and manifest.
 
 See [testing architecture](docs/testing.md) for implemented coverage and
 the staged regression strategy.

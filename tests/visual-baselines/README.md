@@ -1,11 +1,10 @@
 # Reviewed public visual baselines
 
-This directory is intentionally empty of images during bootstrap. The
-first CI capture produces candidates, not approved screenshots.
+The owner reviewed and approved these 22 public-site PNGs on 2026-12-13.
+Source: [CI run 49151614033](https://github.com/bratietokone/bratietokone-fyi/actions/runs/49151614033), artifact 16692052353. Both candidate capture and repeatability comparison passed.
 
-Copy the 22 reviewed PNGs and their matching `manifest.json` from the
-public visual candidate artifact into this directory. Review every image
-before committing. Keep this directory out of capture/update commands.
-After installing the baseline, switch the existing CI step to
-`npm run test:visual:built` (see docs/testing.md). A missing or modified
-baseline must fail comparison, not silently generate a replacement.
+The manifest preserves the original CI provenance and SHA-256 of every PNG.
+The required CI comparison uses `npm run test:visual:built` and does not
+update approved snapshots. To change the baseline intentionally, generate
+and compare candidates in the reference Ubuntu/Chromium environment, review
+all differences, and explicitly commit the approved PNGs and manifest.

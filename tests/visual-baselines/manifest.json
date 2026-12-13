@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "sourceCommit": "4669e3ebe50619f034b25bc3a0769bf5df5d3e38",
+  "playwright": "1.66.0",
+  "chromium": [
+    {
+      "name": "chromium",
+      "revision": "1259",
+      "installByDefault": true,
+      "browserVersion": "160.0.8195.19",
+      "title": "Chrome for Testing"
+    },
+    {
+      "name": "chromium-headless-shell",
+      "revision": "1259",
+      "installByDefault": true,
+      "browserVersion": "160.0.8195.19",
+      "title": "Chrome Headless Shell"
+    }
+  ],
+  "platform": "linux",
+  "arch": "x64",
+  "kernel": "7.0.0-1020-azure",
+  "osRelease": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "runnerImage": "ubuntu24",
+  "runnerImageVersion": "20261129.29.1",
+  "files": {
+    "about-desktop-dark.png": "cad4333866c53a53ba886f5a806d15651e70114dd9ae9450438a2741042313d0",
+    "about-desktop-light.png": "5cfe97cab60b6b79c150f239d241eb9ebdac43a890aac3865523640937655c3f",
+    "about-mobile-dark.png": "db23d19d72ba3c1a4e5ba8c6b9b5b48d240d2d86c75cac9260e139a74e868bcc",
+    "about-mobile-light.png": "c8db0f419fd1e7b738e52d6bfe9981b0f2f66eca75b9b09c3b6618209b35c284",
+    "home-desktop-dark.png": "602d38bc545dc5c79017ec201ee8af34ce689e3969b34481bc2ab2eb881678d9",
+    "home-desktop-light.png": "10c27297ea57f1e6572530ac3e651ae483f4b33ff05a730787842f7ee6727cf9",
+    "home-mobile-dark-menu-open.png": "e0ed5a4d12fe0615e65f3ae38ca4bf8ed3b6694698a07f68dd7869236d81ae10",
+    "home-mobile-dark.png": "b69f163ba72d992656ec1db7efdfcb4856703db042ca5e383a504a91359cc11f",
+    "home-mobile-light-menu-open.png": "1ee03a2997992e2b51b3bcb6c210ad5f4e9325165f8e44f2f9647fed58a028b4",
+    "home-mobile-light.png": "95b48248bf32f58c05f6910f0484711ff0a97f51191322a697e392e643f24551",
+    "projects-desktop-dark.png": "d234a8d7001bb2b576049e4e5828bfb6024981025684c6c8aff8732b4fc9d1a9",
+    "projects-desktop-light.png": "d5997f91f4bda34124d64f8f9083b736902c3282fcc41d987706dc21b8779465",
+    "projects-mobile-dark.png": "196b57121c181de8c9ca3c6b3e070070c01f5766b846cb67a89fe1029c2e1d73",
+    "projects-mobile-light.png": "d3535cef347993a4df9d3f945c9b065978e6940676ed149492cd6133383f6426",
+    "publications-desktop-dark.png": "27baac95347b2d0571f58fefe8571713ec52eb57dac5c8d641985d75f89985bd",
+    "publications-desktop-light.png": "f450ed2b1e31d378c840a244bf9306398c4a81a9aba902dccd464a53bb4cfbc1",
+    "publications-mobile-dark.png": "37379f1dac2438d48d691d8501e80453c30256474a0154eac3d321ed93c088f0",
+    "publications-mobile-light.png": "d2a5e981b492697734b2ae82f4575f4d15622868933bf51f9b7a08df5590b1eb",
+    "services-desktop-dark.png": "ae9e2464f5492cea37bec074ef47dd87ef22b4c52e7898be9134eeb7c0468cdb",
+    "services-desktop-light.png": "1a69dd817b59d036592de949206865aac21d3a4f3b87c5f2d8233ce5ee052f25",
+    "services-mobile-dark.png": "457dcb69df567f5f3e7ad3f18fb75a8f5c5bd500b84652e447015032b7e8e779",
+    "services-mobile-light.png": "0fc01b281c99626e10a961772fcf231ee72604e601aa964701575a7a2a9b6d46"
+  }
+}
