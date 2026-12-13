@@ -4,7 +4,7 @@ import { access, readFile, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, commitWorkspaceBaseline,
-  fixturePath, builderFixturePath, widgetFixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
+  fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -17,7 +17,7 @@ if (editor) {
   await access(browserExecutable, constants.X_OK);
 }
 
-const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath].map((path) => join(repositoryRoot, path));
+const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath].map((path) => join(repositoryRoot, path));
 for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
 const workspace = await createCmsWorkspace();
 const group = createProcessGroup(workspace);
@@ -46,6 +46,7 @@ try {
   if (editor) {
     await installCmsFixture(workspace, 'builder');
     await installCmsFixture(workspace, 'widgets');
+    await installCmsFixture(workspace, 'icons');
   }
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
@@ -69,7 +70,7 @@ try {
       await stopServers();
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
-      [fixturePath, builderFixturePath, widgetFixturePath].map((path) => 'M ' + path).sort());
+      [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath].map((path) => 'M ' + path).sort());
     await npm(['run', 'build']);
     const savedHtml = await readFile(output, 'utf8');
     assert.match(savedHtml, /CMS browser saved title/);
@@ -86,7 +87,10 @@ try {
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);
     assert.match(widgetHtml, /id="cms-widget-hero"/);
-    console.log('[cms] Saved Markdown, Page Builder changes, widget settings and fresh static build verified');
+    const iconHtml = await readFile(join(workspace.directory, 'dist/cms-icon-picker/index.html'), 'utf8');
+    assert.match(iconHtml, /CMS icon picker synthetic callout/);
+    assert.doesNotMatch(iconHtml, /data-icon="(?:tabler:(?:server|cpu)|flat-color-icons:about)"/);
+    console.log('[cms] Saved Markdown, Page Builder changes, widget settings, cleared icon and fresh static build verified');
   }
 } finally {
   try {
