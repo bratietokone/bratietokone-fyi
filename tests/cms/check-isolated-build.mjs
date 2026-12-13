@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { access, readFile, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
-import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, commitWorkspaceBaseline,
+import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, installCmsLocaleFixtures, commitWorkspaceBaseline,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-  siteSettingsPath, themeSettingsPath, repositoryRoot } from '../helpers/cms-workspace.mjs';
+  siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
+  russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -18,7 +19,8 @@ if (editor) {
   await access(browserExecutable, constants.X_OK);
 }
 
-const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath].map((path) => join(repositoryRoot, path));
+const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
+  russianPagePath, ...russianRequiredPages].map((path) => join(repositoryRoot, path));
 for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
 const workspace = await createCmsWorkspace();
 const group = createProcessGroup(workspace);
@@ -34,17 +36,21 @@ const git = (directory, args) => execFileSync('git', args, {
 });
 const contentStatus = (directory) => git(directory, [
   'status', '--porcelain=v1', '--untracked-files=all', '--',
-  'src/content', 'src/config/theme',
+  'src/content', 'src/config/theme', localeConfigPath,
 ]);
 
 let originalHome;
 let originalSettings;
 let originalTheme;
+let originalRussianSettings;
+let originalLocaleConfig;
 let originalStatus;
 try {
   originalHome = await readFile(join(repositoryRoot, 'src/content/pages/en/home.md'));
   originalSettings = await readFile(join(repositoryRoot, siteSettingsPath));
   originalTheme = await readFile(join(repositoryRoot, themeSettingsPath));
+  originalRussianSettings = await readFile(join(repositoryRoot, russianSettingsPath));
+  originalLocaleConfig = await readFile(join(repositoryRoot, localeConfigPath));
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
   await installCmsFixture(workspace);
@@ -55,6 +61,7 @@ try {
     await installCmsFixture(workspace, 'chrome');
     await installCmsSettingsFixture(workspace);
     await installCmsSettingsFixture(workspace, 'theme');
+    await installCmsLocaleFixtures(workspace);
   }
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
@@ -65,6 +72,13 @@ try {
   const html = await readFile(output, 'utf8');
   assert.match(html, /CMS fixture baseline heading/);
   assert.match(html, /CMS fixture content/);
+  if (editor) {
+    const russianHome = await readFile(join(workspace.directory, 'dist/ru/index.html'), 'utf8');
+    assert.match(russianHome, /<html\b[^>]*lang="ru"/);
+    await assert.rejects(stat(join(workspace.directory, 'dist/ru/cms-test-page/index.html')), { code: 'ENOENT' });
+  } else {
+    await assert.rejects(stat(join(workspace.directory, 'dist/ru/index.html')), { code: 'ENOENT' });
+  }
   console.log('[cms] Isolated Tina build and synthetic page rendering verified');
 
   if (editor) {
@@ -78,8 +92,9 @@ try {
       await stopServers();
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
-      [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath, siteSettingsPath, themeSettingsPath]
-        .map((path) => 'M ' + path).sort());
+      [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
+        siteSettingsPath, themeSettingsPath, russianSettingsPath].map((path) => 'M ' + path),
+        '?? ' + russianPagePath].sort());
     await npm(['run', 'build']);
     const savedHtml = await readFile(output, 'utf8');
     assert.match(savedHtml, /CMS browser saved title/);
@@ -144,7 +159,24 @@ try {
         assert.doesNotMatch(image, /site-theme-logo__invert/);
       }
     }
-    console.log('[cms] Saved Markdown, widget settings, cleared icon, site, theme and logo settings and fresh static build verified');
+    const russianHtml = await readFile(join(workspace.directory, 'dist/ru/cms-test-page/index.html'), 'utf8');
+    const russianHome = await readFile(join(workspace.directory, 'dist/ru/index.html'), 'utf8');
+    assert.match(russianHtml, /<html\b[^>]*lang="ru"/);
+    assert.match(russianHtml, /Русская тестовая страница опубликована/);
+    assert.match(russianHtml, /Описание русской страницы сохранено/);
+    assert.match(russianHtml, /Сохранённый русский подвал/);
+    assert.match(russianHome, /Русская тестовая главная/);
+    assert.match(russianHome, /href="\/ru\/services\/"/);
+    assert.match(russianHome, /aria-label="Язык: EN"/);
+    assert.match(savedHtml, /<html\b[^>]*lang="en"/);
+    assert.match(savedHtml, /aria-label="Language: RU"/);
+    assert.doesNotMatch(savedHtml, /Русская тестовая страница опубликована|Сохранённый русский подвал/);
+    assert.doesNotMatch(russianHtml, /CMS browser saved title|CMS saved footer text/);
+    for (const slug of ['services', 'projects', 'publications']) {
+      const localized = await readFile(join(workspace.directory, 'dist/ru', slug, 'index.html'), 'utf8');
+      assert.match(localized, /<html\b[^>]*lang="ru"/);
+    }
+    console.log('[cms] Saved Markdown, site, theme, logo and locale settings and fresh static build verified');
   }
 } finally {
   try {
@@ -158,6 +190,12 @@ try {
     }
     if (originalTheme !== undefined) {
       assert.deepEqual(await readFile(join(repositoryRoot, themeSettingsPath)), originalTheme);
+    }
+    if (originalRussianSettings !== undefined) {
+      assert.deepEqual(await readFile(join(repositoryRoot, russianSettingsPath)), originalRussianSettings);
+    }
+    if (originalLocaleConfig !== undefined) {
+      assert.deepEqual(await readFile(join(repositoryRoot, localeConfigPath)), originalLocaleConfig);
     }
     for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
   } finally {

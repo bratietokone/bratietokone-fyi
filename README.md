@@ -185,7 +185,10 @@ settings are never replaced in the active checkout. A separate synthetic theme
 JSON supports testing CMS theme modes, visitor overrides, accent presets,
 custom colors and rendered metadata. Logo coverage uses Tina's Media Manager,
 existing local assets, fallback precedence, per-section heights and a forced
-footer theme. Other settings cases are planned.
+footer theme. The editor workspace also activates Russian only in the exported
+config, installs synthetic managed pages and settings, and exercises creation,
+draft publication, language navigation and independent localized settings.
+The ordinary public build remains English-only.
 
 ## Content model
 

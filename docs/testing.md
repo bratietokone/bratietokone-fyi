@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer and global theme settings verified in CI; logo settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme and logo settings verified in CI; localization round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -173,8 +173,25 @@ static build. No upload or deletion is performed. The scenario runs before
 site-chrome and theme-settings in the existing single-worker suite; it leaves
 their required header/footer visibility, style, text and global theme
 baseline unchanged. The final JSON and static checks cover both logo variants
-and heights. No additional content mutations are permitted. CI verification
-is required. Other settings and locale scenarios remain planned.
+and heights. The logo scenario passed CI before merging PR #22.
+
+## Localization
+
+The isolated editor workspace activates Russian in its exported locale
+config, installs synthetic Russian settings and the four required managed
+pages, and leaves the original config and documents untouched. A workspace
+integration test verifies this isolation. The standalone isolated-build
+command and ordinary public tests keep the current English-only baseline.
+The CMS browser scenario creates a Russian draft with the English fixture's
+translation key, verifies it is not publicly routed, edits and publishes it,
+updates Russian footer settings, and checks English files remain unchanged.
+It enables the English switcher through the actual editor, follows both
+locale home links and Russian internal navigation, and verifies language
+attributes, canonical paths, locale-specific text and settings. The current
+switcher intentionally links to each locale's homepage, not its matching
+translation. The final build verifies Russian routes and content separation.
+No real locale is enabled. Collection and widget-source coverage remains
+planned. CI verification is required.
 
 ## Coverage matrix
 
