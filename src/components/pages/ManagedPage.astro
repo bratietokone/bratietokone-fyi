@@ -1,6 +1,7 @@
 ---
 import type { Locale } from '../../i18n/config';
 import { getPage } from '../../lib/content';
+import { requirePublishedPage } from '../../lib/page-routes';
 import PageBuilderLayout from '../../layouts/PageBuilderLayout.astro';
 
 interface Props {
@@ -9,9 +10,6 @@ interface Props {
 }
 
 const { locale, slug } = Astro.props;
-const page = await getPage(locale, slug);
-if (!page || page.data.draft) {
-  throw new Error(`Missing published ${locale} page: src/content/pages/${locale}/${slug}.md`);
-}
+const page = requirePublishedPage(await getPage(locale, slug), locale, slug);
 ---
 <PageBuilderLayout locale={locale} page={page.data} />

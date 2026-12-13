@@ -1,23 +1,20 @@
 ---
 import { getCollection } from 'astro:content';
 import PageBuilderLayout from '../../layouts/PageBuilderLayout.astro';
-import { getSecondaryLocales, type Locale } from '../../i18n/config';
-import { isCatchAllPageId } from '../../lib/page-routes';
+import { getSecondaryLocales, localeConfig } from '../../i18n/config';
+import { catchAllPagePaths } from '../../lib/page-routes';
 
 export async function getStaticPaths() {
-  const enabled = new Set(getSecondaryLocales());
-  const pages = await getCollection('pages', ({ id, data }) =>
-    !data.draft && isCatchAllPageId(id) && enabled.has(id.split('/')[0] as Locale)
-  );
-  return pages.map((page) => {
-    const [locale, ...slugParts] = page.id.split('/');
-    return {
-      params: { locale, slug: slugParts.join('/') },
+  const pages = await getCollection('pages');
+  const prefixes = Object.values(localeConfig.locales).map((locale) => locale.prefix);
+  return getSecondaryLocales().flatMap((locale) =>
+    catchAllPagePaths(pages, locale, prefixes).map(({ slug, page }) => ({
+      params: { locale, slug },
       props: { page, locale },
-    };
-  });
+    }))
+  );
 }
 
-const { page, locale } = Astro.props as any;
+const { page, locale } = Astro.props;
 ---
 <PageBuilderLayout locale={locale} page={page.data} />

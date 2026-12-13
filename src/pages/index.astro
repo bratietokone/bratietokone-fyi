@@ -1,8 +1,5 @@
 ---
-import PageBuilderLayout from '../layouts/PageBuilderLayout.astro';
-import { getPage } from '../lib/content';
-
-const page = await getPage('en', 'home');
-if (!page) throw new Error('Missing English home page: src/content/pages/en/home.md');
+import ManagedPage from '../components/pages/ManagedPage.astro';
+import { localeConfig } from '../i18n/config';
 ---
-<PageBuilderLayout locale="en" page={page.data} />
+<ManagedPage locale={localeConfig.defaultLocale} slug="home" />

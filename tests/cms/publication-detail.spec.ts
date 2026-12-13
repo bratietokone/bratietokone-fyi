@@ -16,6 +16,9 @@ test('publication detail routes render localized data, SEO and safe news targets
       const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
       expect(new URL(canonical!).pathname).toBe(path);
       await expect(main.locator('a[href="' + prefix + '/publications/"]')).toBeVisible();
+      if (kind === 'articles' && lang === 'ru') {
+        await expect(main.getByRole('list', { name: 'Теги' })).toContainText('Test');
+      }
       if (kind === 'news') {
         const target = main.locator('[data-news-target]');
         await expect(target).toHaveAttribute('href', lang === 'en' ? 'https://example.invalid/cms-news' : '/ru/articles/cms-created/');
@@ -36,7 +39,7 @@ test('publication detail routes render localized data, SEO and safe news targets
   await expect(main.locator('strong')).toHaveText('formatted');
   await expect(main).toContainText('CMS test author');
   await expect(main).toContainText('Engineering');
-  await expect(main).toContainText('Test');
+  await expect(main.getByRole('list', { name: 'Tags' })).toContainText('Test');
 
   await page.goto('/cms-collection-sources/');
   await page.locator('#cms-recent').getByRole('link', { name: 'CMS published article' }).click();

@@ -18,7 +18,8 @@ This repository is the source of truth for the website. Keep changes understanda
 - Keep English and Russian content in separate files.
 - Use the same `translationKey` for translations of the same entity.
 - A translation may be absent.
-- Draft content must use `draft: true`.
+- Draft content must use `draft: true`. The public Git repository is not confidential.
+- Required managed pages (home, projects, services, publications) must be published for enabled locales. Ordinary Page Builder pages use one non-reserved slug per locale; the shared route guards reject collisions. Use separate article/news routes for publications.
 - Tina edits repository files; do not introduce a parallel content database.
 
 ## i18n

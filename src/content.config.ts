@@ -8,7 +8,7 @@ const seoSchema = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   image: z.string().optional(),
-  canonical: z.string().url().optional(),
+  canonical: z.url().optional(),
   noindex: z.boolean().default(false),
 }).optional();
 
@@ -51,9 +51,9 @@ const projects = defineCollection({
     stack: z.array(z.string()).default([]),
     cover: z.string().optional(),
     links: z.object({
-      website: z.string().url().optional(),
-      github: z.string().url().optional(),
-      telegram: z.string().url().optional(),
+      website: z.url().optional(),
+      github: z.url().optional(),
+      telegram: z.url().optional(),
     }).optional(),
     startedAt: z.coerce.date().optional(),
   }),
@@ -101,7 +101,7 @@ const news = defineCollection({
     target: z.object({
       type: z.enum(['article', 'project', 'service', 'external', 'none']),
       reference: z.string().optional(),
-      url: z.string().url().optional(),
+      url: z.url().optional(),
     }).default({ type: 'none' }),
   }),
 });

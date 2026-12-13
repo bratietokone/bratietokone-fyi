@@ -7,6 +7,7 @@ export const en = {
   },
   publications: {
     article: 'Article',
+    tags: 'Tags',
     news: 'News',
     published: 'Published',
     updated: 'Updated',
