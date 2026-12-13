@@ -1,0 +1,8 @@
+---
+import PageBuilderLayout from '../layouts/PageBuilderLayout.astro';
+import { getPage } from '../lib/content';
+
+const page = await getPage('en', 'home');
+if (!page) throw new Error('Missing English home page: src/content/pages/en/home.md');
+---
+<PageBuilderLayout locale="en" page={page.data} />

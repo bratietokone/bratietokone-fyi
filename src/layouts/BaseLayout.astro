@@ -1,0 +1,102 @@
+---
+import '../styles/global.css';
+import Header from '../components/layout/Header.astro';
+import Footer from '../components/layout/Footer.astro';
+import Announcement from '~/components/widgets/Announcement.astro';
+import { site } from '../config/site';
+import { getSiteSettings } from '../lib/site-settings';
+import { getThemeConfig, getThemeStyle } from '../lib/theme';
+import type { Locale } from '../i18n/config';
+
+type ChromeVisibility = 'inherit' | 'show' | 'hide';
+interface Props { locale: Locale; title: string; description?: string; image?: string; canonical?: string; noindex?: boolean; header?: ChromeVisibility; footer?: ChromeVisibility; }
+const { locale, title, description, image, canonical = new URL(Astro.url.pathname, site.url).toString(), noindex = false, header: headerVisibility = 'inherit', footer: footerVisibility = 'inherit' } = Astro.props;
+const settings = await getSiteSettings(locale);
+const themeConfig = getThemeConfig();
+const pageDescription = description || settings.general.siteDescription;
+const fullTitle = title === settings.general.siteName ? title : `${title} — ${settings.general.siteName}`;
+const showHeader = headerVisibility === 'show' || (headerVisibility === 'inherit' && settings.header.enabled);
+const showFooter = footerVisibility === 'show' || (footerVisibility === 'inherit' && settings.footer.enabled);
+const overlayHeader = showHeader && settings.header.style === 'overlay';
+const announcement = settings.announcement;
+---
+<!doctype html>
+<html lang={locale} class="bg-page" style={getThemeStyle()}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <!-- Small square files are generated from the existing brand micro-logo. -->
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content={themeConfig.light.background} data-theme-color />
+    <script
+      is:inline
+      define:vars={{
+        defaultTheme: themeConfig.mode,
+        allowVisitorSwitcher: themeConfig.allowVisitorSwitcher,
+        lightThemeColor: themeConfig.light.background,
+        darkThemeColor: themeConfig.dark.background,
+      }}
+    >
+      (() => {
+        const root = document.documentElement;
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+        const storedTheme = () => {
+          if (!allowVisitorSwitcher) return null;
+          try {
+            const value = localStorage.getItem('theme');
+            return value === 'light' || value === 'dark' ? value : null;
+          } catch {
+            return null;
+          }
+        };
+
+        const resolveTheme = () => {
+          const saved = storedTheme();
+          if (saved) return saved;
+          if (defaultTheme === 'light' || defaultTheme === 'dark') return defaultTheme;
+          return media.matches ? 'dark' : 'light';
+        };
+
+        const syncThemeMetadata = (resolvedTheme) => {
+          root.classList.toggle('dark', resolvedTheme === 'dark');
+          root.dataset.theme = resolvedTheme;
+          root.style.colorScheme = resolvedTheme;
+          const meta = document.querySelector('meta[data-theme-color]');
+          if (meta) meta.setAttribute('content', resolvedTheme === 'dark' ? darkThemeColor : lightThemeColor);
+        };
+
+        const applyResolvedTheme = () => syncThemeMetadata(resolveTheme());
+        applyResolvedTheme();
+
+        media.addEventListener?.('change', () => {
+          if (defaultTheme === 'system' && !storedTheme()) applyResolvedTheme();
+        });
+
+        document.addEventListener('aw:theme-change', () => {
+          syncThemeMetadata(root.classList.contains('dark') ? 'dark' : 'light');
+        });
+
+        document.addEventListener('astro:after-swap', applyResolvedTheme);
+      })();
+    </script>
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex,nofollow" />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    {image && <meta property="og:image" content={new URL(image, site.url).toString()} />}
+    <title>{fullTitle}</title>
+  </head>
+  <body class:list={['bg-page text-page antialiased', overlayHeader && 'header-overlay']}>
+    {announcement.enabled && <Announcement badge={announcement.badge} text={announcement.text} href={announcement.href || undefined} showStars={announcement.showStars} />}
+    {showHeader && <Header locale={locale} settings={settings} showThemeSwitcher={themeConfig.allowVisitorSwitcher} />}
+    <main><slot /></main>
+    {showFooter && <Footer locale={locale} settings={settings} />}
+  </body>
+</html>

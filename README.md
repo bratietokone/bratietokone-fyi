@@ -1,0 +1,304 @@
+# bratietokone.fyi
+
+Source code of [bratietokone.fyi](https://bratietokone.fyi/), an independently maintained website built with Astro and TinaCMS. The site is designed to publish software projects and technical material in English and Russian; its content and presentation will evolve separately from the technical foundation.
+
+## Architecture
+
+- Astro 7 + TypeScript
+- AstroWind widgets behind a project-owned Widget Registry and adapter layer
+- Tailwind CSS 4
+- Markdown / MDX content
+- Astro Content Collections
+- TinaCMS for local visual content editing
+- English and Russian directory structure from day one
+- English is the current default locale and has no URL prefix
+- Russian is present in the repository but disabled until it is ready
+- Static production output
+
+AstroWind is used under the MIT License. See `THIRD_PARTY_NOTICES.md`.
+
+The important boundary is:
+
+```text
+Markdown / Tina
+      ↓
+bratietokone Widget Registry
+      ↓
+project adapters
+      ↓
+pinned AstroWind source snapshot
+```
+
+Content never depends directly on AstroWind's internal component API. A future AstroWind v2 migration can therefore replace the adapter layer without rewriting page Markdown.
+
+## Requirements
+
+Node.js **22.22.3+**.
+
+If you use `nvm`:
+
+```bash
+nvm use
+```
+
+## Install
+
+```bash
+npm ci
+```
+
+AstroWind itself is not installed as an application dependency. The project pins a specific upstream commit in:
+
+```text
+src/config/astrowind-upstream.json
+```
+
+On the first `dev`, `check`, `build` or Tina validation, the required upstream source is downloaded into the generated, git-ignored directory:
+
+```text
+vendor/astrowind/
+```
+
+The snapshot is reused while its pin remains current.
+
+Manual refresh:
+
+```bash
+npm run sync:astrowind
+```
+
+Do not edit `vendor/astrowind/`; it is disposable upstream source.
+
+## Fast local launch
+
+A single launcher handles Node.js selection, incremental dependency installation and startup:
+
+```bash
+npm run local             # Astro + TinaCMS
+npm run local -- astro    # Astro only, without TinaCMS
+npm run local -- update   # Fast-forward origin/main, then start Astro + TinaCMS
+npm run local -- check    # Tina, AstroWind coverage, and production build
+```
+
+The launcher reads `.nvmrc` (using nvm when installed) and reuses `node_modules/` unless dependencies are missing or package metadata has changed. The existing AstroWind pin check also reuses `vendor/astrowind/` without downloading again.
+
+The update mode runs only from the `main` branch, refuses to run if tracked files have local edits, and updates with `git merge --ff-only`. It **never** resets, stashes, or deletes local content. Commit or stash your edits before updating. If Git cannot safely apply an update (including an untracked-file collision), it stops.
+
+For ordinary work, use `npm run local` without updating or clearing caches. The commands below remain available directly for advanced use.
+
+## Development
+
+Start Astro together with the local TinaCMS editor:
+
+```bash
+npm run dev
+```
+
+Astro: `http://localhost:4321/`  
+TinaCMS: `http://localhost:4321/admin/`
+
+Astro without TinaCMS:
+
+```bash
+npm run dev:astro
+```
+
+## Validate
+
+```bash
+node scripts/check-public-tree.mjs
+npm run tina:check
+npm run astrowind:check
+npm run check
+npm run build
+```
+
+`astrowind:check` verifies that every widget in the pinned upstream AstroWind snapshot is accounted for by our Widget Registry or a global adapter. A new upstream widget therefore cannot silently disappear from the local editing experience.
+
+## Content model
+
+Astro exposes six logical collections:
+
+- `settings`
+- `pages`
+- `projects`
+- `services`
+- `articles`
+- `news`
+
+Editorial collections contain locale directories:
+
+```text
+src/content/<collection>/en/
+src/content/<collection>/ru/
+```
+
+Long-form and page content stays in `.md` / `.mdx`. Page composition is stored in Markdown frontmatter; Tina edits those same files rather than a separate database.
+
+Global localized site settings live in:
+
+```text
+src/content/settings/en.json
+src/content/settings/ru.json
+```
+
+Global visual theme controls live in:
+
+```text
+src/config/theme/theme.json
+```
+
+Both are editable through TinaCMS.
+
+## Widget Registry
+
+`src/widgets/registry.ts` is the single UI contract for Page Builder widgets. It describes semantic controls such as presets, columns, images, icons, actions and data sources.
+
+The registry generates both:
+
+- Astro/Zod page-block validation through `src/widgets/schema.ts`;
+- Tina Page Builder templates through `tina/widget-templates.ts`.
+
+Do not maintain a second hand-written block schema.
+
+The renderer in `src/components/widgets/WidgetRenderer.astro` translates our stable content model to the currently pinned AstroWind components.
+
+Current registry coverage includes the AstroWind widget families for:
+
+- Hero / Hero2 / HeroText
+- Social proof
+- Quick start
+- Countdown
+- Features / Features2 / Features3
+- Feature tabs
+- Bento
+- Content
+- Steps / Steps2
+- Timeline
+- Gallery
+- Projects
+- Video
+- Integrations
+- Note / callout
+- Stats
+- Brands
+- Testimonials
+- Quote
+- Team
+- Pricing
+- Comparison
+- FAQ
+- Call to action
+- Contact
+- Newsletter
+- Sticky CTA
+- latest/highlighted publication presentation via our own articles/news adapter
+
+AstroWind's system-level `Header`, `Footer` and `Announcement` are accounted for through global site adapters because our i18n, navigation and site settings remain authoritative.
+
+### Presets instead of duplicated blocks
+
+A semantic block can expose several AstroWind presentations without changing its content type. For example:
+
+```yaml
+- _template: features
+  preset: cards
+  columns: 3
+  title: AI skills & engineering stack
+  featureItems:
+    - title: LLM tooling
+      description: ...
+```
+
+Changing `preset` can switch the AstroWind presentation while the content remains the same.
+
+### Data sources
+
+Where useful, widgets may use manual items or project collections such as services, projects, articles and news. Presentation and source data are intentionally separate concerns.
+
+## Theme settings
+
+Tina exposes a global `Theme settings` document. Accent palettes currently include:
+
+- Blue
+- Green
+- Orange
+- Purple
+- Fedora-like
+- Ubuntu-like
+- Custom
+
+Custom mode accepts primary, secondary and accent CSS colour values. The resulting tokens are applied globally to AstroWind widgets and project UI rather than duplicated per block.
+
+## Site settings
+
+Localized `Site settings` control:
+
+- site name, description and optional logo;
+- optional global Announcement bar;
+- navigation and external/new-tab behavior;
+- Header enabled state, navigation position, sticky mode, width, Solid/Glass/Overlay style and logo size;
+- optional Header CTA and language switcher;
+- social/contact data;
+- Footer enabled state, layout, `inherit` / light / dark theme and section visibility;
+- Footer secondary links, headings and bottom text.
+
+Page Builder documents additionally have independent Header/Footer overrides:
+
+- `inherit`
+- `show`
+- `hide`
+
+## AstroWind upstream updates
+
+`.github/workflows/astrowind-sync.yml` checks AstroWind upstream only when manually started from `main`.
+
+When upstream `main` changes, the workflow validates the update in a read-only job and opens a separate pin-update pull request only if validation passes. The write-capable job does not install dependencies or execute downloaded upstream code. The required CI check must also pass before merging; if GitHub does not start CI for a bot-created PR automatically, approve the run or dispatch the CI workflow against the PR branch as appropriate.
+
+Validation checks:
+
+1. Tina schema generation;
+2. complete upstream widget coverage;
+3. Astro type checking;
+4. static production build.
+
+If AstroWind adds a new widget or introduces an incompatible change, the update PR should fail visibly rather than silently changing the production site.
+
+Our Markdown schema, collections, i18n, URLs and Tina data remain project-owned across upstream updates.
+
+## Locales
+
+Locale behavior lives in `src/i18n/config.ts`.
+
+Initial state:
+
+```text
+en: enabled, default, no prefix
+ru: disabled, prefix /ru/
+```
+
+The Header language switcher appears only when at least two locales are enabled.
+
+## Important conventions for agents
+
+Read `AGENTS.md` before changing the project.
+
+## Deployment
+
+Production is a static Astro build served by Nginx. TinaCMS remains local and its admin output is excluded from publication.
+
+Deployment is restricted to `main`, uses the `production` environment and is disabled by default until the repository variable `PRODUCTION_DEPLOY_ENABLED` is set to `true`. Actual server configuration and credentials are not part of this repository.
+
+The read-only build job validates the site and uploads the static output. A separate deployment runner retrieves that run's artifact and uses production credentials only for SSH/rsync. It does not install dependencies or execute site code.
+
+See the [example deployment guide](docs/vps-deploy.md).
+
+## Licensing
+
+Original source code is [MIT](LICENSE). Original editorial text is [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Original brand and visual assets are reserved unless stated otherwise. Third-party material retains its own terms.
+
+See [licensing scope](LICENSES/README.md), [brand notice](LICENSES/BRAND.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Contributions and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

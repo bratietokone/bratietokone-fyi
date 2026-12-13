@@ -1,0 +1,22 @@
+---
+import Headline from '../ui/Headline.astro';
+import WidgetWrapper from '../ui/WidgetWrapper.astro';
+
+interface Props {
+  spacingClasses?: string;
+  block: {
+    id?: string;
+    isDark?: boolean;
+    title?: string;
+    subtitle?: string;
+    tagline?: string;
+    emptyMessage?: string;
+  };
+}
+
+const { block, spacingClasses = '' } = Astro.props;
+---
+<WidgetWrapper id={block.id} isDark={block.isDark} containerClass={spacingClasses}>
+  <Headline title={block.title} subtitle={block.subtitle} tagline={block.tagline} />
+  {block.emptyMessage && <p class="mx-auto max-w-3xl text-center text-muted">{block.emptyMessage}</p>}
+</WidgetWrapper>

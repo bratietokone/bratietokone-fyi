@@ -1,0 +1,52 @@
+---
+/**
+ * Reading-width variant for text-only Content blocks. It composes AstroWind's
+ * Headline, WidgetWrapper and Button without copying or modifying upstream Content.
+ */
+import { Icon } from 'astro-icon/components';
+import WidgetWrapper from '~/components/ui/WidgetWrapper.astro';
+import Headline from '~/components/ui/Headline.astro';
+import Button from '~/components/ui/Button.astro';
+import type { CallToAction } from '~/types';
+
+interface Props {
+  id?: string;
+  isDark?: boolean;
+  title?: string;
+  subtitle?: string;
+  tagline?: string;
+  content?: string;
+  items?: Array<{ title?: string; description?: string; icon?: string; href?: string }>;
+  callToAction?: CallToAction;
+  classes?: { container?: string };
+}
+
+const {
+  id, isDark = false, title, subtitle, tagline, content,
+  items = [], callToAction, classes = {},
+} = Astro.props;
+---
+<WidgetWrapper id={id} isDark={isDark} containerClass={classes.container ?? ''}>
+  <div class="mx-auto max-w-4xl">
+    <Headline title={title} subtitle={subtitle} tagline={tagline}
+      classes={{ container: 'max-w-4xl mb-4 md:mb-6' }} />
+    {content && <div class="text-lg leading-relaxed text-muted dark:text-slate-400" set:html={content} />}
+    {items.length > 0 && (
+      <div class="mt-6 grid gap-5 sm:grid-cols-2">
+        {items.map((item) => (
+          <div class="flex gap-3">
+            <Icon name={item.icon || 'tabler:check'} class="mt-1 h-6 w-6 shrink-0 text-primary" />
+            <div>
+              {item.title && <h3 class="font-semibold text-heading">{item.title}</h3>}
+              {item.description && <p class="mt-2 text-muted" set:html={item.description} />}
+              {item.href && <a class="mt-2 inline-block text-primary hover:underline" href={item.href}>Learn more</a>}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+    {callToAction && (
+      <div class="mt-6"><Button {...callToAction} /></div>
+    )}
+  </div>
+</WidgetWrapper>

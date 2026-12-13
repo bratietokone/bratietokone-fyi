@@ -1,0 +1,147 @@
+name: Deploy website to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bratietokone-fyi-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # A new repository must opt in explicitly after configuring production.
+    if: ${{ github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+
+    steps:
+      - name: Check out site
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Check tracked files
+        run: node scripts/check-public-tree.mjs
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate CMS, widgets and production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run tina:check
+          npm run astrowind:check
+          npm run build
+          test -d dist
+          test ! -L dist
+          rm -rf -- dist/admin
+          test -f dist/index.html
+          test -s dist/index.html
+          invalid_entry=$(find dist ! -type f ! -type d -print -quit)
+          test -z "$invalid_entry"
+          test -s dist/licenses/README.txt
+          for notice in public/licenses/*.txt; do
+            cmp -- "$notice" "dist/licenses/${notice##*/}"
+          done
+
+      - name: Upload public static build
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site-dist-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+          include-hidden-files: false
+
+  deploy:
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    environment: production
+
+    steps:
+      # No source checkout, npm install, or execution of the built site's files.
+      - name: Require a single build artifact ID
+        shell: bash
+        env:
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
+        run: |
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+
+      - name: Download this run's validated build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist/
+          merge-multiple: true
+
+      - name: Validate artifact structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d dist
+          test ! -L dist
+          test -f dist/index.html
+          test -s dist/index.html
+          test ! -e dist/admin
+          test ! -L dist/admin
+          invalid_entry=$(find dist ! -type f ! -type d -print -quit)
+          test -z "$invalid_entry"
+          test -s dist/licenses/README.txt
+
+      - name: Publish static files and verify homepage
+        shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_SSH_KEY" || { echo 'Missing DEPLOY_SSH_KEY'; exit 1; }
+          test -n "$DEPLOY_KNOWN_HOSTS" || { echo 'Missing DEPLOY_KNOWN_HOSTS'; exit 1; }
+          test -n "$DEPLOY_HOST" || { echo 'Missing DEPLOY_HOST'; exit 1; }
+          test -n "$DEPLOY_USER" || { echo 'Missing DEPLOY_USER'; exit 1; }
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || { echo 'Invalid deploy host'; exit 1; }
+          [[ "$DEPLOY_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]] || { echo 'Invalid deploy user'; exit 1; }
+          umask 077
+          ssh_dir="$(mktemp -d "$RUNNER_TEMP/deploy-ssh.XXXXXX")"
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/key" "$ssh_dir/known_hosts"
+          unset DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
+
+          # Keep the fixed document root, preserve ACME and delete stale admin files.
+          rsync -az --delete --delay-updates \
+            --no-owner --no-group --no-links --no-devices --no-specials \
+            --filter='P /.well-known/***' \
+            --filter='H /.well-known/***' \
+            --filter='H /admin/***' \
+            -e "ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -- dist/ "${DEPLOY_USER}@${DEPLOY_HOST}:/var/www/html/"
+
+          ssh -i "$ssh_dir/key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -- "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            'test -s /var/www/html/index.html'

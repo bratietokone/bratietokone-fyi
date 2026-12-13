@@ -1,0 +1,17 @@
+---
+import type { Locale } from '../../i18n/config';
+import { getPage } from '../../lib/content';
+import PageBuilderLayout from '../../layouts/PageBuilderLayout.astro';
+
+interface Props {
+  locale: Locale;
+  slug: string;
+}
+
+const { locale, slug } = Astro.props;
+const page = await getPage(locale, slug);
+if (!page || page.data.draft) {
+  throw new Error(`Missing published ${locale} page: src/content/pages/${locale}/${slug}.md`);
+}
+---
+<PageBuilderLayout locale={locale} page={page.data} />

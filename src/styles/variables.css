@@ -1,0 +1,74 @@
+:root {
+  --aw-font-sans: 'Inter Variable';
+  --aw-font-serif: 'Inter Variable';
+  --aw-font-heading: 'Inter Variable';
+
+  --theme-light-primary: #0161ef;
+  --theme-light-secondary: #0154cf;
+  --theme-light-accent: #6d28d9;
+  --theme-dark-primary: #60a5fa;
+  --theme-dark-secondary: #3b82f6;
+  --theme-dark-accent: #a78bfa;
+
+  --theme-light-background: #ffffff;
+  --theme-light-surface: #ffffff;
+  --theme-light-heading: #000000;
+  --theme-light-text: #101010;
+  --theme-light-muted: #5f6368;
+  --theme-light-border: #e5e7eb;
+
+  --theme-dark-background: #08090a;
+  --theme-dark-surface: #111318;
+  --theme-dark-heading: #f8fafc;
+  --theme-dark-text: #e5e7eb;
+  --theme-dark-muted: #94a3b8;
+  --theme-dark-border: #2d3748;
+
+  --aw-color-primary: var(--theme-light-primary);
+  --aw-color-secondary: var(--theme-light-secondary);
+  --aw-color-accent: var(--theme-light-accent);
+  --aw-color-text-heading: var(--theme-light-heading);
+  --aw-color-text-default: var(--theme-light-text);
+  --aw-color-text-muted: var(--theme-light-muted);
+  --aw-color-bg-page: var(--theme-light-background);
+  --aw-color-bg-surface: var(--theme-light-surface);
+  --aw-color-border: var(--theme-light-border);
+  --aw-color-bg-page-dark: var(--theme-dark-background);
+
+  /* The logo follows the effective color scheme, including forced footer themes. */
+  --site-logo-light-display: block;
+  --site-logo-dark-display: none;
+}
+
+.dark,
+.theme-dark {
+  --aw-color-primary: var(--theme-dark-primary);
+  --aw-color-secondary: var(--theme-dark-secondary);
+  --aw-color-accent: var(--theme-dark-accent);
+  --aw-color-text-heading: var(--theme-dark-heading);
+  --aw-color-text-default: var(--theme-dark-text);
+  --aw-color-text-muted: var(--theme-dark-muted);
+  --aw-color-bg-page: var(--theme-dark-background);
+  --aw-color-bg-surface: var(--theme-dark-surface);
+  --aw-color-border: var(--theme-dark-border);
+  --site-logo-light-display: none;
+  --site-logo-dark-display: block;
+}
+
+.theme-light {
+  --aw-color-primary: var(--theme-light-primary);
+  --aw-color-secondary: var(--theme-light-secondary);
+  --aw-color-accent: var(--theme-light-accent);
+  --aw-color-text-heading: var(--theme-light-heading);
+  --aw-color-text-default: var(--theme-light-text);
+  --aw-color-text-muted: var(--theme-light-muted);
+  --aw-color-bg-page: var(--theme-light-background);
+  --aw-color-bg-surface: var(--theme-light-surface);
+  --aw-color-border: var(--theme-light-border);
+  --site-logo-light-display: block;
+  --site-logo-dark-display: none;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--aw-color-primary) 25%, transparent);
+}

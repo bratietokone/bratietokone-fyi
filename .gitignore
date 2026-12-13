@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+tina/__generated__/
+vendor/astrowind/
+
+# Local infrastructure, credentials and backups
+docs/private/
+.local/
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+id_rsa
+id_ed25519
+known_hosts
+authorized_keys
+
+# Generated from public/images/bratietokone_logo_micro.png
+/public/favicon.ico
+/public/favicon-16x16.png
+/public/favicon-32x32.png
+/public/apple-touch-icon.png

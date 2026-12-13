@@ -1,0 +1,23 @@
+---
+import type { SiteSettingsData } from '../../lib/site-settings';
+import { resolveLogo } from '../../lib/logo';
+
+interface Props {
+  general: SiteSettingsData['general'];
+  imageClass?: string;
+  heightPx?: number;
+}
+
+const { general, imageClass = 'w-auto', heightPx } = Astro.props;
+const imageStyle = heightPx === undefined ? undefined : `height: ${heightPx}px`;
+const logo = resolveLogo(general);
+const alt = general.logoAlt || general.siteName;
+---
+{logo.hasImage ? (
+  <span class="site-theme-logo inline-flex items-center">
+    <img class:list={['site-theme-logo__light', imageClass]} style={imageStyle} src={logo.light} alt={alt} decoding="async" />
+    <img class:list={['site-theme-logo__dark', imageClass, logo.invertDark && 'site-theme-logo__invert']} style={imageStyle} src={logo.dark} alt={alt} decoding="async" />
+  </span>
+) : (
+  <span>{general.siteName}</span>
+)}

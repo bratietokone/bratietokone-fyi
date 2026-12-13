@@ -1,0 +1,86 @@
+{
+  "languageLabel": "English",
+  "locale": "en",
+  "general": {
+    "siteName": "bratietokone.fyi",
+    "siteDescription": "Linux, infrastructure, automation and practical AI projects.",
+    "logoLight": "/images/bratietokone_logo.png",
+    "logoDarkFallback": "invert",
+    "logo": "",
+    "logoAlt": "bratietokone.fyi"
+  },
+  "announcement": {
+    "enabled": false,
+    "badge": "",
+    "text": "",
+    "href": "",
+    "showStars": false
+  },
+  "header": {
+    "enabled": true,
+    "layout": "right",
+    "sticky": true,
+    "width": "contained",
+    "style": "glass",
+    "logoSize": "large",
+    "showLanguageSwitcher": true,
+    "cta": {
+      "enabled": false,
+      "label": "Contact",
+      "url": "/contact/",
+      "variant": "primary"
+    }
+  },
+  "navigation": [
+    {
+      "label": "Projects",
+      "path": "/projects/",
+      "showInHeader": false,
+      "showInFooter": false,
+      "external": false,
+      "newTab": false
+    },
+    {
+      "label": "Publications",
+      "path": "/publications/",
+      "showInHeader": false,
+      "showInFooter": false,
+      "external": false,
+      "newTab": false
+    },
+    {
+      "label": "Services",
+      "path": "/services/",
+      "showInHeader": true,
+      "showInFooter": true,
+      "external": false,
+      "newTab": false
+    },
+    {
+      "label": "About",
+      "path": "/about/",
+      "showInHeader": true,
+      "showInFooter": true,
+      "external": false,
+      "newTab": false
+    }
+  ],
+  "socialLinks": [],
+  "contact": {},
+  "footer": {
+    "enabled": true,
+    "layout": "columns",
+    "theme": "inherit",
+    "logoHeight": 32,
+    "showSiteName": true,
+    "showDescription": true,
+    "showNavigation": true,
+    "showSocialLinks": true,
+    "showContact": true,
+    "navigationTitle": "Navigation",
+    "linksTitle": "Links",
+    "contactTitle": "Contact",
+    "secondaryLinks": [],
+    "footerText": "Created and maintained in Helsinki, Finland"
+  }
+}

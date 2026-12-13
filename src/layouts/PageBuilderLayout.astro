@@ -1,0 +1,43 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import BlockRenderer from '../components/blocks/BlockRenderer.astro';
+import type { Locale } from '../i18n/config';
+import type { SectionSpacing } from '../lib/section-spacing';
+
+interface Props {
+  locale: Locale;
+  page: {
+    title: string;
+    description?: string;
+    blocks: any[];
+    layout?: {
+      header?: 'inherit' | 'show' | 'hide';
+      footer?: 'inherit' | 'show' | 'hide';
+      spacing?: SectionSpacing;
+    };
+    seo?: {
+      title?: string;
+      description?: string;
+      image?: string;
+      canonical?: string;
+      noindex?: boolean;
+    };
+  };
+}
+
+const { locale, page } = Astro.props;
+const seo = page.seo ?? {};
+const layout = page.layout ?? {};
+---
+<BaseLayout
+  locale={locale}
+  title={seo.title ?? page.title}
+  description={seo.description ?? page.description}
+  image={seo.image}
+  canonical={seo.canonical}
+  noindex={seo.noindex}
+  header={layout.header ?? 'inherit'}
+  footer={layout.footer ?? 'inherit'}
+>
+  <BlockRenderer blocks={page.blocks} locale={locale} pageSpacing={layout.spacing ?? 'default'} />
+</BaseLayout>

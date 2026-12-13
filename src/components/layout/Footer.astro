@@ -1,0 +1,154 @@
+---
+import { localePath } from '../../i18n/paths';
+import type { Locale } from '../../i18n/config';
+import type { SiteSettingsData } from '../../lib/site-settings';
+import ThemeLogo from './ThemeLogo.astro';
+
+interface Props {
+  locale: Locale;
+  settings: SiteSettingsData;
+}
+
+const { locale, settings } = Astro.props;
+const footer = settings.footer;
+const navigation = footer.showNavigation ? settings.navigation.filter((item) => item.showInFooter) : [];
+const socialLinks = footer.showSocialLinks ? settings.socialLinks : [];
+const contactItems = footer.showContact ? [
+  settings.contact.email && { label: settings.contact.email, href: `mailto:${settings.contact.email}` },
+  settings.contact.phone && { label: settings.contact.phone, href: `tel:${settings.contact.phone}` },
+  settings.contact.address && { label: settings.contact.address, href: null },
+].filter(Boolean) as Array<{ label: string; href: string | null }> : [];
+
+const localHref = (url: string) => url.startsWith('/') ? localePath(locale, url) : url;
+const navHref = (item: SiteSettingsData['navigation'][number]) => item.external ? item.path : localePath(locale, item.path);
+const dark = footer.theme === 'dark';
+const light = footer.theme === 'light';
+const footerLogoHeight = footer.logoHeight ?? (footer.layout === 'minimal' ? 28 : 32);
+---
+<footer
+  data-theme={footer.theme}
+  class:list={[
+    'relative border-t border-theme bg-page text-page not-prose',
+    dark && 'dark theme-dark',
+    light && 'theme-light',
+  ]}
+>
+  {footer.layout === 'columns' && (
+    <div class="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-12">
+      <div class="grid grid-cols-12 gap-8">
+        {(footer.showSiteName || footer.showDescription) && (
+          <div class="col-span-12 lg:col-span-5">
+            {footer.showSiteName && (
+              <a class="inline-flex items-center font-heading text-xl font-bold text-heading" href={localePath(locale, '/')}>
+                <ThemeLogo general={settings.general} imageClass="w-auto max-w-64 object-contain" heightPx={footerLogoHeight} />
+              </a>
+            )}
+            {footer.showDescription && <p class="mt-3 max-w-md text-sm text-muted">{settings.general.siteDescription}</p>}
+          </div>
+        )}
+
+        {navigation.length > 0 && (
+          <div class="col-span-6 lg:col-span-2">
+            <div class="mb-3 font-medium text-heading">{footer.navigationTitle}</div>
+            <ul class="space-y-2 text-sm">
+              {navigation.map((item) => (
+                <li>
+                  <a
+                    class="text-muted hover:text-link hover:underline"
+                    href={navHref(item)}
+                    target={item.newTab ? '_blank' : undefined}
+                    rel={item.newTab ? 'noopener noreferrer' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {socialLinks.length > 0 && (
+          <div class="col-span-6 lg:col-span-2">
+            <div class="mb-3 font-medium text-heading">{footer.linksTitle}</div>
+            <ul class="space-y-2 text-sm">
+              {socialLinks.map((item) => (
+                <li><a class="text-muted hover:text-link hover:underline" href={item.url}>{item.label}</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {contactItems.length > 0 && (
+          <div class="col-span-6 lg:col-span-3">
+            <div class="mb-3 font-medium text-heading">{footer.contactTitle}</div>
+            <ul class="space-y-2 text-sm">
+              {contactItems.map((item) => (
+                <li>
+                  {item.href ? (
+                    <a class="text-muted hover:text-link hover:underline" href={item.href}>{item.label}</a>
+                  ) : (
+                    <span class="text-muted">{item.label}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      <div class="mt-10 border-t border-theme pt-6 text-sm text-muted md:flex md:items-center md:justify-between">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {footer.showSiteName && <span>© {new Date().getFullYear()} {settings.general.siteName}</span>}
+          {footer.secondaryLinks.map((item) => <a class="hover:text-link hover:underline" href={localHref(item.url)}>{item.label}</a>)}
+        </div>
+        {footer.footerText && <span class="mt-2 block md:mt-0">{footer.footerText}</span>}
+      </div>
+    </div>
+  )}
+
+  {footer.layout === 'compact' && (
+    <div class="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-10">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+        {(footer.showSiteName || footer.showDescription) && (
+          <div class="max-w-md">
+            {footer.showSiteName && <a class="inline-flex items-center font-heading text-xl font-bold text-heading" href={localePath(locale, '/')}><ThemeLogo general={settings.general} imageClass="w-auto max-w-64 object-contain" heightPx={footerLogoHeight} /></a>}
+            {footer.showDescription && <p class="mt-2 text-sm text-muted">{settings.general.siteDescription}</p>}
+          </div>
+        )}
+        <div class="flex flex-wrap gap-x-6 gap-y-3 text-sm">
+          {navigation.map((item) => <a class="text-muted hover:text-link" href={navHref(item)}>{item.label}</a>)}
+          {socialLinks.map((item) => <a class="text-muted hover:text-link" href={item.url}>{item.label}</a>)}
+          {contactItems.map((item) => item.href ? <a class="text-muted hover:text-link" href={item.href}>{item.label}</a> : <span class="text-muted">{item.label}</span>)}
+        </div>
+      </div>
+      <div class="mt-6 flex flex-col gap-2 border-t border-theme pt-5 text-sm text-muted md:flex-row md:items-center md:justify-between">
+        <div class="flex flex-wrap gap-x-3 gap-y-1">
+          {footer.showSiteName && <span>© {new Date().getFullYear()} {settings.general.siteName}</span>}
+          {footer.secondaryLinks.map((item) => <a class="hover:text-link hover:underline" href={localHref(item.url)}>{item.label}</a>)}
+        </div>
+        {footer.footerText && <span>{footer.footerText}</span>}
+      </div>
+    </div>
+  )}
+
+  {footer.layout === 'minimal' && (
+    <div class="relative mx-auto max-w-7xl px-4 py-7 sm:px-6">
+      <div class="flex flex-col gap-4 text-sm md:flex-row md:items-center md:justify-between">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {footer.showSiteName && <a class="inline-flex items-center font-semibold text-heading" href={localePath(locale, '/')}><ThemeLogo general={settings.general} imageClass="w-auto max-w-56 object-contain" heightPx={footerLogoHeight} /></a>}
+          {navigation.map((item) => <a class="text-muted hover:text-link" href={navHref(item)}>{item.label}</a>)}
+          {socialLinks.map((item) => <a class="text-muted hover:text-link" href={item.url}>{item.label}</a>)}
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+          {footer.footerText && <span>{footer.footerText}</span>}
+          {footer.secondaryLinks.map((item) => <a class="hover:text-link hover:underline" href={localHref(item.url)}>{item.label}</a>)}
+        </div>
+      </div>
+      {contactItems.length > 0 && (
+        <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+          {contactItems.map((item) => item.href ? <a class="hover:text-link" href={item.href}>{item.label}</a> : <span>{item.label}</span>)}
+        </div>
+      )}
+    </div>
+  )}
+</footer>

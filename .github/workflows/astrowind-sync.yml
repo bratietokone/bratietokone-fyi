@@ -1,0 +1,94 @@
+name: AstroWind upstream watch
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: astrowind-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  check-upstream:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.upstream.outputs.changed }}
+      latest: ${{ steps.upstream.outputs.latest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Resolve upstream commit
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPO=$(node -p "require('./src/config/astrowind-upstream.json').repository")
+          BRANCH=$(node -p "require('./src/config/astrowind-upstream.json').branch")
+          CURRENT=$(node -p "require('./src/config/astrowind-upstream.json').commit")
+          LATEST=$(git ls-remote --exit-code "https://github.com/${REPO}.git" "refs/heads/${BRANCH}" | cut -f1)
+          [[ "$LATEST" =~ ^[0-9a-f]{40}$ ]]
+          echo "latest=${LATEST}" >> "$GITHUB_OUTPUT"
+          if [ "$CURRENT" = "$LATEST" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.upstream.outputs.changed == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Update pin for validation
+        if: steps.upstream.outputs.changed == 'true'
+        env:
+          LATEST: ${{ steps.upstream.outputs.latest }}
+        run: |
+          node -e "const fs=require('fs');const p='src/config/astrowind-upstream.json';const j=JSON.parse(fs.readFileSync(p));j.commit=process.env.LATEST;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')"
+      - name: Validate upstream compatibility
+        if: steps.upstream.outputs.changed == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run tina:check
+          npm run astrowind:check
+          npm run build
+
+  open-pr:
+    needs: check-upstream
+    if: ${{ github.ref == 'refs/heads/main' && needs.check-upstream.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Do not install dependencies or execute downloaded upstream code in this write-capable job.
+      - name: Open sync pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ needs.check-upstream.outputs.latest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$LATEST" =~ ^[0-9a-f]{40}$ ]]
+          SHORT=${LATEST:0:12}
+          BRANCH="chore/astrowind-sync-${SHORT}"
+          if [ -n "$(git ls-remote --heads origin "refs/heads/$BRANCH")" ]; then
+            echo "Sync branch already exists; inspect the existing branch or PR."
+            exit 0
+          fi
+          node -e "const fs=require('fs');const p='src/config/astrowind-upstream.json';const j=JSON.parse(fs.readFileSync(p));j.commit=process.env.LATEST;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add src/config/astrowind-upstream.json
+          git commit -m "chore: sync AstroWind ${SHORT}"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "Sync AstroWind upstream ${SHORT}" --body "Manual upstream update; read-only validation passed. Verify the required CI check before merging."

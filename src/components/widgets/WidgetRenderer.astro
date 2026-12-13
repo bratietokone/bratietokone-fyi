@@ -1,0 +1,187 @@
+---
+import type { Locale } from '../../i18n/config';
+import { resolveWidgetSource } from '../../widgets/source';
+import Publications from './Publications.astro';
+import EmptyCollection from './EmptyCollection.astro';
+import TextContent from './TextContent.astro';
+import { resolveSectionSpacing, sectionSpacingClasses, type SectionSpacing } from '../../lib/section-spacing';
+
+import Hero from '~/components/widgets/Hero.astro';
+import Hero2 from '~/components/widgets/Hero2.astro';
+import HeroText from '~/components/widgets/HeroText.astro';
+import SocialProof from '~/components/widgets/SocialProof.astro';
+import QuickStart from '~/components/widgets/QuickStart.astro';
+import Countdown from '~/components/widgets/Countdown.astro';
+import Features from '~/components/widgets/Features.astro';
+import Features2 from '~/components/widgets/Features2.astro';
+import Features3 from '~/components/widgets/Features3.astro';
+import FeatureTabs from '~/components/widgets/FeatureTabs.astro';
+import Bento from '~/components/widgets/Bento.astro';
+import Content from '~/components/widgets/Content.astro';
+import Steps from '~/components/widgets/Steps.astro';
+import Steps2 from '~/components/widgets/Steps2.astro';
+import Timeline from '~/components/widgets/Timeline.astro';
+import Gallery from '~/components/widgets/Gallery.astro';
+import Projects from '~/components/widgets/Projects.astro';
+import Video from '~/components/widgets/Video.astro';
+import Integrations from '~/components/widgets/Integrations.astro';
+import Note from '~/components/widgets/Note.astro';
+import Stats from '~/components/widgets/Stats.astro';
+import Brands from '~/components/widgets/Brands.astro';
+import Testimonials from '~/components/widgets/Testimonials.astro';
+import Quote from '~/components/widgets/Quote.astro';
+import Team from '~/components/widgets/Team.astro';
+import Pricing from '~/components/widgets/Pricing.astro';
+import Comparison from '~/components/widgets/Comparison.astro';
+import FAQs from '~/components/widgets/FAQs.astro';
+import CallToAction from '~/components/widgets/CallToAction.astro';
+import Contact from '~/components/widgets/Contact.astro';
+import Newsletter from '~/components/widgets/Newsletter.astro';
+import StickyCTA from '~/components/widgets/StickyCTA.astro';
+
+interface Props { block: any; locale: Locale; pageSpacing?: SectionSpacing }
+const { block, locale, pageSpacing = 'default' } = Astro.props;
+const resolvedSpacing = resolveSectionSpacing(pageSpacing, block.spacing);
+const spacingClasses = sectionSpacingClasses(resolvedSpacing);
+const isHero = block._template === 'hero';
+const base = { id: block.id, isDark: block.isDark, title: block.title, subtitle: block.subtitle, tagline: block.tagline };
+const action = (value: any) => value && value.text && value.href ? { text: value.text, href: value.href, variant: value.variant, icon: value.icon, target: value.target } : undefined;
+const actions = (block.actions ?? []).map(action).filter(Boolean);
+const image = (src?: string, alt = '', aspect?: string) => src ? { src, alt, ...(aspect ? { aspect } : {}) } : undefined;
+const itemImage = (item: any) => image(item?.image, item?.imageAlt ?? '');
+const simpleItems = (items: any[] = []) => items.map((item) => ({ title: item.title, description: item.description, icon: item.icon, href: item.href, image: itemImage(item) }));
+const sourceItems = await resolveWidgetSource(block.source, locale);
+const featureItems = block.source?.type && block.source.type !== 'manual' ? sourceItems : (block.featureItems ?? []);
+const projectItems = block.source?.type && block.source.type !== 'manual' ? sourceItems : (block.projectItems ?? []);
+
+let Component: any = null;
+let props: any = { ...base };
+
+switch (block._template) {
+  case 'hero':
+    if (block.preset === 'split') Component = Hero2;
+    else if (block.preset === 'text') Component = HeroText;
+    else Component = Hero;
+    props = block.preset === 'text'
+      ? { title: block.title, subtitle: block.subtitle, tagline: block.tagline, badge: block.badge, content: block.content, callToAction: actions[0], callToAction2: actions[1] }
+      : { id: block.id, title: block.title, subtitle: block.subtitle, tagline: block.tagline, badge: block.badge, content: block.content, actions, image: image(block.image, block.imageAlt ?? '', block.imageAspect) };
+    break;
+  case 'socialProof':
+    Component = SocialProof;
+    props = { id: block.id, isDark: block.isDark, layout: block.layout, items: (block.proofItems ?? []).map((item: any) => ({ ...item, image: image(item.image, item.imageAlt ?? '') })) };
+    break;
+  case 'quickStart':
+    Component = QuickStart;
+    props = { ...base, prompt: block.prompt, copyLabel: block.copyLabel, copiedLabel: block.copiedLabel, commands: block.commands, items: simpleItems(block.quickItems), actions, note: block.note };
+    break;
+  case 'countdown':
+    Component = Countdown;
+    props = { ...base, date: block.date, labels: block.countdownLabels, expiredText: block.expiredText, callToAction: action(block.callToAction) };
+    break;
+  case 'features':
+    Component = block.preset === 'grid' ? Features : block.preset === 'compact' ? Features3 : Features2;
+    props = { ...base, columns: block.columns, defaultIcon: block.defaultIcon, items: simpleItems(featureItems), image: image(block.image, block.imageAlt ?? ''), isBeforeContent: block.contentPosition === 'before', isAfterContent: block.contentPosition === 'after' };
+    break;
+  case 'featureTabs':
+    Component = FeatureTabs;
+    props = { ...base, orientation: block.orientation, isReversed: block.isReversed, items: (block.tabItems ?? []).map((item: any) => ({ title: item.title, description: item.description, icon: item.icon, image: image(item.image, item.imageAlt ?? '') })) };
+    break;
+  case 'bento':
+    Component = Bento;
+    props = { ...base, columns: block.columns, items: (block.bentoItems ?? []).map((item: any) => ({ title: item.title, description: item.description, icon: item.icon, href: item.href, image: image(item.image, item.imageAlt ?? ''), span: item.span, rowSpan: item.rowSpan })) };
+    break;
+  case 'content':
+    Component = block.layoutMode === 'text' && !block.image ? TextContent : Content;
+    props = { ...base, content: block.content, image: image(block.image, block.imageAlt ?? '', block.imageAspect), columns: block.columns, isReversed: block.isReversed, isAfterContent: block.isAfterContent, callToAction: action(block.callToAction), items: simpleItems(block.contentItems) };
+    break;
+  case 'steps':
+    Component = block.preset === 'horizontal' ? Steps2 : Steps;
+    props = { ...base, items: simpleItems(block.stepItems), callToAction: action(block.callToAction), image: image(block.image, block.imageAlt ?? ''), isReversed: block.isReversed };
+    break;
+  case 'timeline':
+    Component = Timeline;
+    props = { ...base, layout: block.layout, items: (block.timelineItems ?? []).map((item: any) => ({ ...item, image: image(item.image, item.imageAlt ?? '') })) };
+    break;
+  case 'gallery':
+    Component = Gallery;
+    props = { ...base, columns: block.columns, lightbox: block.lightbox, images: (block.galleryImages ?? []).map((item: any) => ({ src: item.src, alt: item.alt ?? '', caption: item.caption })) };
+    break;
+  case 'projects':
+    Component = Projects;
+    props = { ...base, columns: block.columns, callToAction: action(block.callToAction), items: projectItems.map((item: any) => ({ title: item.title, description: item.description, image: image(item.image, item.imageAlt ?? ''), tags: item.tags, href: item.href, linkText: item.linkText, result: item.result })) };
+    break;
+  case 'video':
+    Component = Video;
+    props = { ...base, src: block.src, youtube: block.youtube, vimeo: block.vimeo, poster: image(block.poster, block.posterAlt ?? ''), caption: block.caption, videoTitle: block.videoTitle };
+    break;
+  case 'integrations':
+    Component = Integrations;
+    props = { ...base, columns: block.columns, items: (block.integrationItems ?? []).map((item: any) => ({ name: item.name, description: item.description, icon: item.icon, image: image(item.image, item.imageAlt ?? ''), href: item.href })) };
+    break;
+  case 'note':
+    Component = Note;
+    props = { id: block.id, title: block.title, description: block.noteDescription, variant: block.variant, icon: block.icon };
+    break;
+  case 'stats':
+    Component = Stats;
+    props = { ...base, countUp: block.countUp, stats: (block.statItems ?? []).map((item: any) => ({ amount: item.amount, title: item.title, icon: item.icon })) };
+    break;
+  case 'brands':
+    Component = Brands;
+    props = { ...base, variant: block.variant, grayscale: block.grayscale, boxed: block.boxed, images: (block.brandImages ?? []).map((item: any) => ({ src: item.src, alt: item.alt ?? '', href: item.href })) };
+    break;
+  case 'testimonials':
+    Component = Testimonials;
+    props = { ...base, layout: block.layout, columns: block.columns, callToAction: action(block.callToAction), testimonials: (block.testimonialItems ?? []).map((item: any) => ({ testimonial: item.testimonial, name: item.name, job: item.job, image: item.image, rating: item.rating, logo: item.logoIcon || (item.logo ? image(item.logo, '') : undefined) })) };
+    break;
+  case 'quote':
+    Component = Quote;
+    props = { id: block.id, isDark: block.isDark, quote: block.quote, name: block.name, job: block.job, image: image(block.image, block.imageAlt ?? ''), logo: image(block.logo, block.logoAlt ?? ''), rating: block.rating };
+    break;
+  case 'team':
+    Component = Team;
+    props = { ...base, columns: block.columns, members: (block.members ?? []).map((member: any) => ({ name: member.name, role: member.role, image: image(member.image, member.imageAlt ?? ''), bio: member.bio, socials: member.socials })) };
+    break;
+  case 'pricing':
+    Component = Pricing;
+    props = { ...base, currency: block.currency, billingLabels: block.billingLabels, prices: (block.plans ?? []).map((plan: any) => ({ title: plan.title, subtitle: plan.subtitle, description: plan.description, price: plan.price, period: plan.period, note: plan.note, hasRibbon: plan.hasRibbon, ribbonTitle: plan.ribbonTitle, highlight: plan.highlight, callToAction: action(plan.callToAction), items: simpleItems(plan.features) })) };
+    break;
+  case 'comparison':
+    Component = Comparison;
+    props = { ...base, mode: block.mode, firstColumnLabel: block.firstColumnLabel, columns: (block.comparisonColumns ?? []).map((column: any) => ({ title: column.title, subtitle: column.subtitle, highlight: column.highlight, callToAction: action(column.callToAction) })), rows: (block.comparisonRows ?? []).map((row: any) => ({ label: row.label, description: row.description, group: row.group, values: (row.values ?? []).map((value: any) => value.type === 'yes' ? true : value.type === 'no' ? false : value.text) })) };
+    break;
+  case 'faq':
+    Component = FAQs;
+    props = { ...base, columns: block.columns, collapsible: block.collapsible, defaultOpen: block.defaultOpen, schema: block.schema, items: (block.faqItems ?? []).map((item: any) => ({ title: item.title, description: item.description })) };
+    break;
+  case 'cta':
+    Component = CallToAction;
+    props = { ...base, layout: block.layout, actions };
+    break;
+  case 'contact':
+    Component = Contact;
+    props = { ...base, inputs: block.inputs, textarea: block.textarea, disclaimer: block.disclaimer ? { label: block.disclaimer } : undefined, button: block.button, description: block.formDescription };
+    break;
+  case 'newsletter':
+    Component = Newsletter;
+    props = { ...base, placeholder: block.placeholder, button: block.button, disclaimer: block.disclaimer, action: block.actionUrl, method: block.method, name: block.fieldName, layout: block.layout };
+    break;
+  case 'stickyCta':
+    Component = StickyCTA;
+    props = { id: block.id, text: block.text, href: block.href, label: block.label, target: block.target, icon: block.icon, showAfter: block.showAfter, mobileOnly: block.mobileOnly };
+    break;
+}
+if (spacingClasses && Component && !isHero && !['note', 'stickyCta'].includes(block._template)) {
+  // All regular AstroWind widgets support the upstream classes.container API.
+  // WidgetWrapper combines it with native padding using tailwind-merge.
+  props.classes = { ...(props.classes ?? {}), container: spacingClasses };
+}
+---
+{block.enabled !== false && (
+  block._template === 'publications' ? <Publications block={block} locale={locale} spacingClasses={spacingClasses} />
+    : block._template === 'projects' && projectItems.length === 0 ? <EmptyCollection block={block} spacingClasses={spacingClasses} />
+    : Component && isHero && resolvedSpacing !== 'default' ? (
+      <div class="site-hero-spacing" data-spacing={resolvedSpacing}><Component {...props} /></div>
+    )
+    : Component ? <Component {...props} /> : null
+)}

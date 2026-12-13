@@ -1,0 +1,59 @@
+{
+  "name": "bratietokone-fyi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "scripts": {
+    "favicons:generate": "node scripts/generate-favicons.mjs",
+    "sync:astrowind": "node scripts/sync-astrowind.mjs --force",
+    "ensure:astrowind": "node scripts/sync-astrowind.mjs",
+    "astrowind:check": "node scripts/check-astrowind-widgets.mjs",
+    "predev": "npm run ensure:astrowind && npm run favicons:generate",
+    "dev": "tinacms dev -c \"astro dev\"",
+    "predev:astro": "npm run ensure:astrowind && npm run favicons:generate",
+    "dev:astro": "astro dev",
+    "pretina:check": "npm run ensure:astrowind && npm run favicons:generate",
+    "tina:check": "tinacms build --local --skip-cloud-checks && npm run check:tina-icon-picker && npm run check:theme-logo && npm run check:section-spacing && npm run check:favicon",
+    "check:theme-logo": "node scripts/check-theme-logo.mjs",
+    "check:section-spacing": "node scripts/check-section-spacing.mjs",
+    "check:favicon": "node scripts/check-favicon.mjs",
+    "check:tina-icon-picker": "node scripts/check-tina-icon-picker.mjs",
+    "precheck": "npm run ensure:astrowind && npm run favicons:generate",
+    "check": "astro check",
+    "prebuild": "npm run ensure:astrowind && npm run favicons:generate",
+    "build": "astro check && astro build",
+    "prepreview": "npm run ensure:astrowind && npm run favicons:generate",
+    "preview": "astro preview",
+    "astro": "astro",
+    "local": "bash scripts/local-dev.sh"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.0.0",
+    "@astrojs/sitemap": "^3.7.4",
+    "@fontsource-variable/inter": "^5.2.8",
+    "@tinacms/astro": "^0.7.0",
+    "astro": "^7.4.0",
+    "astro-icon": "^1.1.5",
+    "tailwind-merge": "^3.6.0",
+    "unpic": "^4.2.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@iconify-json/flat-color-icons": "^1.2.3",
+    "@iconify-json/tabler": "^1.2.38",
+    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/vite": "^4.3.3",
+    "@tinacms/cli": "^3.0.0",
+    "@types/node": "^25.9.1",
+    "@types/react": "^19.2.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^4.3.3",
+    "tinacms": "^3.14.0",
+    "typescript": "^6.0.3"
+  }
+}

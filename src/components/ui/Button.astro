@@ -1,0 +1,46 @@
+---
+import { Icon } from 'astro-icon/components';
+import { twMerge } from 'tailwind-merge';
+
+interface Props {
+  href?: string;
+  text?: string;
+  variant?: 'primary' | 'secondary' | 'tertiary' | 'link';
+  icon?: string;
+  target?: string;
+  class?: string;
+  type?: 'button' | 'submit' | 'reset';
+}
+
+const {
+  href,
+  text = await Astro.slots.render('default'),
+  variant = 'secondary',
+  icon = '',
+  target,
+  class: className = '',
+  type,
+} = Astro.props;
+
+const variants = {
+  primary: 'btn-primary',
+  secondary: 'btn-secondary',
+  tertiary: 'btn-tertiary',
+  link: 'cursor-pointer hover:text-primary',
+};
+
+const classes = twMerge(variants[variant], className);
+---
+{
+  type ? (
+    <button type={type} class={classes}>
+      <Fragment set:html={text} />
+      {icon && <Icon name={icon} class="ml-1 inline-block h-5 w-5" />}
+    </button>
+  ) : (
+    <a class={classes} href={href} {...(target ? { target, rel: 'noopener noreferrer' } : {})}>
+      <Fragment set:html={text} />
+      {icon && <Icon name={icon} class="ml-1 inline-block h-5 w-5" />}
+    </a>
+  )
+}

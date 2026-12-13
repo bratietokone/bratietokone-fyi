@@ -1,0 +1,18 @@
+---
+import { twMerge } from 'tailwind-merge';
+
+interface Props {
+  id?: string;
+  class?: string;
+  containerClass?: string;
+  isDark?: boolean;
+}
+
+const { id, class: className = '', containerClass = '', isDark = false } = Astro.props;
+---
+<section class={twMerge('relative scroll-mt-[72px] not-prose', className)} {...(id ? { id } : {})}>
+  {isDark && <div class="absolute inset-0 -z-10 bg-dark" aria-hidden="true"></div>}
+  <div class={twMerge('relative mx-auto max-w-7xl px-4 py-12 text-default sm:px-6 md:py-16 lg:py-20', containerClass, isDark ? 'text-slate-200' : '')}>
+    <slot />
+  </div>
+</section>

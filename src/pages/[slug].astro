@@ -1,0 +1,18 @@
+---
+import { getCollection } from 'astro:content';
+import PageBuilderLayout from '../layouts/PageBuilderLayout.astro';
+import { isCatchAllPageId } from '../lib/page-routes';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages', ({ id, data }) =>
+    id.startsWith('en/') && isCatchAllPageId(id) && !data.draft
+  );
+  return pages.map((page) => ({
+    params: { slug: page.id.replace(/^en\//, '') },
+    props: { page },
+  }));
+}
+
+const { page } = Astro.props;
+---
+<PageBuilderLayout locale="en" page={page.data} />

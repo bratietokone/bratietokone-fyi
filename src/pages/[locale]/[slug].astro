@@ -1,0 +1,23 @@
+---
+import { getCollection } from 'astro:content';
+import PageBuilderLayout from '../../layouts/PageBuilderLayout.astro';
+import { getSecondaryLocales, type Locale } from '../../i18n/config';
+import { isCatchAllPageId } from '../../lib/page-routes';
+
+export async function getStaticPaths() {
+  const enabled = new Set(getSecondaryLocales());
+  const pages = await getCollection('pages', ({ id, data }) =>
+    !data.draft && isCatchAllPageId(id) && enabled.has(id.split('/')[0] as Locale)
+  );
+  return pages.map((page) => {
+    const [locale, ...slugParts] = page.id.split('/');
+    return {
+      params: { locale, slug: slugParts.join('/') },
+      props: { page, locale },
+    };
+  });
+}
+
+const { page, locale } = Astro.props as any;
+---
+<PageBuilderLayout locale={locale} page={page.data} />
