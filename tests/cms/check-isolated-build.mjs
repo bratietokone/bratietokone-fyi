@@ -10,7 +10,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths } from '../helpers/cms-collections.mjs';
 
-import { runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
+import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
 const editor = process.argv.includes('--editor');
 const visual = process.argv.includes('--visual');
@@ -25,9 +25,18 @@ if (editor) {
   await access(browserExecutable, constants.X_OK);
 }
 
-const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-  russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths].map((path) => join(repositoryRoot, path));
-for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
+const protectedPaths = [...new Set([
+  'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
+  fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
+  russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths,
+])].map((path) => join(repositoryRoot, path));
+// The real site may already have Russian pages or even matching fixture slugs.
+// Capture their original bytes (or absence) instead of requiring them not to exist.
+const optionalBytes = (path) => readFile(path).catch((error) => {
+  if (error.code === 'ENOENT') return null;
+  throw error;
+});
+const originalFiles = await Promise.all(protectedPaths.map(optionalBytes));
 const workspace = await createCmsWorkspace();
 const group = createProcessGroup(workspace);
 const interrupt = () => group.interrupt();
@@ -42,23 +51,16 @@ const git = (directory, args) => execFileSync('git', args, {
 });
 const contentStatus = (directory) => git(directory, [
   'status', '--porcelain=v1', '--untracked-files=all', '--',
-  'src/content', 'src/config/theme', localeConfigPath,
+  'src/content', 'src/config/theme', 'public/images', localeConfigPath,
 ]);
 
-let originalHome;
-let originalSettings;
-let originalTheme;
-let originalRussianSettings;
-let originalLocaleConfig;
 let originalStatus;
 try {
-  originalHome = await readFile(join(repositoryRoot, 'src/content/pages/en/home.md'));
-  originalSettings = await readFile(join(repositoryRoot, siteSettingsPath));
-  originalTheme = await readFile(join(repositoryRoot, themeSettingsPath));
-  originalRussianSettings = await readFile(join(repositoryRoot, russianSettingsPath));
-  originalLocaleConfig = await readFile(join(repositoryRoot, localeConfigPath));
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
+  // Start every editor scenario from the same reference editorial dataset,
+  // then install CMS-specific documents and settings with exclusive creation.
+  await installVisualFixture(workspace);
   await installCmsFixture(workspace);
   if (editor) {
     await installCmsFixture(workspace, 'builder');
@@ -221,28 +223,14 @@ try {
     const ruNewsDetail = await readFile(join(workspace.directory, 'dist/ru/news/cms-created/index.html'), 'utf8');
     assert.match(ruNewsDetail, /href="\/ru\/articles\/cms-created\/"/);
     console.log('[cms] Saved Markdown, site, theme, logo, locale, collection sources, publication details and fresh static build verified');
-    if (visual) await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot });
+    if (visual) await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
   }
 } finally {
   try {
     await group.cleanup();
-    if (originalHome !== undefined) {
-      assert.deepEqual(await readFile(join(repositoryRoot, 'src/content/pages/en/home.md')), originalHome);
-      assert.equal(contentStatus(repositoryRoot), originalStatus);
-    }
-    if (originalSettings !== undefined) {
-      assert.deepEqual(await readFile(join(repositoryRoot, siteSettingsPath)), originalSettings);
-    }
-    if (originalTheme !== undefined) {
-      assert.deepEqual(await readFile(join(repositoryRoot, themeSettingsPath)), originalTheme);
-    }
-    if (originalRussianSettings !== undefined) {
-      assert.deepEqual(await readFile(join(repositoryRoot, russianSettingsPath)), originalRussianSettings);
-    }
-    if (originalLocaleConfig !== undefined) {
-      assert.deepEqual(await readFile(join(repositoryRoot, localeConfigPath)), originalLocaleConfig);
-    }
-    for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
+    assert.deepEqual(await Promise.all(protectedPaths.map(optionalBytes)), originalFiles,
+      'Original editorial documents changed during isolated checks');
+    if (originalStatus !== undefined) assert.equal(contentStatus(repositoryRoot), originalStatus);
   } finally {
     process.removeListener('SIGINT', interrupt);
     process.removeListener('SIGTERM', interrupt);

@@ -134,11 +134,18 @@ browser libraries.
 Use `npm run test:e2e:built` only after a successful fresh build. The test
 server copies the build to an isolated temporary directory, excludes the root
 admin directory, rejects non-regular entries, and leaves the original build
-and content unchanged. Browser coverage includes page smoke tests, navigation,
-mobile menu, theme persistence, logo variants, internal link destinations, and
-responsive layout at widths from 340 to 1440 px. Port 41731 must be free; the suite never reuses a
-running server. Reports are ignored by Git. The required CI job runs the same
-built-site tests after the existing quality checks.
+and content unchanged. The live suite discovers generated HTML routes,
+requires the dedicated pages for every enabled locale, and checks each
+route's response, metadata, theme, local links and responsive layout at
+340, 390, 768 and 1440 px. It does not require the original menu, logo,
+page titles or theme mode. Port 41731 must be free; the suite never reuses a
+running server. Reports are ignored by Git. The required CI job runs these
+checks after the existing quality checks.
+
+The original 39 detailed browser scenarios remain required, unchanged,
+against the fixed reference build (navigation, keyboard menu, theme
+persistence, logo variants, links and layout). The combined isolated editor
+and reference command is `npm run test:cms:editor -- --visual`.
 
 The required visual suite builds fixed reference content in a disposable
 workspace, independent of actual editorial changes. It compares 22 approved
@@ -207,7 +214,9 @@ existing local assets, fallback precedence, per-section heights and a forced
 footer theme. The editor workspace also activates Russian only in the exported
 config, installs synthetic managed pages and settings, and exercises creation,
 draft publication, language navigation and independent localized settings.
-The ordinary public build remains English-only. Collection coverage creates and
+The isolated CMS starts from fixed editorial data before enabling the
+Russian fixture; real published languages and records are not modified.
+Collection coverage creates and
 publishes synthetic projects, services, articles and news through Tina, checks
 localized widget sources, drafts, filters, limits and manual source switching.
 

@@ -7,3 +7,7 @@ published from this directory. The isolated test copies only the listed
 data trees, while using current schema, layouts, components, styles and
 dependencies. Do not synchronize this dataset automatically with live content.
 Add or change reference scenarios only as an explicit reviewed test change.
+
+The same reference data also provides the starting point for the CMS editor
+and the 39 fixed functional scenarios. Do not copy real editorial additions
+into this fixture automatically.
