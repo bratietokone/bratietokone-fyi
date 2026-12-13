@@ -66,21 +66,21 @@ const themeToggleClass = 'inline-flex h-10 w-10 items-center justify-center roun
 >
   <div
     class:list={[
-      'relative mx-auto grid min-h-[70px] w-full grid-cols-[1fr_auto] items-center px-4 py-3 sm:px-6',
+      'relative mx-auto grid min-h-[70px] w-full grid-cols-[minmax(0,1fr)_auto] items-center px-4 py-3 sm:px-6',
       header.width === 'full' ? 'max-w-none lg:px-8' : 'max-w-7xl lg:px-6',
       desktopContainerClass,
     ]}
   >
-    <div class="flex items-center justify-between">
+    <div class="flex min-w-0 items-center justify-between">
       <a
-        class:list={['inline-flex items-center font-heading font-bold tracking-tight text-heading', !hasLogo && logoClasses.text]}
+        class:list={['inline-flex min-w-0 max-w-full items-center font-heading font-bold tracking-tight text-heading', !hasLogo && logoClasses.text]}
         href={localePath(locale, '/')}
       >
-        <ThemeLogo general={settings.general} imageClass="w-auto max-w-64 object-contain" heightPx={headerLogoHeight} />
+        <ThemeLogo general={settings.general} imageClass="w-auto max-w-[min(100%,16rem)] object-contain" heightPx={headerLogoHeight} />
       </a>
     </div>
 
-    <div class="flex items-center gap-1 lg:hidden">
+    <div class="flex shrink-0 items-center gap-1 lg:hidden">
       {showThemeSwitcher && (
         <ToggleTheme label={dictionary.common.toggleTheme} class={themeToggleClass} iconClass="h-5 w-5" />
       )}

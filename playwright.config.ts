@@ -15,6 +15,7 @@ export default defineConfig({
     timezoneId: 'UTC',
     colorScheme: 'light',
     reducedMotion: 'reduce',
+    serviceWorkers: 'block',
   },
   projects: [
     {
