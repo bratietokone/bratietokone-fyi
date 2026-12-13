@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 
 const editRoute = '/admin/index.html#/collections/edit/pagesEn/cms-test-page';
 const listRoute = '/admin/index.html#/collections/pagesEn/~';
@@ -7,33 +7,6 @@ const file = 'src/content/pages/en/cms-test-page.md';
 const initialTitle = 'CMS fixture page';
 const savedTitle = 'CMS browser saved title';
 const savedDescription = 'CMS browser saved description';
-const allowedPorts = new Set(['4329', '4401']);
-
-function localEndpoint(raw: string) {
-  const url = new URL(raw);
-  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
-    allowedPorts.has(url.port);
-}
-
-test.beforeEach(async ({ context }) => {
-  await context.route('**/*', (route) => {
-    const url = new URL(route.request().url());
-    return localEndpoint(url.href) || ['data:', 'blob:'].includes(url.protocol)
-      ? route.continue() : route.abort();
-  });
-  await context.routeWebSocket('**/*', (socket) => {
-    if (localEndpoint(socket.url())) socket.connectToServer();
-    else socket.close();
-  });
-});
-
-async function enterEditor(page: Page, route: string, ready: ReturnType<Page['locator']>) {
-  await page.goto(route, { waitUntil: 'domcontentloaded' });
-  const enter = page.locator('button[data-test="enter-edit-mode"]');
-  await expect(ready.or(enter).first()).toBeVisible({ timeout: 60000 });
-  if (await enter.isVisible()) await enter.click();
-  await expect(ready).toBeVisible({ timeout: 60000 });
-}
 
 test('local editor lists the synthetic English page', async ({ page }) => {
   const errors: string[] = [];
@@ -61,21 +34,7 @@ test('edit and save the synthetic page through Tina and reopen it', async ({ pag
   await description.fill(savedDescription);
   await expect(save).toBeEnabled();
 
-  const mutation = page.waitForResponse((response) => {
-    if (!localEndpoint(response.url()) || new URL(response.url()).pathname !== '/graphql' ||
-        response.request().method() !== 'POST') return false;
-    try {
-      return /\bmutation\b/i.test(response.request().postDataJSON().query ?? '');
-    } catch {
-      return false;
-    }
-  }, { timeout: 30000 });
-  await save.click();
-  const response = await mutation;
-  expect(response.ok(), 'GraphQL save HTTP status').toBe(true);
-  const result = await response.json();
-  expect(result.errors ?? [], 'GraphQL save errors').toEqual([]);
-  expect(result.data).toBeTruthy();
+  await saveDocument(page);
 
   // Read the actual Markdown written by the editor; do not mock persistence.
   await expect.poll(async () => readFile(file, 'utf8')).toMatch(/^title:\s*['"]?CMS browser saved title['"]?\s*$/m);

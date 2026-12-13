@@ -4,7 +4,7 @@ import { access, readFile, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, commitWorkspaceBaseline,
-  fixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
+  fixturePath, builderFixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -17,8 +17,8 @@ if (editor) {
   await access(browserExecutable, constants.X_OK);
 }
 
-const originalFixture = join(repositoryRoot, fixturePath);
-await assert.rejects(stat(originalFixture), { code: 'ENOENT' });
+const originalFixtures = [fixturePath, builderFixturePath].map((path) => join(repositoryRoot, path));
+for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
 const workspace = await createCmsWorkspace();
 const group = createProcessGroup(workspace);
 const interrupt = () => group.interrupt();
@@ -43,6 +43,7 @@ try {
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
   await installCmsFixture(workspace);
+  if (editor) await installCmsFixture(workspace, 'builder');
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
   await npm(['run', 'tina:check']);
@@ -64,13 +65,21 @@ try {
     } finally {
       await stopServers();
     }
-    assert.equal(contentStatus(workspace.directory).trim(), 'M ' + fixturePath);
+    assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
+      [fixturePath, builderFixturePath].map((path) => 'M ' + path).sort());
     await npm(['run', 'build']);
     const savedHtml = await readFile(output, 'utf8');
     assert.match(savedHtml, /CMS browser saved title/);
     assert.match(savedHtml, /CMS browser saved description/);
     assert.match(savedHtml, /CMS fixture baseline heading/);
-    console.log('[cms] Saved Markdown and fresh static build verified');
+    const builderHtml = await readFile(join(workspace.directory, 'dist/cms-builder-page/index.html'), 'utf8');
+    assert.match(builderHtml, /CMS builder added note/);
+    assert.match(builderHtml, /CMS builder saved callout description/);
+    assert.match(builderHtml, /data-icon="tabler:server"/);
+    assert.match(builderHtml, /CMS builder original hero/);
+    assert.ok(builderHtml.indexOf('CMS builder added note') < builderHtml.indexOf('CMS builder original hero'));
+    assert.doesNotMatch(builderHtml, /CMS builder removable content/);
+    console.log('[cms] Saved Markdown, Page Builder changes and fresh static build verified');
   }
 } finally {
   try {
@@ -79,7 +88,7 @@ try {
       assert.deepEqual(await readFile(join(repositoryRoot, 'src/content/pages/en/home.md')), originalHome);
       assert.equal(contentStatus(repositoryRoot), originalStatus);
     }
-    await assert.rejects(stat(originalFixture), { code: 'ENOENT' });
+    for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
   } finally {
     process.removeListener('SIGINT', interrupt);
     process.removeListener('SIGTERM', interrupt);
