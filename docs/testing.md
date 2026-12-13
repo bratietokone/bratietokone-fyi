@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip and Page Builder lifecycle verified in CI; widget settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle and widget settings verified in CI; expanded Icon Picker interactions proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -113,11 +113,22 @@ A third independent synthetic document checks the Hero text preset with
 inherited compact page spacing, then switches to the centered preset and
 spacious block override in the actual editor. Assertions cover the initial
 and changed HTML, the preset-dependent anchor, saved Markdown, reopened
-field values and a fresh static build. Only the three synthetic documents
-may change. The existing required CI runs all scenarios. The new scenario
-requires CI verification; it checks rendered spacing selection, not exact
-computed padding. Other presets, icon pagination and clearing, global
-settings and locales remain planned.
+field values and a fresh static build. The scenario passed CI before merging
+PR #18. It checks rendered spacing selection, not exact computed padding.
+
+## Icon Picker interactions
+
+A fourth independent synthetic page starts with a Note block and a saved
+Tabler icon. The browser test checks first/previous/next/last controls,
+page sizes and non-overlapping results, direct page entry and clamping,
+search reset, both libraries, keyboard dismissal, and a Flat Color selection.
+It saves and reopens that selection, replaces it by manual Tabler entry,
+then clears the field and verifies the Markdown, reopened editor and served
+page after each mutation. A fresh static build must contain the callout but
+not any of the explicitly selected icons. This checks removal of the custom
+icon, not absence of a widget-defined fallback. Only four synthetic documents
+may change. The existing required CI runs all scenarios; the new test requires
+CI verification. Other presets, global settings and locales remain planned.
 
 ## Coverage matrix
 
