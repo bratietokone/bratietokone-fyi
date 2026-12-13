@@ -148,6 +148,7 @@ CMS isolation, and the staged regression strategy.
 ```bash
 npm run test:cms:workspace  # fast workspace lifecycle tests (Node, Git, tar)
 npm run test:cms:isolated   # independent npm ci, local Tina check, Astro build
+npm run test:cms:editor     # same build checks plus local browser editor round-trip
 ```
 
 These Linux-oriented checks export the committed HEAD into an independent
@@ -162,7 +163,16 @@ temporary directory for manual cleanup. No production service is contacted.
 The isolated build needs network access to the public npm registry and pinned
 AstroWind snapshot; it is not an OS security sandbox. Run only trusted source.
 Commit the changes to be tested before using the isolated build command.
-Browser editor interactions and saving documents through Tina are a later stage.
+Install Chromium first with npm run test:e2e:install. The editor check
+uses the pinned browser executable with its own disposable browser context,
+runs Tina and Astro locally (ports 4401, 9401 and 4329), rejects occupied
+ports, and restricts browser HTTP and WebSocket requests to these test
+origins. It opens the synthetic English page, edits and saves title and
+description, checks the GraphQL mutation, reloads the document and verifies
+the Markdown and fresh static build. A single worker owns mutations.
+On failure the server processes and workspace are cleaned up. The full
+CMS check runs in the required validate job without a second independent
+dependency installation. Further Page Builder and icon picker cases are planned.
 
 ## Content model
 

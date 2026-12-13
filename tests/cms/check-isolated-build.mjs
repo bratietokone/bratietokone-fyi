@@ -1,47 +1,46 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { readFile, stat } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { access, readFile, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, commitWorkspaceBaseline,
   fixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
+import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 
-// This stage validates an actual isolated Tina/Astro build, not a running
-// editor. Later browser tests can reuse the workspace and process lifecycle.
+const editor = process.argv.includes('--editor');
+let browserExecutable;
+if (editor) {
+  // Resolve only the installed pinned browser executable from the original
+  // Playwright installation, not its HOME or other inherited environment.
+  const { chromium } = await import('@playwright/test');
+  browserExecutable = chromium.executablePath();
+  await access(browserExecutable, constants.X_OK);
+}
+
 const originalFixture = join(repositoryRoot, fixturePath);
 await assert.rejects(stat(originalFixture), { code: 'ENOENT' });
 const workspace = await createCmsWorkspace();
-let active;
-let interrupted = false;
-function interrupt() {
-  interrupted = true;
-  if (active?.pid) {
-    try { process.kill(-active.pid, 'SIGTERM'); }
-    catch (error) { if (error.code !== 'ESRCH') throw error; }
-  }
-}
+const group = createProcessGroup(workspace);
+const interrupt = () => group.interrupt();
 process.on('SIGINT', interrupt);
 process.on('SIGTERM', interrupt);
+const npm = (args, env = {}) => group.run('npm', args, {
+  ASTRO_TELEMETRY_DISABLED: '1', ...env,
+});
+const git = (directory, args) => execFileSync('git', args, {
+  cwd: directory, env: workspace.env, encoding: 'utf8',
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+const contentStatus = (directory) => git(directory, [
+  'status', '--porcelain=v1', '--untracked-files=all', '--',
+  'src/content', 'src/config/theme',
+]);
 
-function npm(args) {
-  if (interrupted) throw new Error('Isolated CMS check interrupted');
-  return new Promise((resolve, reject) => {
-    const child = spawn('npm', args, {
-      cwd: workspace.directory, env: workspace.env,
-      detached: true, stdio: 'inherit',
-    });
-    active = child;
-    child.once('error', reject);
-    child.once('close', (code, signal) => {
-      active = undefined;
-      if (code === 0 && !interrupted) resolve();
-      else reject(new Error('Isolated command failed: npm ' + args.join(' ') +
-        ' (' + (signal ?? code) + ')'));
-    });
-  });
-}
-
+let originalHome;
+let originalStatus;
 try {
-  const originalHome = await readFile(join(repositoryRoot, 'src/content/pages/en/home.md'));
+  originalHome = await readFile(join(repositoryRoot, 'src/content/pages/en/home.md'));
+  originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
   await installCmsFixture(workspace);
   commitWorkspaceBaseline(workspace);
@@ -49,15 +48,42 @@ try {
   await npm(['run', 'tina:check']);
   assert.ok((await stat(join(workspace.directory, 'public/admin/index.html'))).size > 0);
   await npm(['run', 'build']);
-  const html = await readFile(join(workspace.directory, 'dist/cms-test-page/index.html'), 'utf8');
+  const output = join(workspace.directory, 'dist/cms-test-page/index.html');
+  const html = await readFile(output, 'utf8');
   assert.match(html, /CMS fixture baseline heading/);
   assert.match(html, /CMS fixture content/);
-  assert.deepEqual(await readFile(join(repositoryRoot, 'src/content/pages/en/home.md')), originalHome);
-  await assert.rejects(stat(originalFixture), { code: 'ENOENT' });
   console.log('[cms] Isolated Tina build and synthetic page rendering verified');
+
+  if (editor) {
+    const stopServers = await startCmsServers(workspace, group);
+    try {
+      // Run the pinned Playwright package and test files in the exported source.
+      await group.run(join(workspace.directory, 'node_modules', '.bin', 'playwright'),
+        ['test', '--config', 'playwright.cms.config.ts'],
+        { CMS_BROWSER_EXECUTABLE: browserExecutable });
+    } finally {
+      await stopServers();
+    }
+    assert.equal(contentStatus(workspace.directory).trim(), 'M ' + fixturePath);
+    await npm(['run', 'build']);
+    const savedHtml = await readFile(output, 'utf8');
+    assert.match(savedHtml, /CMS browser saved title/);
+    assert.match(savedHtml, /CMS browser saved description/);
+    assert.match(savedHtml, /CMS fixture baseline heading/);
+    console.log('[cms] Saved Markdown and fresh static build verified');
+  }
 } finally {
-  process.removeListener('SIGINT', interrupt);
-  process.removeListener('SIGTERM', interrupt);
-  await workspace.cleanup();
-  console.log('[cms] Disposable workspace removed');
+  try {
+    await group.cleanup();
+    if (originalHome !== undefined) {
+      assert.deepEqual(await readFile(join(repositoryRoot, 'src/content/pages/en/home.md')), originalHome);
+      assert.equal(contentStatus(repositoryRoot), originalStatus);
+    }
+    await assert.rejects(stat(originalFixture), { code: 'ENOENT' });
+  } finally {
+    process.removeListener('SIGINT', interrupt);
+    process.removeListener('SIGTERM', interrupt);
+    await workspace.cleanup();
+    console.log('[cms] Disposable workspace removed');
+  }
 }

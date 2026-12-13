@@ -50,5 +50,5 @@ jobs:
       - name: Run public-site browser tests
         run: npm run test:e2e:built
 
-      - name: Verify isolated Tina and synthetic page build
-        run: npm run test:cms:isolated
+      - name: Verify isolated Tina build and browser editor round-trip
+        run: npm run test:cms:editor
