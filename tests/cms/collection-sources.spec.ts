@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
-import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
+import { expect, test, enterEditor, saveDocument, waitForCreatedDocumentList } from '../helpers/cms-browser';
 
 const admin = '/admin/index.html#';
 const publicRoute = '/cms-collection-sources/';
@@ -88,6 +88,7 @@ test('collection drafts, publication and widget source filters persist through T
       if (!(await filename.isEnabled())) await filename.locator('..').click({ timeout: 15000 });
       await filename.fill('cms-created');
       await saveDocument(page);
+      await waitForCreatedDocumentList(page, item.collection + 'En');
       await expect.poll(async () => readFile(file, 'utf8').catch(() => '')).toContain('draft: true');
       await openRecord();
       await expect(title).toHaveValue(draftTitle);

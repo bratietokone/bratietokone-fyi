@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
-import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
+import { expect, test, enterEditor, saveDocument, waitForCreatedDocumentList } from '../helpers/cms-browser';
 
 const enFile = 'src/content/pages/en/cms-test-page.md';
 const ruFile = 'src/content/pages/ru/cms-test-page.md';
@@ -68,6 +68,7 @@ test('Russian draft creation, publication, settings and language navigation are 
     await expect(filename).toBeEnabled();
     await filename.fill('cms-test-page');
     await saveDocument(page);
+    await waitForCreatedDocumentList(page, 'pagesRu');
     await expect.poll(async () => readFile(ruFile, 'utf8').catch(() => '')).toContain('draft: true');
     await openRussian();
     await expect(title).toHaveValue('Русская тестовая страница');
