@@ -204,7 +204,23 @@ try {
     assert.match(savedSourcePage, /type:\s+projects\b/);
     assert.match(savedSourcePage, /featuredOnly:\s+true\b/);
     assert.match(savedSourcePage, /limit:\s+1\b/);
-    console.log('[cms] Saved Markdown, site, theme, logo, locale and collection sources and fresh static build verified');
+    for (const prefix of ['', 'ru/']) {
+      for (const kind of ['articles', 'news']) {
+        const detail = await readFile(join(workspace.directory, 'dist', prefix, kind, 'cms-created/index.html'), 'utf8');
+        assert.ok(detail.includes(prefix ? 'CMS Russian ' : 'CMS published '));
+        assert.match(detail, /property="og:type" content="article"/);
+        await assert.rejects(stat(join(workspace.directory, 'dist', prefix, kind, 'cms-excluded-draft/index.html')), { code: 'ENOENT' });
+      }
+    }
+    const olderArticle = await readFile(join(workspace.directory, 'dist/articles/cms-older/index.html'), 'utf8');
+    assert.match(olderArticle, /CMS article body/);
+    assert.match(olderArticle, /<strong>formatted<\/strong>/);
+    assert.match(olderArticle, /CMS older article SEO/);
+    const newsDetail = await readFile(join(workspace.directory, 'dist/news/cms-created/index.html'), 'utf8');
+    assert.match(newsDetail, /href="https:\/\/example\.invalid\/cms-news"/);
+    const ruNewsDetail = await readFile(join(workspace.directory, 'dist/ru/news/cms-created/index.html'), 'utf8');
+    assert.match(ruNewsDetail, /href="\/ru\/articles\/cms-created\/"/);
+    console.log('[cms] Saved Markdown, site, theme, logo, locale, collection sources, publication details and fresh static build verified');
     if (visual) await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot });
   }
 } finally {

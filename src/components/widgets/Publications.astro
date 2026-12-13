@@ -1,6 +1,7 @@
 ---
 import { getArticles, getNews } from '../../lib/content';
-import { localePath } from '../../i18n/paths';
+import { publicationHref } from '../../lib/publications';
+import { t } from '../../i18n';
 import type { Locale } from '../../i18n/config';
 import Headline from '../ui/Headline.astro';
 import WidgetWrapper from '../ui/WidgetWrapper.astro';
@@ -15,7 +16,8 @@ if (mode === 'all' || mode === 'news') entries.push(...(await getNews(locale)).m
 if (block.featuredOnly) entries = entries.filter(({ entry }) => entry.data.featured === true);
 entries.sort((a, b) => Number(new Date(b.entry.data.publishedAt)) - Number(new Date(a.entry.data.publishedAt)));
 entries = entries.slice(0, block.limit ?? 6);
-const hrefFor = ({ entry, type }: any) => localePath(locale, `/${type}/${entry.id.split('/').slice(1).join('/')}/`);
+const labels = t(locale).publications;
+const hrefFor = ({ entry, type }: any) => publicationHref(locale, type, entry.id);
 ---
 {entries.length === 0 ? (
   <EmptyCollection block={block} spacingClasses={spacingClasses} />
@@ -25,7 +27,7 @@ const hrefFor = ({ entry, type }: any) => localePath(locale, `/${type}/${entry.i
     <div class:list={['grid gap-6', block.preset === 'highlighted' ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3']}>
       {entries.map((item) => (
         <article class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-secondary">{item.type === 'articles' ? 'Article' : 'News'}</div>
+          <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-secondary">{item.type === 'articles' ? labels.article : labels.news}</div>
           <h3 class="text-xl font-bold text-heading dark:text-white"><a href={hrefFor(item)} class="hover:text-link">{item.entry.data.title}</a></h3>
           {item.entry.data.description && <p class="mt-3 text-muted dark:text-slate-400">{item.entry.data.description}</p>}
         </article>

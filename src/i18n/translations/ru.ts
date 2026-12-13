@@ -5,6 +5,17 @@ export const ru = {
     services: 'Услуги',
     about: 'О проекте',
   },
+  publications: {
+    article: 'Статья',
+    news: 'Новость',
+    published: 'Опубликовано',
+    updated: 'Обновлено',
+    back: 'К публикациям',
+    related: 'Связанный материал',
+    external: 'Читать в источнике',
+    project: 'К проекту',
+    service: 'К услугам',
+  },
   common: {
     readMore: 'Читать далее',
     viewAll: 'Смотреть все',

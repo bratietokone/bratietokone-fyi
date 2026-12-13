@@ -80,7 +80,13 @@ function record(type, slug, title, { draft = false, featured = false, date = '20
   if (type === 'projects') lines.push('status: active');
   if (type === 'services') lines.push('icon: tabler:server');
   if (type === 'articles' || type === 'news') lines.push('publishedAt: ' + date);
-  return [...lines, '---', ''].join('\n');
+  if (type === 'news' && title === 'CMS Russian news') {
+    lines.push('target:', '  type: article', '  reference: cms-created');
+  }
+  if (type === 'articles') {
+    lines.push('author: CMS test author', 'category: Engineering', 'tags:', '  - Test', 'seo:', '  title: ' + title + ' SEO', '  description: Synthetic article SEO description');
+  }
+  return [...lines, '---', '', ...(type === 'articles' ? ['## CMS article body', '', 'Synthetic **formatted** article text.', ''] : [])].join('\n');
 }
 
 const fixtures = new Map([

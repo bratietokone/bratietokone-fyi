@@ -312,6 +312,17 @@ Changing `preset` can switch the AstroWind presentation while the content remain
 
 Where useful, widgets may use manual items or project collections such as services, projects, articles and news. Presentation and source data are intentionally separate concerns.
 
+Published articles and news have locale-aware detail routes
+(`/articles/<slug>/`, `/news/<slug>/`, and enabled locale prefixes).
+Drafts are not routed. Articles render Markdown/MDX, dates, author, optional
+cover, tags and existing SEO fields. News renders its short description,
+optional image and a related target when valid. Internal references use
+the current locale's published slug or unique translation key; projects
+link to a configured HTTP(S) website/GitHub URL or the Projects section,
+services link to Services, articles link to their detail page, and external
+targets require HTTP(S). Invalid or draft references show no target link.
+No cross-locale fallback is performed.
+
 ## Theme settings
 
 Tina exposes a global `Theme settings` document. Accent palettes currently include:

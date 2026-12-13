@@ -5,6 +5,17 @@ export const en = {
     services: 'Services',
     about: 'About',
   },
+  publications: {
+    article: 'Article',
+    news: 'News',
+    published: 'Published',
+    updated: 'Updated',
+    back: 'Back to publications',
+    related: 'Related item',
+    external: 'Read more at the source',
+    project: 'View project',
+    service: 'View services',
+  },
   common: {
     readMore: 'Read more',
     viewAll: 'View all',
