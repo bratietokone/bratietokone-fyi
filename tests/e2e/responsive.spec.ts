@@ -56,6 +56,17 @@ for (const width of [340, 390, 768, 1440]) {
       await page.goto(path, { waitUntil: 'load' });
       await expect(page.locator('main')).toBeVisible();
       await expectNoHorizontalOverflow(page);
+      const footer = page.getByRole('contentinfo');
+      await expect(footer).toBeVisible();
+      const bounds = await footer.evaluate((element) => {
+        const viewport = document.documentElement.clientWidth;
+        const overflowing = Array.from(element.querySelectorAll('a, p, span, li, div')).filter((child) => {
+          const box = child.getBoundingClientRect();
+          return box.width > 0 && (box.left < -1 || box.right > viewport + 1);
+        });
+        return overflowing.map((child) => child.tagName + ':' + (child.getAttribute('class') ?? ''));
+      });
+      expect(bounds, 'Footer elements must remain within the viewport').toEqual([]);
     });
   }
 }

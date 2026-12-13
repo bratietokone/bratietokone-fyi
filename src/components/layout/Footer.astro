@@ -35,9 +35,9 @@ const footerLogoHeight = footer.logoHeight ?? (footer.layout === 'minimal' ? 28 
 >
   {footer.layout === 'columns' && (
     <div class="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-12">
-      <div class="grid grid-cols-12 gap-8">
+      <div class="grid grid-cols-2 gap-8 lg:grid-cols-12">
         {(footer.showSiteName || footer.showDescription) && (
-          <div class="col-span-12 lg:col-span-5">
+          <div class="col-span-2 min-w-0 lg:col-span-5">
             {footer.showSiteName && (
               <a class="inline-flex items-center font-heading text-xl font-bold text-heading" href={localePath(locale, '/')}>
                 <ThemeLogo general={settings.general} imageClass="w-auto max-w-64 object-contain" heightPx={footerLogoHeight} />
@@ -48,7 +48,7 @@ const footerLogoHeight = footer.logoHeight ?? (footer.layout === 'minimal' ? 28 
         )}
 
         {navigation.length > 0 && (
-          <div class="col-span-6 lg:col-span-2">
+          <div class="col-span-1 min-w-0 lg:col-span-2">
             <div class="mb-3 font-medium text-heading">{footer.navigationTitle}</div>
             <ul class="space-y-2 text-sm">
               {navigation.map((item) => (
@@ -68,7 +68,7 @@ const footerLogoHeight = footer.logoHeight ?? (footer.layout === 'minimal' ? 28 
         )}
 
         {socialLinks.length > 0 && (
-          <div class="col-span-6 lg:col-span-2">
+          <div class="col-span-1 min-w-0 lg:col-span-2">
             <div class="mb-3 font-medium text-heading">{footer.linksTitle}</div>
             <ul class="space-y-2 text-sm">
               {socialLinks.map((item) => (
@@ -79,7 +79,7 @@ const footerLogoHeight = footer.logoHeight ?? (footer.layout === 'minimal' ? 28 
         )}
 
         {contactItems.length > 0 && (
-          <div class="col-span-6 lg:col-span-3">
+          <div class="col-span-1 min-w-0 lg:col-span-3">
             <div class="mb-3 font-medium text-heading">{footer.contactTitle}</div>
             <ul class="space-y-2 text-sm">
               {contactItems.map((item) => (
