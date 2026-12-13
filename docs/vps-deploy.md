@@ -4,11 +4,12 @@ Production uses a static Astro build served by Nginx on a VPS. TinaCMS is a loca
 
 ## Deployment contract
 
-- Push to `main` or manually run the [deployment workflow](../.github/workflows/deploy.yml) from `main`.
+- Push to `main` or manually run the [CI workflow](../.github/workflows/ci.yml) from `main`. The reusable [deployment workflow](../.github/workflows/deploy.yml) has no separate push or manual trigger.
 - Deployment is disabled unless the repository variable `PRODUCTION_DEPLOY_ENABLED` is `true`. Leave it unset during migration.
 - Configure a GitHub environment named `production`, restricted to branch `main`. Store deployment credentials as environment secrets.
-- The build job uses Node.js from `.nvmrc`, `npm ci`, tracked-file checks, TinaCMS checks, AstroWind compatibility checks and the production build. It has read-only repository access and no production environment or credentials.
-- The build job uploads only the public static output as a run-scoped artifact (one-day retention, hidden files excluded). A separate runner downloads that exact artifact by ID, checks that it contains only regular files/directories and no admin folder, and publishes it using the `production` environment. It never checks out source, installs npm dependencies or executes the artifact.
+- The required `validate` job uses Node.js from `.nvmrc`, `npm ci`, tracked-file checks, TinaCMS and AstroWind checks, a sanitized production build, public browser checks, isolated CMS tests and fixed functional/visual regression checks. It has read-only repository access and no production environment or credentials.
+- Only after the entire validation succeeds on `main`, and deployment is explicitly enabled, does CI upload the already-tested public static output as a run-scoped artifact (one-day retention, hidden files excluded). The deployment job depends on successful `validate` and receives its exact artifact ID. A separate runner checks that artifact and publishes using the `production` environment. It never checks out source, installs npm dependencies, rebuilds or executes the artifact.
+- Immediately before publication, the runner verifies that its commit is still the current `main` head. Superseded reruns fail without reaching the SSH step. Main workflows and production publishing are serialized and a new push does not automatically cancel an active rsync. This check is not a transactional lock on the Git branch: a push may still occur during publication, and a later successful CI will publish the newer version.
 - The artifact is intended to contain public website files only. Do not put credentials, private content or source backups in `public/` or `dist/`.
 - Only `dist/` is published to the fixed document root `/var/www/html/`. The local TinaCMS admin is removed from the output and excluded from rsync. Existing remote admin files are removed. ACME challenges remain protected.
 - The workflow does not modify Nginx configuration, DNS, TLS configuration or system packages; it needs no root access.
@@ -54,7 +55,7 @@ In Settings → Environments → production, restrict deployment to `main` and c
 | DEPLOY_HOST | Actual server hostname or IPv4 address |
 | DEPLOY_USER | Dedicated SSH username |
 
-Set repository variable `PRODUCTION_DEPLOY_ENABLED=true` only after the environment and VPS have been configured and the previous repository's automated deployment has been disabled. Prefer an initial manual run of the workflow from `main`. Verify the site and confirm the old credential is revoked after successful migration.
+Set repository variable `PRODUCTION_DEPLOY_ENABLED=true` only after the environment and VPS have been configured and the previous repository's automated deployment has been disabled. Prefer an initial manual run of CI from `main`. All checks must pass before publishing. Verify the site and confirm the old credential is revoked after successful migration.
 
 Environment protection features depend on repository visibility and GitHub plan; configure branch restrictions before enabling a public repository's deployment.
 
@@ -62,4 +63,4 @@ Never print secret values or upload deployment logs containing private informati
 
 ## Troubleshooting
 
-If deployment is skipped, check the selected branch and the opt-in variable. For SSH failures, verify the account permissions, key and trusted host fingerprint. For build failures, reproduce the CI checks locally. Keep production credentials out of support requests.
+If deployment is skipped, check the selected branch, the opt-in variable and the result of `validate`. If an artifact has expired or the revision is superseded, run full CI again on current `main`. For SSH failures, verify the account permissions, key and trusted host fingerprint. For build failures, reproduce the CI checks locally. Keep production credentials out of support requests.

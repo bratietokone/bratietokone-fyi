@@ -11,13 +11,16 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer PR can cancel obsolete tests, but do not interrupt a production rsync.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
     # Keep the screenshot runner OS explicit; Playwright pins Chromium.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      artifact-id: ${{ steps.public-artifact.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -40,10 +43,19 @@ jobs:
       - run: npm run astrowind:check
       # The build script already runs Astro type checking.
       - run: npm run build
-      - name: Verify published license notices
+      - name: Prepare and verify public static output
         shell: bash
         run: |
           set -euo pipefail
+          test -d dist
+          test ! -L dist
+          rm -rf -- dist/admin
+          test ! -e dist/admin
+          test ! -L dist/admin
+          test -f dist/index.html
+          test -s dist/index.html
+          invalid_entry=$(find dist ! -type f ! -type d -print -quit)
+          test -z "$invalid_entry"
           test -s dist/licenses/README.txt
           for notice in public/licenses/*.txt; do
             cmp -- "$notice" "dist/licenses/${notice##*/}"
@@ -66,3 +78,26 @@ jobs:
             test-results/visual-fixture/visual-report/
           if-no-files-found: ignore
           retention-days: 7
+
+      # Only a completely successful validation of the real main build may
+      # produce a release artifact. Isolated CMS/reference builds use other
+      # directories and never replace this dist.
+      - name: Upload fully validated public static build
+        id: public-artifact
+        if: ${{ success() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.PRODUCTION_DEPLOY_ENABLED == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site-dist-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+          include-hidden-files: false
+
+  deploy:
+    needs: validate
+    if: ${{ needs.validate.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.PRODUCTION_DEPLOY_ENABLED == 'true' && needs.validate.outputs.artifact-id != '' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      artifact-id: ${{ needs.validate.outputs.artifact-id }}

@@ -405,7 +405,7 @@ Production is a static Astro build served by Nginx. TinaCMS remains local and it
 
 Deployment is restricted to `main`, uses the `production` environment and is disabled by default until the repository variable `PRODUCTION_DEPLOY_ENABLED` is set to `true`. Actual server configuration and credentials are not part of this repository.
 
-The read-only build job validates the site and uploads the static output. A separate deployment runner retrieves that run's artifact and uses production credentials only for SSH/rsync. It does not install dependencies or execute site code.
+The read-only CI `validate` job runs the complete test suite against the site and isolated reference fixtures. Only a successful enabled `main` run uploads the sanitized public build for deployment. A separate runner retrieves that exact artifact, verifies it is still the current `main` revision and uses production credentials only for SSH/rsync. It does not rebuild, install dependencies or execute site code. For a manual deployment, run CI from `main`; validation cannot be bypassed.
 
 See the [example deployment guide](docs/vps-deploy.md).
 
