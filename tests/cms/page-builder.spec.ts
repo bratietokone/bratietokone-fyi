@@ -34,8 +34,11 @@ async function openRoot(page: Page) {
 }
 
 // The pinned Tina version attaches its DnD listeners to the grab handle,
-// with a 100 ms activation delay. Wait for actual drag activation rather
-// than sleeping or directly manipulating form state.
+// with a 100 ms activation delay. Wait for actual drag activation.
+// @dnd-kit/core 6.3.1 also keeps its document-level click suppression
+// listener for 50 ms after detach(). A human cannot normally hit Save
+// that quickly, but Playwright can. Allow that documented cooldown before
+// the next interaction, not a generic application-readiness sleep.
 async function moveBefore(page: Page, item: Locator, target: Locator) {
   const handle = item.locator('[class*="cursor-[grab]"]');
   await handle.scrollIntoViewIfNeeded();
@@ -52,6 +55,10 @@ async function moveBefore(page: Page, item: Locator, target: Locator) {
   } finally {
     await page.mouse.up();
   }
+  await expect(page.locator('[aria-roledescription="sortable"][aria-pressed="true"]')).toHaveCount(0);
+  // Source: @dnd-kit/core@6.3.1, AbstractPointerSensor.detach().
+  // Run the timer in the browser, after pointerup has been dispatched.
+  await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 75)));
 }
 
 async function expectOrder(page: Page, labels: string[]) {

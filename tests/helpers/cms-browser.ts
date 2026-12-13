@@ -39,21 +39,59 @@ export async function enterEditor(page: Page, route: string, ready: ReturnType<P
 export async function saveDocument(page: Page) {
   const save = page.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeEnabled();
-  const mutation = page.waitForResponse((response) => {
-    if (!localEndpoint(response.url()) || new URL(response.url()).pathname !== '/graphql' ||
-        response.request().method() !== 'POST') return false;
-    try {
-      return /\bmutation\b/i.test(response.request().postDataJSON().query ?? '');
-    } catch {
-      return false;
-    }
-  }, { timeout: 30000 });
-  await save.click();
-  const response = await mutation;
-  expect(response.ok(), 'GraphQL save HTTP status').toBe(true);
-  const result = await response.json();
-  expect(result.errors ?? [], 'GraphQL save errors').toEqual([]);
-  expect(result.data).toBeTruthy();
+  // Report only request types/status and UI state, not payloads or headers.
+  const traffic: Array<{ phase: string; detail: string }> = [];
+  const isGraphQL = (url: string) => localEndpoint(url) && new URL(url).pathname === '/graphql';
+  const onRequest = (request: import('@playwright/test').Request) => {
+    if (isGraphQL(request.url())) traffic.push({ phase: 'request', detail: request.method() });
+  };
+  const onResponse = (response: import('@playwright/test').Response) => {
+    if (isGraphQL(response.url())) traffic.push({ phase: 'response', detail: String(response.status()) });
+  };
+  const onFailure = (request: import('@playwright/test').Request) => {
+    if (isGraphQL(request.url())) traffic.push({ phase: 'failed', detail: request.failure()?.errorText ?? 'unknown' });
+  };
+  page.on('request', onRequest);
+  page.on('response', onResponse);
+  page.on('requestfailed', onFailure);
+  try {
+    const [response] = await Promise.all([
+      page.waitForResponse((response) => {
+        if (!isGraphQL(response.url()) || response.request().method() !== 'POST') return false;
+        try {
+          return /\bmutation\b/i.test(response.request().postDataJSON().query ?? '');
+        } catch {
+          return false;
+        }
+      }, { timeout: 30000 }),
+      save.click(),
+    ]);
+    expect(response.ok(), 'GraphQL save HTTP status').toBe(true);
+    const result = await response.json();
+    expect(result.errors ?? [], 'GraphQL save errors').toEqual([]);
+    expect(result.data).toBeTruthy();
+  } catch (error) {
+    const ui = await page.evaluate(() => ({
+      alerts: Array.from(document.querySelectorAll('[role="alert"], [aria-invalid="true"]'))
+        .filter((element) => element.getBoundingClientRect().width > 0)
+        .map((element) => ({
+          tag: element.tagName,
+          role: element.getAttribute('role'),
+          name: element.getAttribute('name'),
+          invalid: element.getAttribute('aria-invalid'),
+        })),
+      activeDrag: document.querySelectorAll('[aria-roledescription="sortable"][aria-pressed="true"]').length,
+      saveButtons: Array.from(document.querySelectorAll('button'))
+        .filter((button) => button.textContent?.trim() === 'Save')
+        .map((button) => ({ disabled: button.disabled, ariaDisabled: button.getAttribute('aria-disabled') })),
+    })).catch(() => null);
+    console.error('[cms] Save diagnostics:', JSON.stringify({ traffic, ui }));
+    throw error;
+  } finally {
+    page.off('request', onRequest);
+    page.off('response', onResponse);
+    page.off('requestfailed', onFailure);
+  }
 }
 
 export { expect };
