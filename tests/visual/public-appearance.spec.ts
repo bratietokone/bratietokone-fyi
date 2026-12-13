@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, publishedRoutes, test } from '../helpers/public-browser';
-import scenarios from './scenarios.json';
+import { readFileSync } from 'node:fs';
+
+// Use Node ESM filesystem loading, as in the existing theme regression test.
+const scenarios = JSON.parse(readFileSync(new URL('./scenarios.json', import.meta.url), 'utf8')) as typeof import('./scenarios.json');
 
 type Theme = 'light' | 'dark';
 
