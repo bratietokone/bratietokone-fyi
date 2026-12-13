@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme, logo and localization verified in CI; collection/source round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme, logo, localization and collection/source scenarios verified in CI; initial visual baseline candidates proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -210,7 +210,40 @@ Known product gap: Publications currently emits per-article/news links,
 but those individual detail routes are not implemented. This scenario checks
 the rendered data and link targets, not successful navigation to those
 unimplemented pages. News target resolution, body rich-text editing and
-deletion are not covered. CI verification is required.
+deletion are not covered. The collection/source scenario passed CI before merging PR #24.
+
+## Public visual regression bootstrap
+
+The visual suite uses the existing public static-build server, pinned
+Playwright Chromium, Ubuntu 24.04 runner, UTC, en-US, reduced motion and a
+device scale factor of one. It captures 20 full-page images (all five public
+routes at 1440 × 900 and 390 × 844, Light and Dark) and two mobile-home images
+with the menu expanded. Fonts and visible images must load before capture.
+Only the changing four-digit copyright year is normalized to 2026 in the
+browser DOM; no content areas are masked. The real site is unchanged.
+
+Candidate capture is explicit and writes only to the ignored
+`test-results/visual-candidates/` directory. CI uses the existing validate
+job and already-built public site, captures candidates, then runs the same
+22 comparisons with snapshot updates disabled. It produces an HTML report
+and a manifest with the source commit, runner/browser provenance and
+SHA-256 of every image. Only these public-site images and reports are
+uploaded for seven days. The second pass proves repeatability, not regression
+against a previously approved appearance.
+
+Review all candidate images before committing the PNGs and manifest under
+`tests/visual-baselines/`. In that follow-up commit replace the bootstrap
+CI command with `npm run test:visual:built` and update the artifact step
+to upload only the report and differences on failure. The strict comparison
+command verifies the exact expected baseline files and hashes, fails when
+a baseline is absent, and never creates or updates approved snapshots.
+Do not merge the bootstrap PR before reviewing and installing the initial
+baselines and enabling the strict comparison. For intentional UI updates,
+generate new candidates in the reference environment, inspect differences,
+and approve the updated PNGs and manifest explicitly. Native Fedora
+screenshots are useful for diagnosis but are not interchangeable with
+Ubuntu Chromium reference images. Browser/OS/font updates may require
+reviewed baseline regeneration.
 
 ## Coverage matrix
 

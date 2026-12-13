@@ -140,8 +140,24 @@ responsive layout at widths from 340 to 1440 px. Port 41731 must be free; the su
 running server. Reports are ignored by Git. The required CI job runs the same
 built-site tests after the existing quality checks.
 
-See [testing architecture](docs/testing.md) for implemented coverage, planned
-CMS isolation, and the staged regression strategy.
+The visual suite takes 22 screenshots of the public build: five routes,
+two themes, desktop/mobile, plus the expanded mobile menu in both themes.
+Run these commands after a fresh build:
+
+```bash
+npm run test:visual:capture         # candidates in ignored test-results/
+npm run test:visual:verify-capture  # compare again without updates, seal manifest
+npm run test:visual:built          # strict comparison against reviewed PNGs
+```
+
+Generate reference candidates in the Ubuntu 24.04 CI environment with the
+pinned Chromium version. Inspect the CI artifact before approving the PNGs
+and manifest in `tests/visual-baselines/`. During bootstrap, the CI pass
+checks repeatability only. The strict command fails until approved
+baselines are committed and never updates them automatically.
+
+See [testing architecture](docs/testing.md) for implemented coverage and
+the staged regression strategy.
 
 ## Isolated CMS checks
 
