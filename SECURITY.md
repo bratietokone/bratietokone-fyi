@@ -12,5 +12,7 @@ Include a description, affected revision, reproduction steps and impact. Do not 
 - Production credentials belong in the protected GitHub environment, not in source files or repository variables.
 - Do not test against the live website without authorization.
 - The production website is static; the local TinaCMS editor is not published.
+- Production publication requires the exact public artifact from a successful full CI run on `main`. Never introduce an independent path that bypasses validation.
+- A draft in this public Git repository is not confidential, even if excluded from the generated website.
 
 The tracked-tree check is a small preventive guard, not a substitute for a dedicated secret scanner or a security audit. If a secret is committed, revoke or rotate it promptly; removing it from the latest revision is not sufficient.

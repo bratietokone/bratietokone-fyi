@@ -1,81 +1,29 @@
-name: Deploy website to VPS
+name: Deploy validated website to VPS
 
+# There is no independent push or manual deployment entrypoint.
+# The caller must pass the artifact from its successful validate job.
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      artifact-id:
+        description: ID of the validated public build from this run
+        required: true
+        type: string
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: bratietokone-fyi-production
   cancel-in-progress: false
 
 jobs:
-  build:
-    # A new repository must opt in explicitly after configuring production.
-    if: ${{ github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    outputs:
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
-
-    steps:
-      - name: Check out site
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Check tracked files
-        run: node scripts/check-public-tree.mjs
-
-      - name: Install pinned dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Validate CMS, widgets and production build
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm run tina:check
-          npm run astrowind:check
-          npm run build
-          test -d dist
-          test ! -L dist
-          rm -rf -- dist/admin
-          test -f dist/index.html
-          test -s dist/index.html
-          invalid_entry=$(find dist ! -type f ! -type d -print -quit)
-          test -z "$invalid_entry"
-          test -s dist/licenses/README.txt
-          for notice in public/licenses/*.txt; do
-            cmp -- "$notice" "dist/licenses/${notice##*/}"
-          done
-
-      - name: Upload public static build
-        id: upload
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: site-dist-${{ github.run_id }}-${{ github.run_attempt }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
-          include-hidden-files: false
-
   deploy:
-    needs: build
-    if: ${{ github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.PRODUCTION_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: {}
+    permissions:
+      contents: read
     environment: production
 
     steps:
@@ -83,14 +31,14 @@ jobs:
       - name: Require a single build artifact ID
         shell: bash
         env:
-          ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
+          ARTIFACT_ID: ${{ inputs.artifact-id }}
         run: |
           [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
 
       - name: Download this run's validated build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          artifact-ids: ${{ inputs.artifact-id }}
           path: dist/
           merge-multiple: true
 
@@ -107,6 +55,22 @@ jobs:
           invalid_entry=$(find dist ! -type f ! -type d -print -quit)
           test -z "$invalid_entry"
           test -s dist/licenses/README.txt
+
+      # Check after environment approval and artifact download, immediately
+      # before releasing credentials to the publication step. An old rerun
+      # must not overwrite a newer main revision.
+      - name: Require the current main revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$latest" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo 'Refusing to deploy a superseded main revision. Run CI on current main.'
+            exit 1
+          fi
 
       - name: Publish static files and verify homepage
         shell: bash

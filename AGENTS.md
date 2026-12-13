@@ -92,5 +92,5 @@ Fix errors before considering the task complete.
 - Do not add secrets, private infrastructure details, personal data or unredacted logs. Use placeholders in public documentation.
 - Run `node scripts/check-public-tree.mjs` after staging new files. Review media and content manually; the check is not a complete secret scan.
 - Follow `LICENSES/README.md`; preserve upstream notices and asset-specific rights.
-- Keep production deployment opt-in, restricted to `main` and the `production` environment. Do not expose TinaCMS admin or deployment credentials.
+- Keep production deployment opt-in, restricted to `main` and the `production` environment. Deployment must depend on successful full CI and consume that run's validated static artifact without rebuilding. Do not expose TinaCMS admin or deployment credentials.
 - Do not add VPS deployment logic until deployment architecture is explicitly approved.
