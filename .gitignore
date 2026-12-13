@@ -28,3 +28,9 @@ authorized_keys
 /public/favicon-16x16.png
 /public/favicon-32x32.png
 /public/apple-touch-icon.png
+
+# Browser test output and disposable workspaces
+/playwright-report/
+/test-results/
+/blob-report/
+/.test-workspaces/
