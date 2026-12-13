@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: initial Chromium baseline merged and verified in CI; expanded public browser coverage proposed; subsequent coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
+Status: initial and expanded Chromium coverage merged and verified in CI; subsequent coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -74,7 +74,7 @@ The second browser-test stage adds 33 cases (39 total with the initial six):
 
 Shared browser fixtures block external network requests, report uncaught page errors and local HTTP failures, and disable service workers. The tests exercise the current content/settings baseline; intentional changes to its theme mode, logo settings, or enabled navigation require corresponding review of expectations. Alternate configurations belong in isolated fixture scenarios.
 
-The new cases require a successful CI run before being considered verified. Remaining coverage includes fragment target checks, additional accessibility interactions, CMS editing, alternate settings and locales, populated collections, screenshots, and other browsers.
+All 39 cases passed CI before merging PR #11, including the narrow-screen header and footer fixes. Remaining coverage includes fragment target checks, additional accessibility interactions, CMS editing, alternate settings and locales, populated collections, screenshots, and other browsers.
 
 ## Browser and visual policy
 
