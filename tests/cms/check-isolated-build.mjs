@@ -3,8 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { access, readFile, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
-import { createCmsWorkspace, installCmsFixture, commitWorkspaceBaseline,
-  fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, repositoryRoot } from '../helpers/cms-workspace.mjs';
+import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, commitWorkspaceBaseline,
+  fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
+  siteSettingsPath, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -17,7 +18,7 @@ if (editor) {
   await access(browserExecutable, constants.X_OK);
 }
 
-const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath].map((path) => join(repositoryRoot, path));
+const originalFixtures = [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath].map((path) => join(repositoryRoot, path));
 for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
 const workspace = await createCmsWorkspace();
 const group = createProcessGroup(workspace);
@@ -37,9 +38,11 @@ const contentStatus = (directory) => git(directory, [
 ]);
 
 let originalHome;
+let originalSettings;
 let originalStatus;
 try {
   originalHome = await readFile(join(repositoryRoot, 'src/content/pages/en/home.md'));
+  originalSettings = await readFile(join(repositoryRoot, siteSettingsPath));
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
   await installCmsFixture(workspace);
@@ -47,6 +50,8 @@ try {
     await installCmsFixture(workspace, 'builder');
     await installCmsFixture(workspace, 'widgets');
     await installCmsFixture(workspace, 'icons');
+    await installCmsFixture(workspace, 'chrome');
+    await installCmsSettingsFixture(workspace);
   }
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
@@ -70,7 +75,8 @@ try {
       await stopServers();
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
-      [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath].map((path) => 'M ' + path).sort());
+      [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath, siteSettingsPath]
+        .map((path) => 'M ' + path).sort());
     await npm(['run', 'build']);
     const savedHtml = await readFile(output, 'utf8');
     assert.match(savedHtml, /CMS browser saved title/);
@@ -90,7 +96,14 @@ try {
     const iconHtml = await readFile(join(workspace.directory, 'dist/cms-icon-picker/index.html'), 'utf8');
     assert.match(iconHtml, /CMS icon picker synthetic callout/);
     assert.doesNotMatch(iconHtml, /data-icon="(?:tabler:(?:server|cpu)|flat-color-icons:about)"/);
-    console.log('[cms] Saved Markdown, Page Builder changes, widget settings, cleared icon and fresh static build verified');
+    const chromeHtml = await readFile(join(workspace.directory, 'dist/cms-chrome-settings/index.html'), 'utf8');
+    assert.match(chromeHtml, /CMS chrome synthetic heading/);
+    assert.doesNotMatch(chromeHtml, /<header\b[^>]*\bid="header"/);
+    assert.doesNotMatch(chromeHtml, /<footer\b[^>]*\bdata-theme=/);
+    assert.match(savedHtml, /<header\b[^>]*\bid="header"[^>]*\bdata-style="solid"/);
+    assert.match(savedHtml, /<footer\b[^>]*\bdata-theme="inherit"/);
+    assert.match(savedHtml, /CMS saved footer text/);
+    console.log('[cms] Saved Markdown, widget settings, cleared icon, site settings and fresh static build verified');
   }
 } finally {
   try {
@@ -98,6 +111,9 @@ try {
     if (originalHome !== undefined) {
       assert.deepEqual(await readFile(join(repositoryRoot, 'src/content/pages/en/home.md')), originalHome);
       assert.equal(contentStatus(repositoryRoot), originalStatus);
+    }
+    if (originalSettings !== undefined) {
+      assert.deepEqual(await readFile(join(repositoryRoot, siteSettingsPath)), originalSettings);
     }
     for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
   } finally {

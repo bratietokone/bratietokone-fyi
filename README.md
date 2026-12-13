@@ -178,8 +178,11 @@ search/selection and saved rendering. A third synthetic document checks the
 Hero text and centered presets, page spacing inheritance and a block override,
 including persistence and fresh static rendering. A fourth synthetic document
 exercises icon pagination, direct page entry, search and library switching,
-keyboard dismissal, selection, manual entry and clearing. Other presets and
-global settings cases are planned.
+keyboard dismissal, selection, manual entry and clearing. The editor workspace
+also uses a synthetic English settings document and a fifth page for global
+Header/Footer visibility, style, text and per-page overrides. The original
+settings are never replaced in the active checkout. Theme, logo and other
+settings cases are planned.
 
 ## Content model
 
