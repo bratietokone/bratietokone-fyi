@@ -1,16 +1,24 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page, APIRequestContext } from '@playwright/test';
 import { expect, test } from '../helpers/public-browser';
 import { getEnabledLocales, localeConfig } from '../../src/i18n/config';
 import { localePath } from '../../src/i18n/paths';
 import { site } from '../../src/config/site';
-import { getThemeConfig } from '../../src/lib/theme';
 
 const root = new URL('../../dist/', import.meta.url);
 const dist = decodeURIComponent(root.pathname);
 const enabled = getEnabledLocales();
-const theme = getThemeConfig();
+// Read the actual settings independently of Astro's JSON bundler. Node
+// ESM cannot load the production theme module's bare JSON import.
+// Match the documented default mode/backgrounds when fields are absent.
+const theme = JSON.parse(readFileSync(new URL('../../src/config/theme/theme.json', import.meta.url), 'utf8')) as {
+  mode?: string;
+  light?: { background?: string };
+  dark?: { background?: string };
+};
+const expectedBackground = (scheme: 'light' | 'dark') =>
+  theme[scheme]?.background ?? (scheme === 'dark' ? '#08090a' : '#ffffff');
 
 // Enumerate the actual deployable index pages, not a fixed list of content
 // slugs. Keep private admin and generated asset directories out of scope.
@@ -91,7 +99,7 @@ for (const path of published) {
     const expectedTheme = theme.mode === 'dark' ? 'dark' : 'light';
     await expect(page.locator('html')).toHaveAttribute('data-theme', expectedTheme);
     await expect(page.locator('html')).toHaveCSS('color-scheme', expectedTheme);
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', theme[expectedTheme].background);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', expectedBackground(expectedTheme));
     const seen = new Set<string>();
     for (const width of [1440, 768, 390, 340]) {
       await checkLayout(page, path, width);
