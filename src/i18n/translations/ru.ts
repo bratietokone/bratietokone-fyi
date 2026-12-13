@@ -7,6 +7,7 @@ export const ru = {
   },
   publications: {
     article: 'Статья',
+    tags: 'Теги',
     news: 'Новость',
     published: 'Опубликовано',
     updated: 'Обновлено',

@@ -320,3 +320,7 @@ Initial commands: npm run test:e2e:install (Chromium installation), npm run test
 8. Modernize Node.js, Astro, TinaCMS, TypeScript and dependencies in focused PRs using the baseline suite to identify regressions. Re-audit security and licenses. Production deployment remains disabled until separately approved.
 
 For each PR: fetch current main, preserve existing checks, inspect the diff for public-safe metadata and content, run the relevant local tests, require the green CI check, and document remaining gaps. Never claim planned coverage has already been implemented. Never weaken a failing test merely to make CI pass; investigate whether the expectation or implementation is wrong.
+
+## Route safety
+
+`npm run test:routes` exercises the shared route helpers before dependency installation. Required managed pages must be published (including home in every enabled locale); ordinary draft pages do not generate routes. Dedicated pages are not emitted again by the catch-all route. The single-segment Page Builder routes reject known reserved namespaces, locale prefixes including disabled locales, nested ordinary page slugs and duplicate case-insensitive slugs. Article/news rest routes remain separate. Existing CMS and reference browser tests continue to exercise valid routes and publication metadata, including the localized tag list. This does not independently enumerate every future public asset path or detect source documents that Astro's loader has already collapsed to the same entry ID.

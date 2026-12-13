@@ -38,6 +38,7 @@ jobs:
         run: |
           npm run test:cms:workspace
           npm run test:visual:workspace
+          npm run test:routes
       - run: npm ci --no-audit --no-fund
       - run: npm run tina:check
       - run: npm run astrowind:check

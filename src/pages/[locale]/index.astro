@@ -1,6 +1,5 @@
 ---
-import PageBuilderLayout from '../../layouts/PageBuilderLayout.astro';
-import { getPage } from '../../lib/content';
+import ManagedPage from '../../components/pages/ManagedPage.astro';
 import { getSecondaryLocales, type Locale } from '../../i18n/config';
 
 export function getStaticPaths() {
@@ -8,7 +7,5 @@ export function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale;
-const page = await getPage(locale, 'home');
-if (!page) throw new Error(`Missing ${locale} home page`);
 ---
-<PageBuilderLayout locale={locale} page={page.data} />
+<ManagedPage locale={locale} slug="home" />

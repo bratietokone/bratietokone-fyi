@@ -57,7 +57,7 @@ export const settings = defineCollection({
     navigation: z.array(z.object({
       label: z.string(), path: z.string(), showInHeader: z.boolean().default(true), showInFooter: z.boolean().default(true), external: z.boolean().default(false), newTab: z.boolean().default(false),
     })).default([]),
-    socialLinks: z.array(z.object({ label: z.string(), url: z.string().url() })).default([]),
+    socialLinks: z.array(z.object({ label: z.string(), url: z.url() })).default([]),
     contact: z.object({ email: z.string().optional(), phone: z.string().optional(), address: z.string().optional() }).default({}),
     footer: z.object({
       enabled: z.boolean().default(true), layout: z.enum(['columns', 'compact', 'minimal']).default('columns'), theme: z.enum(['inherit', 'light', 'dark']).default('inherit'),

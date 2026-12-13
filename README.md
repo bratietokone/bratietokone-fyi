@@ -323,7 +323,13 @@ Where useful, widgets may use manual items or project collections such as servic
 
 Published articles and news have locale-aware detail routes
 (`/articles/<slug>/`, `/news/<slug>/`, and enabled locale prefixes).
-Drafts are not routed. Articles render Markdown/MDX, dates, author, optional
+Drafts are not routed. Required managed pages (home, services, projects and
+publications) must exist and be published for each enabled locale; a draft
+required page fails the build rather than exposing it. Ordinary Page Builder
+pages use a single slug per locale. Reserved route names (including locale
+prefixes, admin, article/news namespaces and generated asset paths), nested
+ordinary page slugs and duplicate routes fail with an explicit diagnostic.
+Articles render Markdown/MDX, dates, author, optional
 cover, tags and existing SEO fields. News renders its short description,
 optional image and a related target when valid. Internal references use
 the current locale's published slug or unique translation key; projects

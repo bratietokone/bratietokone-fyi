@@ -1,18 +1,18 @@
 ---
 import { getCollection } from 'astro:content';
 import PageBuilderLayout from '../layouts/PageBuilderLayout.astro';
-import { isCatchAllPageId } from '../lib/page-routes';
+import { catchAllPagePaths } from '../lib/page-routes';
+import { localeConfig } from '../i18n/config';
 
 export async function getStaticPaths() {
-  const pages = await getCollection('pages', ({ id, data }) =>
-    id.startsWith('en/') && isCatchAllPageId(id) && !data.draft
-  );
-  return pages.map((page) => ({
-    params: { slug: page.id.replace(/^en\//, '') },
+  const pages = await getCollection('pages');
+  const prefixes = Object.values(localeConfig.locales).map((locale) => locale.prefix);
+  return catchAllPagePaths(pages, localeConfig.defaultLocale, prefixes).map(({ slug, page }) => ({
+    params: { slug },
     props: { page },
   }));
 }
 
 const { page } = Astro.props;
 ---
-<PageBuilderLayout locale="en" page={page.data} />
+<PageBuilderLayout locale={localeConfig.defaultLocale} page={page.data} />
