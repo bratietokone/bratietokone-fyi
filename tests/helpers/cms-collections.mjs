@@ -26,7 +26,7 @@ function page(locale) {
     '    source:',
     '      type: projects',
     '      featuredOnly: true',
-    '      limit: 1',
+    '      limit: 6',
     '    projectItems:',
     '      - title: CMS manual project',
     '        description: Manual project card',

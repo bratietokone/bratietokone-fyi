@@ -162,7 +162,7 @@ test('collection drafts, publication and widget source filters persist through T
     await openSource();
     await expect(sourceType).toHaveValue('projects');
     await expect(featuredOnly).toBeChecked();
-    await expect(limit).toHaveValue('1');
+    await expect(limit).toHaveValue('6');
     await featuredOnly.uncheck();
     await limit.fill('24');
     await saveDocument(page);
