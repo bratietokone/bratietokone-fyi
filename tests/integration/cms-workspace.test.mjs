@@ -4,8 +4,9 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, commitWorkspaceBaseline,
-  isolatedEnvironment, fixturePath, siteSettingsPath, themeSettingsPath } from '../helpers/cms-workspace.mjs';
+import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, installCmsLocaleFixtures, commitWorkspaceBaseline,
+  isolatedEnvironment, fixturePath, siteSettingsPath, themeSettingsPath,
+  russianSettingsPath, localeConfigPath, russianRequiredPages } from '../helpers/cms-workspace.mjs';
 
 async function fixtureRepo(t) {
   const root = await mkdtemp(join(tmpdir(), 'cms-workspace-test-'));
@@ -138,4 +139,33 @@ test('theme fixture is isolated from original theme settings', async (t) => {
   assert.equal(await readFile(original, 'utf8'), '{"mode":"dark"}');
   await workspace.cleanup();
   assert.equal(await readFile(original, 'utf8'), '{"mode":"dark"}');
+});
+
+test('Russian locale fixtures enable only the exported locale configuration', async (t) => {
+  const { directory, git, commit } = await fixtureRepo(t);
+  for (const dir of ['src/i18n', 'src/content/settings', 'src/content/pages/ru', 'tests/fixtures/cms/ru']) {
+    await mkdir(join(directory, dir), { recursive: true });
+  }
+  const config = "export const localeConfig = { locales: { ru: { label: 'Русский', prefix: 'ru', enabled: false } } };";
+  await writeFile(join(directory, localeConfigPath), config);
+  await writeFile(join(directory, russianSettingsPath), '{"locale":"ru","original":true}');
+  await writeFile(join(directory, 'src/content/pages/ru/.gitkeep'), '');
+  await writeFile(join(directory, 'tests/fixtures/cms/site-settings.ru.json'), '{"locale":"ru","synthetic":true}');
+  for (const path of russianRequiredPages) {
+    await writeFile(join(directory, 'tests/fixtures/cms/ru', path.split('/').pop()), 'synthetic Russian page');
+  }
+  git('add', '--all');
+  commit();
+  const workspace = await createCmsWorkspace(directory);
+  t.after(workspace.cleanup);
+  await installCmsLocaleFixtures(workspace);
+  assert.match(await readFile(join(workspace.directory, localeConfigPath), 'utf8'), /enabled: true/);
+  assert.equal(await readFile(join(workspace.directory, russianSettingsPath), 'utf8'), '{"locale":"ru","synthetic":true}');
+  for (const path of russianRequiredPages) {
+    assert.equal(await readFile(join(workspace.directory, path), 'utf8'), 'synthetic Russian page');
+    await assert.rejects(stat(join(directory, path)), { code: 'ENOENT' });
+  }
+  await workspace.cleanup();
+  assert.equal(await readFile(join(directory, localeConfigPath), 'utf8'), config);
+  assert.equal(await readFile(join(directory, russianSettingsPath), 'utf8'), '{"locale":"ru","original":true}');
 });

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { constants } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,11 @@ export const iconFixturePath = 'src/content/pages/en/cms-icon-picker.md';
 export const chromeFixturePath = 'src/content/pages/en/cms-chrome-settings.md';
 export const siteSettingsPath = 'src/content/settings/en.json';
 export const themeSettingsPath = 'src/config/theme/theme.json';
+export const russianSettingsPath = 'src/content/settings/ru.json';
+export const localeConfigPath = 'src/i18n/config.ts';
+export const russianPagePath = 'src/content/pages/ru/cms-test-page.md';
+export const russianRequiredPages = ['home', 'services', 'projects', 'publications']
+  .map((slug) => 'src/content/pages/ru/' + slug + '.md');
 
 // Do not spread process.env. In particular, do not pass through GitHub,
 // Tina Cloud, SSH, npm registry or deployment credentials.
@@ -140,6 +145,7 @@ export async function installCmsSettingsFixture(workspace, scenario = 'site') {
   const fixtures = {
     site: ['site-settings.en.json', siteSettingsPath],
     theme: ['theme-settings.json', themeSettingsPath],
+    siteRu: ['site-settings.ru.json', russianSettingsPath],
   };
   if (!Object.hasOwn(fixtures, scenario)) throw new Error('Unknown CMS settings fixture scenario');
   const [filename, path] = fixtures[scenario];
@@ -157,6 +163,32 @@ export async function installCmsSettingsFixture(workspace, scenario = 'site') {
   // history or remotes and is committed only after fixture setup.
   await copyFile(source, destination);
   return destination;
+}
+
+// Enable the existing secondary locale only in the exported editor workspace.
+// Fail closed if the source config changes rather than silently rewriting it.
+export async function installCmsLocaleFixtures(workspace) {
+  const { directory, env, root } = workspace;
+  const expected = await realpath(join(root, 'source'));
+  const config = join(directory, localeConfigPath);
+  if (await realpath(directory) !== expected ||
+      await realpath(config) !== join(expected, localeConfigPath) ||
+      await realpath(git(directory, env, ['rev-parse', '--show-toplevel']).trim()) !== expected) {
+    throw new Error('Expected the exported CMS locale config');
+  }
+  const text = await readFile(config, 'utf8');
+  const disabled = /(ru:\s*\{\s*label:\s*'Русский',\s*prefix:\s*'ru',\s*enabled:\s*)false\b/g;
+  if ([...text.matchAll(disabled)].length !== 1) throw new Error('Expected one disabled Russian locale');
+  await writeFile(config, text.replace(disabled, '$1true'));
+  await installCmsSettingsFixture(workspace, 'siteRu');
+  for (const path of russianRequiredPages) {
+    const slug = path.split('/').pop();
+    const destination = join(directory, path);
+    if (await realpath(join(destination, '..')) !== join(expected, 'src/content/pages/ru')) {
+      throw new Error('Expected the exported Russian page directory');
+    }
+    await copyFile(join(directory, 'tests/fixtures/cms/ru', slug), destination, constants.COPYFILE_EXCL);
+  }
 }
 
 export function commitWorkspaceBaseline(workspace) {

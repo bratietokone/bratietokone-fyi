@@ -1,0 +1,59 @@
+{
+  "languageLabel": "Русский",
+  "locale": "ru",
+  "general": {
+    "siteName": "Русский тестовый сайт",
+    "siteDescription": "Русские тестовые настройки",
+    "logoAlt": "Русский тестовый сайт",
+    "logoDarkFallback": "same"
+  },
+  "announcement": {
+    "enabled": false,
+    "badge": "",
+    "text": "",
+    "href": "",
+    "showStars": false
+  },
+  "header": {
+    "enabled": true,
+    "layout": "centered",
+    "sticky": false,
+    "width": "contained",
+    "style": "solid",
+    "logoSize": "medium",
+    "showLanguageSwitcher": true,
+    "cta": {
+      "enabled": false,
+      "label": "",
+      "url": "",
+      "variant": "primary"
+    }
+  },
+  "navigation": [
+    {
+      "label": "Тестовые услуги",
+      "path": "/services/",
+      "showInHeader": true,
+      "showInFooter": true,
+      "external": false,
+      "newTab": false
+    }
+  ],
+  "socialLinks": [],
+  "contact": {},
+  "footer": {
+    "enabled": true,
+    "layout": "columns",
+    "theme": "inherit",
+    "showSiteName": true,
+    "showDescription": true,
+    "showNavigation": true,
+    "showSocialLinks": false,
+    "showContact": false,
+    "navigationTitle": "Навигация",
+    "linksTitle": "Ссылки",
+    "contactTitle": "Контакты",
+    "secondaryLinks": [],
+    "footerText": "Исходный русский подвал"
+  }
+}
