@@ -206,11 +206,14 @@ selection, featured filtering, chronological ordering and limit. Both locales
 are checked for content separation. The static build and precise permitted
 mutations are checked. No production collection files are changed.
 
-Known product gap: Publications currently emits per-article/news links,
-but those individual detail routes are not implemented. This scenario checks
-the rendered data and link targets, not successful navigation to those
-unimplemented pages. News target resolution, body rich-text editing and
-deletion are not covered. The collection/source scenario passed CI before merging PR #24.
+The collection/source scenario passed CI before merging PR #24.
+Publication detail routes now have a separate browser scenario in the same
+isolated workspace: English/Russian articles and news, draft/missing routes,
+article Markdown, metadata, canonical URL, localized links, an external
+news target saved through Tina and a localized article reference. Final
+static output is checked as well. Project/service targets, malformed and
+ambiguous references, rich-text editing and deletion are not yet exhaustively
+tested. CI verification of the new scenario is required.
 
 ## Fixed-content visual regression
 
@@ -275,7 +278,7 @@ confirm the existing baselines match this isolated build before merge.
 | Output | Canonical, title, description, robots metadata, sitemap, favicon and assets, no unexpected local HTTP failures or uncaught page errors | Integration, E2E |
 | Security | Tracked-file scan, dependency audit reporting, sanitized publish tree, no live credentials or admin output in release | Static, integration |
 
-Known current limitations are not requirements to invent functionality: project/service cards do not have dedicated detail routes; article/news source URLs need validation when content is populated, since no corresponding per-item route currently exists. Treat such gaps as explicit findings, not a reason to silently ignore broken links or implement unrelated features in the test PR. Tina collections currently use Markdown format; test MDX support in the Astro content layer separately from the editor's supported formats. All 37 widgets are accounted for by static inventory, not yet verified in a browser.
+Known current limitations are not requirements to invent functionality: project/service cards do not have dedicated detail routes; article/news detail routes use published locale-specific records. Treat such gaps as explicit findings, not a reason to silently ignore broken links or implement unrelated features in the test PR. Tina collections currently use Markdown format; test MDX support in the Astro content layer separately from the editor's supported formats. All 37 widgets are accounted for by static inventory, not yet verified in a browser.
 
 ## Initial suite
 

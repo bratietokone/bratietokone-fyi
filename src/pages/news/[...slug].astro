@@ -1,0 +1,12 @@
+---
+import PublicationLayout from '../../layouts/PublicationLayout.astro';
+import { publicationPaths } from '../../lib/publications';
+import { localeConfig } from '../../i18n/config';
+
+export async function getStaticPaths() {
+  const paths = await publicationPaths('news', [localeConfig.defaultLocale]);
+  return paths.map(({ params, props }) => ({ params: { slug: params.slug }, props }));
+}
+const { entry, locale } = Astro.props;
+---
+<PublicationLayout entry={entry} locale={locale} />

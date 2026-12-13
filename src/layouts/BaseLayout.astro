@@ -9,8 +9,8 @@ import { getThemeConfig, getThemeStyle } from '../lib/theme';
 import type { Locale } from '../i18n/config';
 
 type ChromeVisibility = 'inherit' | 'show' | 'hide';
-interface Props { locale: Locale; title: string; description?: string; image?: string; canonical?: string; noindex?: boolean; header?: ChromeVisibility; footer?: ChromeVisibility; }
-const { locale, title, description, image, canonical = new URL(Astro.url.pathname, site.url).toString(), noindex = false, header: headerVisibility = 'inherit', footer: footerVisibility = 'inherit' } = Astro.props;
+interface Props { locale: Locale; title: string; description?: string; image?: string; canonical?: string; noindex?: boolean; ogType?: 'website' | 'article'; header?: ChromeVisibility; footer?: ChromeVisibility; }
+const { locale, title, description, image, canonical = new URL(Astro.url.pathname, site.url).toString(), noindex = false, ogType = 'website', header: headerVisibility = 'inherit', footer: footerVisibility = 'inherit' } = Astro.props;
 const settings = await getSiteSettings(locale);
 const themeConfig = getThemeConfig();
 const pageDescription = description || settings.general.siteDescription;
@@ -89,7 +89,7 @@ const announcement = settings.announcement;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={pageDescription} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     {image && <meta property="og:image" content={new URL(image, site.url).toString()} />}
     <title>{fullTitle}</title>
   </head>

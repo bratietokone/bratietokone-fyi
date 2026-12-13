@@ -95,6 +95,9 @@ test('collection drafts, publication and widget source filters persist through T
       await expect(draft).toBeChecked();
       await showSite(['CMS project cards']);
       await assertNoDrafts();
+      if (item.collection === 'articles' || item.collection === 'news') {
+        expect((await request.get('/' + item.collection + '/cms-created/', { maxRedirects: 0 })).status()).toBe(404);
+      }
 
       await openRecord();
       await title.fill(publishedTitle);
@@ -108,6 +111,12 @@ test('collection drafts, publication and widget source filters persist through T
       }
       if (item.collection === 'services') {
         await page.locator('input[name="icon"]').fill('tabler:server');
+      }
+      if (item.collection === 'news') {
+        await page.getByRole('button', { name: 'Target', exact: true })
+          .and(page.locator('button:not([tabindex="-1"])')).click({ timeout: 15000 });
+        await page.locator('select[name="target.type"]').selectOption('external');
+        await page.locator('input[name="target.url"]').fill('https://example.invalid/cms-news');
       }
       await saveDocument(page);
       await expect.poll(async () => {
