@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions and Header/Footer settings verified in CI; global theme settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer and global theme settings verified in CI; logo settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -156,9 +156,25 @@ The scenario saves a light accent preset and custom dark primary/background,
 checks JSON and reopened editor values, computed CSS, color-scheme and theme
 color metadata. The final static build must contain the saved palette and no
 visitor toggle element. Five synthetic pages and the two synthetic settings
-documents are the only allowed content/configuration mutations. CI verification
-is required for the new tests. Logo, other settings and locale scenarios
-remain planned.
+documents are the only allowed content/configuration mutations. The theme
+scenario and isolation test passed CI before merging PR #21.
+
+## Logo settings
+
+The new browser scenario uses the existing synthetic English settings JSON
+and the real Tina Media Manager to select three existing local images. It
+checks text fallback, legacy image fallback, light image precedence, same
+and inverted dark fallback, and dedicated dark image precedence. It changes
+header preset and explicit logo heights, tests footer minimal default and
+custom height, and forces a light footer on a dark page before restoring the
+baseline footer layout and theme. It verifies saved JSON, reopened controls,
+loaded images, computed heights and filters and both variants in the fresh
+static build. No upload or deletion is performed. The scenario runs before
+site-chrome and theme-settings in the existing single-worker suite; it leaves
+their required header/footer visibility, style, text and global theme
+baseline unchanged. The final JSON and static checks cover both logo variants
+and heights. No additional content mutations are permitted. CI verification
+is required. Other settings and locale scenarios remain planned.
 
 ## Coverage matrix
 
