@@ -174,8 +174,10 @@ On failure the server processes and workspace are cleaned up. The full
 CMS check runs in the required validate job without a second independent
 dependency installation. A separate synthetic Page Builder document exercises
 block insertion, editing, drag reordering, disabling and deletion, icon library
-search/selection and saved rendering. Further preset, pagination and settings
-cases are planned.
+search/selection and saved rendering. A third synthetic document checks the
+Hero text and centered presets, page spacing inheritance and a block override,
+including persistence and fresh static rendering. More presets, pagination and
+global settings cases are planned.
 
 ## Content model
 

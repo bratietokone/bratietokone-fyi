@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build and editor round-trip verified in CI; Page Builder lifecycle and icon scenario proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip and Page Builder lifecycle verified in CI; widget settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -105,9 +105,19 @@ Tabler icon, verifies save and re-open, drags the block ahead of the hero,
 disables a content block and finally deletes it. Each mutation is saved and
 verified against actual Markdown and/or the Astro response. The final build
 checks the persisted icon, block order and absence of deleted content.
-Only the two synthetic documents may change. The existing required CI runs
-all scenarios; new coverage remains unverified until CI passes. More block
-presets, icon pagination and clearing, settings and locales remain planned.
+Both initial synthetic documents were verified in CI before merging PR #17.
+
+## Widget settings round-trip
+
+A third independent synthetic document checks the Hero text preset with
+inherited compact page spacing, then switches to the centered preset and
+spacious block override in the actual editor. Assertions cover the initial
+and changed HTML, the preset-dependent anchor, saved Markdown, reopened
+field values and a fresh static build. Only the three synthetic documents
+may change. The existing required CI runs all scenarios. The new scenario
+requires CI verification; it checks rendered spacing selection, not exact
+computed padding. Other presets, icon pagination and clearing, global
+settings and locales remain planned.
 
 ## Coverage matrix
 
