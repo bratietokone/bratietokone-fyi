@@ -31,7 +31,9 @@
     "local": "bash scripts/local-dev.sh",
     "test:e2e:install": "playwright install chromium",
     "test:e2e:built": "playwright test",
-    "test:e2e": "npm run build && npm run test:e2e:built"
+    "test:e2e": "npm run build && npm run test:e2e:built",
+    "test:cms:workspace": "node --test tests/integration/cms-workspace.test.mjs",
+    "test:cms:isolated": "node tests/cms/check-isolated-build.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.0",

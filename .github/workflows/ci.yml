@@ -30,6 +30,8 @@ jobs:
         run: |
           node scripts/check-public-tree.mjs
           bash -n scripts/local-dev.sh
+      - name: Verify isolated CMS workspace lifecycle
+        run: npm run test:cms:workspace
       - run: npm ci --no-audit --no-fund
       - run: npm run tina:check
       - run: npm run astrowind:check
@@ -47,3 +49,6 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Run public-site browser tests
         run: npm run test:e2e:built
+
+      - name: Verify isolated Tina and synthetic page build
+        run: npm run test:cms:isolated

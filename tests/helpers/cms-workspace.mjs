@@ -1,0 +1,129 @@
+import { execFileSync } from 'node:child_process';
+import { constants } from 'node:fs';
+import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { delimiter, isAbsolute, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
+export const fixturePath = 'src/content/pages/en/cms-test-page.md';
+
+// Do not spread process.env. In particular, do not pass through GitHub,
+// Tina Cloud, SSH, npm registry or deployment credentials.
+export function isolatedEnvironment(root, source = process.env) {
+  const env = {};
+  // npm run prepends the original checkout's node_modules/.bin to PATH.
+  // Do not allow the isolated process to resolve executables from there.
+  env.PATH = (source.PATH ?? '/usr/bin:/bin').split(delimiter)
+    .filter((entry) => isAbsolute(entry) && !entry.split(sep).includes('node_modules'))
+    .join(delimiter);
+  for (const key of ['LANG', 'LC_ALL', 'LC_CTYPE', 'TZ', 'SYSTEMROOT']) {
+    if (source[key] !== undefined) env[key] = source[key];
+  }
+  return {
+    ...env,
+    HOME: join(root, 'home'),
+    XDG_CONFIG_HOME: join(root, 'home', 'config'),
+    XDG_CACHE_HOME: join(root, 'cache'),
+    XDG_DATA_HOME: join(root, 'home', 'data'),
+    TMPDIR: join(root, 'tmp'),
+    CI: 'true',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: join(root, 'empty-config'),
+    GIT_TERMINAL_PROMPT: '0',
+    NPM_CONFIG_USERCONFIG: join(root, 'npm-user-config'),
+    NPM_CONFIG_GLOBALCONFIG: join(root, 'npm-global-config'),
+    NPM_CONFIG_CACHE: join(root, 'cache', 'npm'),
+    NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org/',
+    NPM_CONFIG_AUDIT: 'false',
+    NPM_CONFIG_FUND: 'false',
+    PUBLIC_TINA_CLIENT_ID: '',
+    TINA_TOKEN: '',
+    GITHUB_BRANCH: 'main',
+    SITE_URL: 'http://127.0.0.1:4329',
+  };
+}
+
+function git(cwd, env, args, encoding = 'utf8') {
+  return execFileSync('git', args, {
+    cwd, env, encoding, maxBuffer: 16 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function assertExportable(tree) {
+  for (const record of tree.split('\0').filter(Boolean)) {
+    const tab = record.indexOf('\t');
+    const [mode, type] = record.slice(0, tab).split(' ');
+    const path = record.slice(tab + 1);
+    const parts = path.split('/');
+    if (!['100644', '100755'].includes(mode) || type !== 'blob' ||
+        tab < 0 || !path || isAbsolute(path) ||
+        parts.some((part) => !part || part === '.' || part === '..')) {
+      throw new Error('Unsupported tracked entry in CMS workspace: ' + path);
+    }
+    if (parts.some((part) => /^(?:\.git|\.ssh|\.npmrc|\.netrc|id_rsa(?:\.pub)?|id_ed25519(?:\.pub)?|known_hosts|authorized_keys|node_modules|\.local|\.test-workspaces|\.astro|dist)$/i.test(part) ||
+        (/^\.env(?:\.|$)/i.test(part) && part !== '.env.example') ||
+        /\.(?:pem|key|p12|pfx|kdbx)$/i.test(part)) ||
+        path.startsWith('docs/private/') || path.startsWith('tina/__generated__/') ||
+        (path.startsWith('public/admin/') && path !== 'public/admin/.gitignore')) {
+      throw new Error('Forbidden tracked entry in CMS workspace: ' + path);
+    }
+  }
+}
+
+export async function createCmsWorkspace(sourceRoot = repositoryRoot) {
+  const source = await realpath(sourceRoot);
+  const root = await mkdtemp(join(tmpdir(), 'bratietokone-cms-'));
+  const cleanup = () => rm(root, { recursive: true, force: true });
+  const directory = join(root, 'source');
+  const env = isolatedEnvironment(root);
+  try {
+    const rel = relative(source, await realpath(root));
+    if (!rel || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep))) {
+      throw new Error('Temporary CMS workspace must be outside the source checkout');
+    }
+    for (const dir of [directory, env.HOME, env.XDG_CONFIG_HOME, env.XDG_CACHE_HOME,
+      env.XDG_DATA_HOME, env.TMPDIR]) {
+      await mkdir(dir, { recursive: true });
+    }
+    for (const config of [env.GIT_CONFIG_GLOBAL, env.NPM_CONFIG_USERCONFIG, env.NPM_CONFIG_GLOBALCONFIG]) {
+      await writeFile(config, '');
+    }
+    const top = git(source, env, ['rev-parse', '--show-toplevel']).trim();
+    if (await realpath(top) !== source) throw new Error('Expected the repository root');
+    const revision = git(source, env, ['rev-parse', '--verify', 'HEAD^{commit}']).trim();
+    assertExportable(git(source, env, ['ls-tree', '-r', '-z', revision]));
+
+    const archive = join(root, 'source.tar');
+    git(source, env, ['archive', '--format=tar', '--output=' + archive, revision]);
+    execFileSync('tar', ['-xf', archive, '-C', directory], {
+      cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    await rm(archive);
+    // Local CMS tooling can inspect Git, but it must see no source history,
+    // remotes, hooks or credentials. Create an independent local repository.
+    git(directory, env, ['init', '--initial-branch=main', '--template=']);
+    return { root, directory, revision, env, cleanup };
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+}
+
+export async function installCmsFixture(workspace) {
+  const source = join(workspace.directory, 'tests/fixtures/cms/page.md');
+  const destination = join(workspace.directory, fixturePath);
+  // Never overwrite even a committed document in the disposable checkout.
+  await copyFile(source, destination, constants.COPYFILE_EXCL);
+  return destination;
+}
+
+export function commitWorkspaceBaseline(workspace) {
+  const { directory, env } = workspace;
+  git(directory, env, ['add', '--all']);
+  git(directory, env, ['-c', 'user.name=CMS Test Fixture',
+    '-c', 'user.email=cms-fixture@example.invalid', 'commit',
+    '--no-gpg-sign', '-m', 'Isolated CMS test baseline']);
+  if (git(directory, env, ['remote']).trim()) throw new Error('CMS workspace has a remote');
+}
