@@ -1,6 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import settings from '../../src/content/settings/en.json';
+import { readFileSync } from 'node:fs';
 import { expect, publishedRoutes, test } from '../helpers/public-browser';
+
+// Playwright runs under Node ESM rather than Astro's JSON bundler.
+const settings = JSON.parse(readFileSync(new URL('../../src/content/settings/en.json', import.meta.url), 'utf8')) as typeof import('../../src/content/settings/en.json');
 
 const headerItems = settings.navigation.filter((item) => item.showInHeader);
 const footerItems = settings.navigation.filter((item) => item.showInFooter);

@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
-import themeConfig from '../../src/config/theme/theme.json';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '../helpers/public-browser';
+
+// Playwright runs under Node ESM rather than Astro's JSON bundler.
+const themeConfig = JSON.parse(readFileSync(new URL('../../src/config/theme/theme.json', import.meta.url), 'utf8')) as typeof import('../../src/config/theme/theme.json');
 
 type Scheme = 'light' | 'dark';
 
