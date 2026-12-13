@@ -14,7 +14,7 @@ const logo = resolveLogo(general);
 const alt = general.logoAlt || general.siteName;
 ---
 {logo.hasImage ? (
-  <span class="site-theme-logo inline-flex items-center">
+  <span class="site-theme-logo inline-flex min-w-0 max-w-full items-center">
     <img class:list={['site-theme-logo__light', imageClass]} style={imageStyle} src={logo.light} alt={alt} decoding="async" />
     <img class:list={['site-theme-logo__dark', imageClass, logo.invertDark && 'site-theme-logo__invert']} style={imageStyle} src={logo.dark} alt={alt} decoding="async" />
   </span>
