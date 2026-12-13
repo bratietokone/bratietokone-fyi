@@ -212,34 +212,54 @@ the rendered data and link targets, not successful navigation to those
 unimplemented pages. News target resolution, body rich-text editing and
 deletion are not covered. The collection/source scenario passed CI before merging PR #24.
 
-## Public visual regression
+## Fixed-content visual regression
 
-The visual suite uses the existing public static-build server, pinned
-Playwright Chromium, Ubuntu 24.04 runner, UTC, en-US, reduced motion and a
-device scale factor of one. It captures 20 full-page images (all five public
-routes at 1440 × 900 and 390 × 844, Light and Dark) and two mobile-home images
-with the menu expanded. Fonts and visible images must load before capture.
-Only the changing four-digit copyright year is normalized to 2026 in the
-browser DOM; no content areas are masked. The real site is unchanged.
+The 22 reviewed public-site images from CI run 49151614033 (artifact
+16692052353) and their matching manifest remain unchanged. The owner
+approved them on 2026-12-13. The existing public content that produced them
+is now frozen as a reference dataset under `tests/fixtures/visual/`.
+It is test data, not a second production content source. This initial set
+contains real public text copied once rather than newly invented text.
 
-Candidate capture is explicit and writes only to the ignored
-`test-results/visual-candidates/` directory. CI run 49151614033 captured and
-compared all 22 candidates successfully. The owner reviewed and approved the
-images on 2026-12-13. The original PNG bytes and matching manifest from
-artifact 16692052353 are committed under `tests/visual-baselines/`; their
-archive SHA-256 and individual image hashes were verified.
+The visual build replaces the six editorial/settings directory trees,
+theme JSON and image tree only inside the disposable exported workspace.
+It normalizes the existing Russian enabled flag to false to preserve the
+English reference scenario. It does not replace the content schema,
+layouts, widgets, CSS, translations or dependencies. It clears the
+generated Astro cache before the independent static build. New live
+articles, news, projects, pages, service edits, branding and theme data
+cannot enter the reference dataset. The original source and dist are not
+changed by the fixture build. A Node integration test checks the
+replacement of a modified source and the absence of an added live entry.
 
-The existing required validate job now runs `npm run test:visual:built`
-against the already-built public site. The strict comparison command
-verifies the exact expected baseline files and hashes, fails when a
-baseline is absent, and never creates or updates approved snapshots.
-On visual failure only the public comparison report and differences are
-uploaded for seven days. The new strict CI pass is required before merge. For intentional UI updates,
-generate new candidates in the reference environment, inspect differences,
-and approve the updated PNGs and manifest explicitly. Native Fedora
-screenshots are useful for diagnosis but are not interchangeable with
-Ubuntu Chromium reference images. Browser/OS/font updates may require
-reviewed baseline regeneration.
+The required CI job reuses the already installed isolated CMS dependencies
+after the editor and final static build checks. It builds the fixed dataset
+with the current code, verifies the existing PNG hashes and compares all
+22 images with updates disabled. The reference environment remains Ubuntu
+24.04, pinned Chromium, UTC, en-US, reduced motion and a device scale of one.
+Fonts and visible images must load; only the copyright year is normalized.
+Reports on visual failure are copied to the ignored
+`test-results/visual-fixture/` directory and uploaded for seven days.
+The extra fixture build does not use a separate npm ci in CI.
+
+For standalone strict comparison run `npm run test:visual` after committing
+the source changes (it uses an independent installation). To produce
+reviewable replacement candidates in the reference environment, run
+`npm run test:visual:refresh` in the same manner; copy the resulting
+`test-results/visual-fixture/visual-candidates/` PNGs and manifest only
+after review. The strict comparison cannot generate new approved images.
+To capture current real public content without comparing or updating
+the fixture, build the real site and run `npm run test:visual:public`.
+Those optional PNGs live in `test-results/visual-public/` and do not
+produce an approval manifest. This is supplementary inspection, not a CI
+requirement. Normal public functional and responsive checks still run
+against the real build. Any remaining editorial assumptions in those tests
+are a separate audit task.
+
+The frozen set does not yet include populated project/article/news cards
+or every widget preset; the CMS scenarios cover collection behavior and
+additional visual fixture coverage can be added deliberately. CI must
+confirm the existing baselines match this isolated build before merge.
 
 ## Coverage matrix
 

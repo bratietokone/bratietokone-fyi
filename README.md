@@ -140,23 +140,24 @@ responsive layout at widths from 340 to 1440 px. Port 41731 must be free; the su
 running server. Reports are ignored by Git. The required CI job runs the same
 built-site tests after the existing quality checks.
 
-The visual suite takes 22 screenshots of the public build: five routes,
-two themes, desktop/mobile, plus the expanded mobile menu in both themes.
-Run these commands after a fresh build:
+The required visual suite builds fixed reference content in a disposable
+workspace, independent of actual editorial changes. It compares 22 approved
+PNG snapshots (five routes, both themes, desktop/mobile and expanded menus).
+CI reuses the isolated CMS installation rather than performing another npm ci.
 
 ```bash
-npm run test:visual:capture         # candidates in ignored test-results/
-npm run test:visual:verify-capture  # compare again without updates, seal manifest
-npm run test:visual:built          # strict comparison against reviewed PNGs
+npm run test:visual          # isolated reference build and strict comparison
+npm run test:visual:refresh  # isolated candidates + repeatability + manifest
+npm run test:visual:public   # optional snapshots of the real, freshly built dist
 ```
 
-The initial 22 reference PNGs were reviewed and approved from CI run
-49151614033. The required CI job now compares against the approved PNGs and
-manifest in `tests/visual-baselines/` without updating them. Visual failures
-upload a public comparison report and differences for seven days.
-Generate any replacement candidates in the Ubuntu 24.04 reference
-configuration with pinned Chromium, and explicitly review changes before
-committing updated PNGs and manifest.
+The first two commands use committed HEAD and an independent installation
+when run standalone. Fixture outputs are in `test-results/visual-fixture/`;
+optional public screenshots are in `test-results/visual-public/`.
+Generate replacement candidates in the Ubuntu 24.04 reference configuration
+with pinned Chromium and explicitly review changes before committing approved
+PNGs and manifest. Routine editorial edits do not change the fixed reference
+dataset. The real public functional checks remain required.
 
 See [testing architecture](docs/testing.md) for implemented coverage and
 the staged regression strategy.

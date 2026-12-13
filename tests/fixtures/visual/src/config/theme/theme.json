@@ -1,0 +1,36 @@
+{
+  "mode": "system",
+  "allowVisitorSwitcher": true,
+  "light": {
+    "accent": {
+      "preset": "",
+      "custom": {
+        "primary": "#0161ef",
+        "secondary": "#0154cf",
+        "accent": "#6d28d9"
+      }
+    },
+    "background": "#ffffff",
+    "surface": "#ffffff",
+    "heading": "#000000",
+    "text": "#101010",
+    "muted": "#5f6368",
+    "border": "#e5e7eb"
+  },
+  "dark": {
+    "accent": {
+      "preset": "green",
+      "custom": {
+        "primary": "#60a5fa",
+        "secondary": "#3b82f6",
+        "accent": "#2fbf8d"
+      }
+    },
+    "background": "#08090a",
+    "surface": "#111318",
+    "heading": "#f8fafc",
+    "text": "#e5e7eb",
+    "muted": "#94a3b8",
+    "border": "#2d3748"
+  }
+}

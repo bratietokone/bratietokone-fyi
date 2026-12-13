@@ -10,7 +10,12 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths } from '../helpers/cms-collections.mjs';
 
+import { runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
+
 const editor = process.argv.includes('--editor');
+const visual = process.argv.includes('--visual');
+if (visual && !editor) throw new Error('--visual requires --editor; use npm run test:visual for standalone checks');
+if (visual) await clearVisualOutputs(repositoryRoot);
 let browserExecutable;
 if (editor) {
   // Resolve only the installed pinned browser executable from the original
@@ -200,6 +205,7 @@ try {
     assert.match(savedSourcePage, /featuredOnly:\s+true\b/);
     assert.match(savedSourcePage, /limit:\s+1\b/);
     console.log('[cms] Saved Markdown, site, theme, logo, locale and collection sources and fresh static build verified');
+    if (visual) await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot });
   }
 } finally {
   try {

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { lstat, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { platform, arch, release } from 'node:os';
 import { join } from 'node:path';
@@ -18,6 +17,11 @@ names.sort();
 assert.equal(new Set(names).size, names.length);
 
 const action = process.argv[2];
+if (['clean-candidates', 'seal-candidates', 'verify-approved'].includes(action)) {
+  const marker = JSON.parse(await readFile(join(root, 'dist/.visual-fixture.json'), 'utf8'));
+  assert.equal(marker.kind, 'fixed-visual-fixture', 'Build the isolated visual fixture first');
+  assert.match(marker.sourceCommit, /^[0-9a-f]{40}$/);
+}
 
 async function hashes(directory) {
   const actual = (await readdir(directory)).filter((name) => name.endsWith('.png')).sort();
@@ -49,7 +53,7 @@ switch (action) {
     const files = await hashes(candidates);
     const provenance = {
       schema: 1,
-      sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+      sourceCommit: JSON.parse(await readFile(join(root, 'dist/.visual-fixture.json'), 'utf8')).sourceCommit,
       ...await browserProvenance(),
       platform: platform(),
       arch: arch(),

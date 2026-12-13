@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { createCmsWorkspace } from '../helpers/cms-workspace.mjs';
+import { installVisualFixture } from '../helpers/visual-fixture.mjs';
+
+test('fixed visual data replaces editorial trees only in the export', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'visual-fixture-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const directory = join(root, 'repo');
+  const fixture = 'tests/fixtures/visual/';
+  async function put(path, content) {
+    const target = join(directory, path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, content);
+  }
+  await mkdir(directory);
+  for (const path of [
+    'src/content/pages/en/home.md', 'src/content/projects/en/record.md',
+    'src/content/services/en/record.md', 'src/content/articles/en/record.md',
+    'src/content/news/en/record.md', 'src/content/settings/en.json',
+    'public/images/logo.png', 'src/config/theme/theme.json',
+  ]) {
+    await put(path, 'live ' + path);
+    await put(fixture + path, 'fixed ' + path);
+  }
+  await put('src/content/articles/en/new-article.md', 'new live article');
+  await put('src/content/settings.collection.ts', 'schema must remain live');
+  await put('src/i18n/config.ts', "const config = { ru: { label: 'Русский', prefix: 'ru', enabled: true } };");
+  const git = (...args) => execFileSync('git', args, { cwd: directory, stdio: 'pipe' });
+  git('init', '--initial-branch=main', '--template=');
+  git('add', '--all');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--no-gpg-sign', '-m', 'fixture revision');
+  const workspace = await createCmsWorkspace(directory);
+  t.after(workspace.cleanup);
+  const path = 'src/content/pages/en/home.md';
+  await installVisualFixture(workspace);
+  assert.equal(await readFile(join(workspace.directory, path), 'utf8'), 'fixed ' + path);
+  assert.equal(await readFile(join(directory, path), 'utf8'), 'live ' + path);
+  assert.equal(await readFile(join(workspace.directory, 'src/content/settings.collection.ts'), 'utf8'), 'schema must remain live');
+  assert.equal(await readFile(join(workspace.directory, 'public/images/logo.png'), 'utf8'), 'fixed public/images/logo.png');
+  assert.match(await readFile(join(workspace.directory, 'src/i18n/config.ts'), 'utf8'), /enabled: false/);
+  assert.match(await readFile(join(directory, 'src/i18n/config.ts'), 'utf8'), /enabled: true/);
+  await assert.rejects(stat(join(workspace.directory, 'src/content/articles/en/new-article.md')), { code: 'ENOENT' });
+  assert.equal(await readFile(join(directory, 'src/content/articles/en/new-article.md'), 'utf8'), 'new live article');
+  assert.equal(git('status', '--porcelain').toString(), '');
+});

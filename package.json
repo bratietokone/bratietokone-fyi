@@ -35,6 +35,10 @@
     "test:visual:capture": "node tests/helpers/visual-baselines.mjs clean-candidates && VISUAL_CAPTURE=1 playwright test --config playwright.visual.config.ts --update-snapshots=all",
     "test:visual:verify-capture": "VISUAL_CAPTURE=1 playwright test --config playwright.visual.config.ts --update-snapshots=none && node tests/helpers/visual-baselines.mjs seal-candidates",
     "test:visual:built": "node tests/helpers/visual-baselines.mjs verify-approved && playwright test --config playwright.visual.config.ts --update-snapshots=none",
+    "test:visual": "node tests/visual/check-isolated-visual.mjs",
+    "test:visual:refresh": "node tests/visual/check-isolated-visual.mjs --capture",
+    "test:visual:public": "VISUAL_PUBLIC_CAPTURE=1 playwright test --config playwright.visual.config.ts --update-snapshots=all",
+    "test:visual:workspace": "node --test tests/integration/visual-fixture.test.mjs",
     "test:cms:workspace": "node --test tests/integration/cms-workspace.test.mjs",
     "test:cms:isolated": "node tests/cms/check-isolated-build.mjs",
     "test:cms:editor": "node tests/cms/check-isolated-build.mjs --editor"

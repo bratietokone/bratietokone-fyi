@@ -1,0 +1,83 @@
+{
+  "languageLabel": "Русский",
+  "locale": "ru",
+  "general": {
+    "siteName": "bratietokone.fyi",
+    "siteDescription": "Linux, инфраструктура, автоматизация и практические проекты с ИИ.",
+    "logoAlt": "bratietokone.fyi",
+    "logoDarkFallback": "same"
+  },
+  "announcement": {
+    "enabled": false,
+    "badge": "",
+    "text": "",
+    "href": "",
+    "showStars": false
+  },
+  "header": {
+    "enabled": true,
+    "layout": "centered",
+    "sticky": true,
+    "width": "contained",
+    "style": "solid",
+    "logoSize": "medium",
+    "showLanguageSwitcher": true,
+    "cta": {
+      "enabled": false,
+      "label": "Связаться",
+      "url": "/contact/",
+      "variant": "primary"
+    }
+  },
+  "navigation": [
+    {
+      "label": "Проекты",
+      "path": "/projects/",
+      "showInHeader": false,
+      "showInFooter": false,
+      "external": false,
+      "newTab": false
+    },
+    {
+      "label": "Публикации",
+      "path": "/publications/",
+      "showInHeader": false,
+      "showInFooter": false,
+      "external": false,
+      "newTab": false
+    },
+    {
+      "label": "Услуги",
+      "path": "/services/",
+      "showInHeader": true,
+      "showInFooter": true,
+      "external": false,
+      "newTab": false
+    },
+    {
+      "label": "О проекте",
+      "path": "/about/",
+      "showInHeader": true,
+      "showInFooter": true,
+      "external": false,
+      "newTab": false
+    }
+  ],
+  "socialLinks": [],
+  "contact": {},
+  "footer": {
+    "enabled": true,
+    "layout": "columns",
+    "theme": "inherit",
+    "showSiteName": true,
+    "showDescription": true,
+    "showNavigation": true,
+    "showSocialLinks": true,
+    "showContact": true,
+    "navigationTitle": "Навигация",
+    "linksTitle": "Ссылки",
+    "contactTitle": "Контакты",
+    "secondaryLinks": [],
+    "footerText": "Сделано на Astro с UI-основой AstroWind."
+  }
+}
