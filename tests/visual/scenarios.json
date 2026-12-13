@@ -1,0 +1,40 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "name": "home"
+    },
+    {
+      "path": "/projects/",
+      "name": "projects"
+    },
+    {
+      "path": "/publications/",
+      "name": "publications"
+    },
+    {
+      "path": "/services/",
+      "name": "services"
+    },
+    {
+      "path": "/about/",
+      "name": "about"
+    }
+  ],
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ]
+}

@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme, logo and localization verified in CI; collection/source round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme, logo, localization and collection/source scenarios verified in CI; initial visual baseline candidates verified for repeatability and approved; strict comparison pending CI verification. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -210,7 +210,36 @@ Known product gap: Publications currently emits per-article/news links,
 but those individual detail routes are not implemented. This scenario checks
 the rendered data and link targets, not successful navigation to those
 unimplemented pages. News target resolution, body rich-text editing and
-deletion are not covered. CI verification is required.
+deletion are not covered. The collection/source scenario passed CI before merging PR #24.
+
+## Public visual regression
+
+The visual suite uses the existing public static-build server, pinned
+Playwright Chromium, Ubuntu 24.04 runner, UTC, en-US, reduced motion and a
+device scale factor of one. It captures 20 full-page images (all five public
+routes at 1440 × 900 and 390 × 844, Light and Dark) and two mobile-home images
+with the menu expanded. Fonts and visible images must load before capture.
+Only the changing four-digit copyright year is normalized to 2026 in the
+browser DOM; no content areas are masked. The real site is unchanged.
+
+Candidate capture is explicit and writes only to the ignored
+`test-results/visual-candidates/` directory. CI run 49151614033 captured and
+compared all 22 candidates successfully. The owner reviewed and approved the
+images on 2026-12-13. The original PNG bytes and matching manifest from
+artifact 16692052353 are committed under `tests/visual-baselines/`; their
+archive SHA-256 and individual image hashes were verified.
+
+The existing required validate job now runs `npm run test:visual:built`
+against the already-built public site. The strict comparison command
+verifies the exact expected baseline files and hashes, fails when a
+baseline is absent, and never creates or updates approved snapshots.
+On visual failure only the public comparison report and differences are
+uploaded for seven days. The new strict CI pass is required before merge. For intentional UI updates,
+generate new candidates in the reference environment, inspect differences,
+and approve the updated PNGs and manifest explicitly. Native Fedora
+screenshots are useful for diagnosis but are not interchangeable with
+Ubuntu Chromium reference images. Browser/OS/font updates may require
+reviewed baseline regeneration.
 
 ## Coverage matrix
 

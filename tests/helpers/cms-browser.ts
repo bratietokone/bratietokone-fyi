@@ -36,6 +36,13 @@ export async function enterEditor(page: Page, route: string, ready: ReturnType<P
   await expect(ready).toBeVisible({ timeout: 60000 });
 }
 
+// Tina's create form schedules navigation to the collection after the
+// GraphQL mutation succeeds. Wait for that navigation before opening the
+// new record, otherwise the delayed redirect can replace the edit route.
+export async function waitForCreatedDocumentList(page: Page, collection: string) {
+  await page.waitForURL((url) => url.hash === '#/collections/' + collection, { timeout: 15000 });
+}
+
 export async function saveDocument(page: Page) {
   const save = page.getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeEnabled();
