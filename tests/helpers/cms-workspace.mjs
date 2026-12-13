@@ -10,6 +10,8 @@ export const fixturePath = 'src/content/pages/en/cms-test-page.md';
 export const builderFixturePath = 'src/content/pages/en/cms-builder-page.md';
 export const widgetFixturePath = 'src/content/pages/en/cms-widget-settings.md';
 export const iconFixturePath = 'src/content/pages/en/cms-icon-picker.md';
+export const chromeFixturePath = 'src/content/pages/en/cms-chrome-settings.md';
+export const siteSettingsPath = 'src/content/settings/en.json';
 
 // Do not spread process.env. In particular, do not pass through GitHub,
 // Tina Cloud, SSH, npm registry or deployment credentials.
@@ -120,6 +122,7 @@ export async function installCmsFixture(workspace, scenario = 'page') {
     builder: ['builder.md', builderFixturePath],
     widgets: ['widget-settings.md', widgetFixturePath],
     icons: ['icon-picker.md', iconFixturePath],
+    chrome: ['chrome-settings.md', chromeFixturePath],
   };
   if (!Object.hasOwn(fixtures, scenario)) throw new Error('Unknown CMS fixture scenario');
   const [filename, path] = fixtures[scenario];
@@ -127,6 +130,24 @@ export async function installCmsFixture(workspace, scenario = 'page') {
   const destination = join(workspace.directory, path);
   // Never overwrite even a committed document in the disposable checkout.
   await copyFile(source, destination, constants.COPYFILE_EXCL);
+  return destination;
+}
+
+// The English global document has a fixed collection path. Replace only
+// the tracked copy in the exported workspace, never the active checkout.
+export async function installCmsSettingsFixture(workspace) {
+  const { directory, env, root } = workspace;
+  const expected = await realpath(join(root, 'source'));
+  if (await realpath(directory) !== expected ||
+      await realpath(join(directory, siteSettingsPath)) !== join(expected, siteSettingsPath)) {
+    throw new Error('Expected the exported CMS settings path');
+  }
+  git(directory, env, ['rev-parse', '--show-toplevel']);
+  // Export validation already rejects symlinks. The workspace has no
+  // source history or remotes and is committed only after fixture setup.
+  const source = join(directory, 'tests/fixtures/cms/site-settings.en.json');
+  const destination = join(directory, siteSettingsPath);
+  await copyFile(source, destination);
   return destination;
 }
 

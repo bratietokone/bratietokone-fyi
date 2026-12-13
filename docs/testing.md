@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle and widget settings verified in CI; expanded Icon Picker interactions proposed. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings and expanded Icon Picker interactions verified in CI; Header/Footer settings round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -126,9 +126,25 @@ It saves and reopens that selection, replaces it by manual Tabler entry,
 then clears the field and verifies the Markdown, reopened editor and served
 page after each mutation. A fresh static build must contain the callout but
 not any of the explicitly selected icons. This checks removal of the custom
-icon, not absence of a widget-defined fallback. Only four synthetic documents
-may change. The existing required CI runs all scenarios; the new test requires
-CI verification. Other presets, global settings and locales remain planned.
+icon, not absence of a widget-defined fallback. The scenario passed CI before
+merging PR #19.
+
+## Global Header and Footer settings
+
+The editor workspace now replaces its exported English settings document
+with a fixed synthetic JSON before committing the test baseline. The active
+checkout and the standalone isolated-build command retain the original
+settings. A fifth workspace integration test confirms replacement and cleanup
+cannot change the source document; the runner also compares the original JSON
+bytes during teardown. The existing CMS cases still use independent pages.
+A fifth synthetic page exercises inherit/show/hide through the actual editor:
+globally disable both sections, force-show both, globally enable both with a
+new header style and footer text, and force-hide both. Each save is verified
+against the persisted JSON or Markdown and actual served pages. The final
+build must hide both sections on the override page and show the updated global
+sections on an inheriting page. Only the five synthetic pages and the synthetic
+English settings document may change. The new browser case requires CI
+verification. Theme, logo, other settings and locale scenarios remain planned.
 
 ## Coverage matrix
 

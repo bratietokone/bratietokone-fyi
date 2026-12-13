@@ -1,0 +1,59 @@
+{
+  "languageLabel": "English",
+  "locale": "en",
+  "general": {
+    "siteName": "CMS synthetic site",
+    "siteDescription": "Synthetic global settings for isolated browser tests.",
+    "logoDarkFallback": "same",
+    "logoAlt": "CMS synthetic site"
+  },
+  "announcement": {
+    "enabled": false,
+    "badge": "",
+    "text": "",
+    "href": "",
+    "showStars": false
+  },
+  "header": {
+    "enabled": true,
+    "layout": "centered",
+    "sticky": false,
+    "width": "contained",
+    "style": "glass",
+    "logoSize": "medium",
+    "showLanguageSwitcher": false,
+    "cta": {
+      "enabled": false,
+      "label": "",
+      "url": "",
+      "variant": "primary"
+    }
+  },
+  "navigation": [
+    {
+      "label": "CMS chrome page",
+      "path": "/cms-chrome-settings/",
+      "showInHeader": true,
+      "showInFooter": true,
+      "external": false,
+      "newTab": false
+    }
+  ],
+  "socialLinks": [],
+  "contact": {},
+  "footer": {
+    "enabled": true,
+    "layout": "columns",
+    "theme": "inherit",
+    "showSiteName": true,
+    "showDescription": true,
+    "showNavigation": true,
+    "showSocialLinks": false,
+    "showContact": false,
+    "navigationTitle": "Navigation",
+    "linksTitle": "Links",
+    "contactTitle": "Contact",
+    "secondaryLinks": [],
+    "footerText": "CMS initial footer text"
+  }
+}

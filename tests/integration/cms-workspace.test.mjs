@@ -4,8 +4,8 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createCmsWorkspace, installCmsFixture, commitWorkspaceBaseline,
-  isolatedEnvironment, fixturePath } from '../helpers/cms-workspace.mjs';
+import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, commitWorkspaceBaseline,
+  isolatedEnvironment, fixturePath, siteSettingsPath } from '../helpers/cms-workspace.mjs';
 
 async function fixtureRepo(t) {
   const root = await mkdtemp(join(tmpdir(), 'cms-workspace-test-'));
@@ -99,4 +99,23 @@ test('independent workspaces have independent content and cleanup', async (t) =>
   assert.equal(await readFile(b, 'utf8'), 'synthetic fixture');
   await first.cleanup();
   assert.ok((await readdir(second.directory)).includes('src'));
+});
+
+test('global settings fixture replaces only the exported copy', async (t) => {
+  const { directory, git, commit } = await fixtureRepo(t);
+  const original = join(directory, siteSettingsPath);
+  await mkdir(join(directory, 'src/content/settings'), { recursive: true });
+  await writeFile(original, '{"site":"committed original"}');
+  await writeFile(join(directory, 'tests/fixtures/cms/site-settings.en.json'), '{"site":"synthetic"}');
+  git('add', '--all');
+  commit();
+  await writeFile(original, '{"site":"uncommitted local edit"}');
+  const workspace = await createCmsWorkspace(directory);
+  t.after(workspace.cleanup);
+  const destination = await installCmsSettingsFixture(workspace);
+  assert.equal(destination, join(workspace.directory, siteSettingsPath));
+  assert.equal(await readFile(destination, 'utf8'), '{"site":"synthetic"}');
+  assert.equal(await readFile(original, 'utf8'), '{"site":"uncommitted local edit"}');
+  await workspace.cleanup();
+  assert.equal(await readFile(original, 'utf8'), '{"site":"uncommitted local edit"}');
 });
