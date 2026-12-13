@@ -5,7 +5,7 @@ import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, commitWorkspaceBaseline,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-  siteSettingsPath, repositoryRoot } from '../helpers/cms-workspace.mjs';
+  siteSettingsPath, themeSettingsPath, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -39,10 +39,12 @@ const contentStatus = (directory) => git(directory, [
 
 let originalHome;
 let originalSettings;
+let originalTheme;
 let originalStatus;
 try {
   originalHome = await readFile(join(repositoryRoot, 'src/content/pages/en/home.md'));
   originalSettings = await readFile(join(repositoryRoot, siteSettingsPath));
+  originalTheme = await readFile(join(repositoryRoot, themeSettingsPath));
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
   await installCmsFixture(workspace);
@@ -52,6 +54,7 @@ try {
     await installCmsFixture(workspace, 'icons');
     await installCmsFixture(workspace, 'chrome');
     await installCmsSettingsFixture(workspace);
+    await installCmsSettingsFixture(workspace, 'theme');
   }
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
@@ -75,7 +78,7 @@ try {
       await stopServers();
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
-      [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath, siteSettingsPath]
+      [fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath, siteSettingsPath, themeSettingsPath]
         .map((path) => 'M ' + path).sort());
     await npm(['run', 'build']);
     const savedHtml = await readFile(output, 'utf8');
@@ -103,7 +106,20 @@ try {
     assert.match(savedHtml, /<header\b[^>]*\bid="header"[^>]*\bdata-style="solid"/);
     assert.match(savedHtml, /<footer\b[^>]*\bdata-theme="inherit"/);
     assert.match(savedHtml, /CMS saved footer text/);
-    console.log('[cms] Saved Markdown, widget settings, cleared icon, site settings and fresh static build verified');
+    const finalTheme = JSON.parse(await readFile(join(workspace.directory, themeSettingsPath), 'utf8'));
+    assert.equal(finalTheme.mode, 'dark');
+    assert.equal(finalTheme.allowVisitorSwitcher, false);
+    assert.equal(finalTheme.light.accent.preset, 'green');
+    assert.equal(finalTheme.dark.accent.preset, 'custom');
+    assert.equal(finalTheme.dark.accent.custom.primary, '#7ab8ee');
+    assert.equal(finalTheme.dark.background, '#182331');
+    for (const html of [savedHtml, builderHtml]) {
+      assert.match(html, /--theme-light-primary:#16a34a;/);
+      assert.match(html, /--theme-dark-primary:#7ab8ee;/);
+      assert.match(html, /--theme-dark-background:#182331;/);
+      assert.doesNotMatch(html, /<aw-theme-toggle\b/);
+    }
+    console.log('[cms] Saved Markdown, widget settings, cleared icon, site and theme settings and fresh static build verified');
   }
 } finally {
   try {
@@ -114,6 +130,9 @@ try {
     }
     if (originalSettings !== undefined) {
       assert.deepEqual(await readFile(join(repositoryRoot, siteSettingsPath)), originalSettings);
+    }
+    if (originalTheme !== undefined) {
+      assert.deepEqual(await readFile(join(repositoryRoot, themeSettingsPath)), originalTheme);
     }
     for (const path of originalFixtures) await assert.rejects(stat(path), { code: 'ENOENT' });
   } finally {

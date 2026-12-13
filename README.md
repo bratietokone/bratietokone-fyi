@@ -181,8 +181,9 @@ exercises icon pagination, direct page entry, search and library switching,
 keyboard dismissal, selection, manual entry and clearing. The editor workspace
 also uses a synthetic English settings document and a fifth page for global
 Header/Footer visibility, style, text and per-page overrides. The original
-settings are never replaced in the active checkout. Theme, logo and other
-settings cases are planned.
+settings are never replaced in the active checkout. A separate synthetic theme
+JSON supports testing CMS theme modes, visitor overrides, accent presets,
+custom colors and rendered metadata. Logo and other settings cases are planned.
 
 ## Content model
 

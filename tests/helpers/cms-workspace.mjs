@@ -12,6 +12,7 @@ export const widgetFixturePath = 'src/content/pages/en/cms-widget-settings.md';
 export const iconFixturePath = 'src/content/pages/en/cms-icon-picker.md';
 export const chromeFixturePath = 'src/content/pages/en/cms-chrome-settings.md';
 export const siteSettingsPath = 'src/content/settings/en.json';
+export const themeSettingsPath = 'src/config/theme/theme.json';
 
 // Do not spread process.env. In particular, do not pass through GitHub,
 // Tina Cloud, SSH, npm registry or deployment credentials.
@@ -133,20 +134,27 @@ export async function installCmsFixture(workspace, scenario = 'page') {
   return destination;
 }
 
-// The English global document has a fixed collection path. Replace only
-// the tracked copy in the exported workspace, never the active checkout.
-export async function installCmsSettingsFixture(workspace) {
+// Global documents have fixed collection paths. Replace only the
+// tracked copies in the exported workspace, never the active checkout.
+export async function installCmsSettingsFixture(workspace, scenario = 'site') {
+  const fixtures = {
+    site: ['site-settings.en.json', siteSettingsPath],
+    theme: ['theme-settings.json', themeSettingsPath],
+  };
+  if (!Object.hasOwn(fixtures, scenario)) throw new Error('Unknown CMS settings fixture scenario');
+  const [filename, path] = fixtures[scenario];
   const { directory, env, root } = workspace;
   const expected = await realpath(join(root, 'source'));
+  const destination = join(directory, path);
+  const source = join(directory, 'tests/fixtures/cms', filename);
   if (await realpath(directory) !== expected ||
-      await realpath(join(directory, siteSettingsPath)) !== join(expected, siteSettingsPath)) {
+      await realpath(destination) !== join(expected, path) ||
+      await realpath(source) !== join(expected, 'tests/fixtures/cms', filename) ||
+      await realpath(git(directory, env, ['rev-parse', '--show-toplevel']).trim()) !== expected) {
     throw new Error('Expected the exported CMS settings path');
   }
-  git(directory, env, ['rev-parse', '--show-toplevel']);
-  // Export validation already rejects symlinks. The workspace has no
-  // source history or remotes and is committed only after fixture setup.
-  const source = join(directory, 'tests/fixtures/cms/site-settings.en.json');
-  const destination = join(directory, siteSettingsPath);
+  // Export validation rejects symlinks. The workspace has no source
+  // history or remotes and is committed only after fixture setup.
   await copyFile(source, destination);
   return destination;
 }
