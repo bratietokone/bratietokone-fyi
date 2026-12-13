@@ -1,0 +1,116 @@
+import { realpath, writeFile } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
+
+export const collectionPagePaths = Object.freeze({
+  en: 'src/content/pages/en/cms-collection-sources.md',
+  ru: 'src/content/pages/ru/cms-collection-sources.md',
+});
+const types = ['projects', 'services', 'articles', 'news'];
+const singular = { projects: 'project', services: 'service', articles: 'article', news: 'news' };
+export const collectionCreatedPaths = Object.freeze(types.map((type) =>
+  'src/content/' + type + '/en/cms-created.md'));
+
+function page(locale) {
+  return [
+    '---',
+    'title: CMS collection sources ' + locale,
+    'description: Synthetic widget-source page.',
+    'translationKey: cms-collection-sources',
+    'draft: false',
+    'blocks:',
+    '  - _template: projects',
+    '    enabled: true',
+    '    id: cms-projects',
+    '    title: CMS project cards',
+    '    emptyMessage: CMS project source is empty',
+    '    source:',
+    '      type: projects',
+    '      featuredOnly: true',
+    '      limit: 6',
+    '    projectItems:',
+    '      - title: CMS manual project',
+    '        description: Manual project card',
+    '  - _template: features',
+    '    enabled: true',
+    '    id: cms-services',
+    '    title: CMS service cards',
+    '    preset: cards',
+    '    source:',
+    '      type: services',
+    '      featuredOnly: false',
+    '      limit: 24',
+    '  - _template: publications',
+    '    enabled: true',
+    '    id: cms-recent',
+    '    title: CMS recent publications',
+    '    publicationSource: all',
+    '    featuredOnly: false',
+    '    limit: 2',
+    '    emptyMessage: CMS publication source is empty',
+    '  - _template: publications',
+    '    enabled: true',
+    '    id: cms-featured-articles',
+    '    title: CMS featured articles',
+    '    publicationSource: articles',
+    '    featuredOnly: true',
+    '    limit: 24',
+    '    emptyMessage: CMS featured article source is empty',
+    '  - _template: publications',
+    '    enabled: true',
+    '    id: cms-news',
+    '    title: CMS news cards',
+    '    publicationSource: news',
+    '    featuredOnly: false',
+    '    limit: 24',
+    '    emptyMessage: CMS news source is empty',
+    '---',
+    '',
+  ].join('\n');
+}
+
+function record(type, slug, title, { draft = false, featured = false, date = '2024-06-01T00:00:00.000Z' } = {}) {
+  const lines = [
+    '---',
+    'title: ' + title,
+    'description: Synthetic collection record.',
+    'translationKey: ' + slug,
+    'draft: ' + draft,
+  ];
+  if (type !== 'news') lines.push('featured: ' + featured);
+  if (type === 'projects') lines.push('status: active');
+  if (type === 'services') lines.push('icon: tabler:server');
+  if (type === 'articles' || type === 'news') lines.push('publishedAt: ' + date);
+  return [...lines, '---', ''].join('\n');
+}
+
+const fixtures = new Map([
+  [collectionPagePaths.en, page('en')],
+  [collectionPagePaths.ru, page('ru')],
+]);
+for (const type of types) {
+  fixtures.set('src/content/' + type + '/en/cms-excluded-draft.md',
+    record(type, 'cms-excluded-draft', 'CMS excluded draft ' + singular[type], { draft: true, featured: true, date: '2024-06-30T00:00:00.000Z' }));
+  fixtures.set('src/content/' + type + '/ru/cms-created.md',
+    record(type, 'cms-created', 'CMS Russian ' + singular[type], { featured: true }));
+}
+fixtures.set('src/content/projects/en/cms-regular.md',
+  record('projects', 'cms-regular', 'CMS regular project'));
+fixtures.set('src/content/articles/en/cms-older.md',
+  record('articles', 'cms-older', 'CMS older article'));
+export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
+
+// Fixed paths, exclusive creation, no writes into the active checkout.
+// All destination directories already exist in the committed export.
+export async function installCmsCollectionFixtures(workspace) {
+  const directory = await realpath(workspace.directory);
+  if (directory !== await realpath(join(workspace.root, 'source'))) {
+    throw new Error('Expected the exported CMS collection workspace');
+  }
+  for (const [path, content] of fixtures) {
+    const destination = join(directory, path);
+    if (await realpath(dirname(destination)) !== dirname(destination)) {
+      throw new Error('Expected a regular exported collection directory');
+    }
+    await writeFile(destination, content, { flag: 'wx' });
+  }
+}
