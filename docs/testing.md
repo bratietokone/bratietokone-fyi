@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: initial and expanded Chromium coverage merged and verified in CI; subsequent coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
+Status: initial and expanded Chromium coverage merged and verified in CI; isolated CMS workspace and build checks proposed; editor interaction coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -43,6 +43,35 @@ Create directories as their tests are implemented. Keep existing scripts and com
 - Use browser contexts with isolated storage. Wait on observable readiness and use web-first assertions; avoid fixed sleeps. Ensure teardown terminates owned processes and removes only test-owned directories. Failed runs must not modify the active content checkout.
 - Tina's build generates public/admin/index.html. A raw build after Tina validation may include admin assets. Test the deployable output after explicit admin removal, not an assumption that raw dist is already sanitized. The initial test helper copies dist to a temporary directory, excludes root admin, and rejects non-regular entries. Keep CI/deploy validation aligned; test regular files, nonempty homepage, notices and no admin paths. Do not connect a deployment target.
 
+## CMS workspace foundation
+
+The workspace helper exports the committed HEAD tree (regular files only)
+using Git and tar into an independent temporary directory outside the source
+checkout. Ignored and uncommitted files, source Git metadata and remotes are
+not copied. The helper rejects known credential paths and tracked symlinks.
+It creates a separate local Git repository with a synthetic identity for
+the fixture baseline. The original source is never used as a mutation target.
+
+The environment is explicitly allowlisted, with independent HOME, npm cache,
+temporary files and empty user/global configuration. Tina Cloud credentials
+are empty; the site URL points to loopback. npm ci and the pinned AstroWind
+download require public network access. Environment isolation is not an OS
+security boundary; only trusted code should run.
+
+The synthetic page is copied into the exported content using exclusive
+creation. Existing documents cannot be overwritten by fixture installation.
+Four fast Node integration tests cover environment filtering, export and
+mutation isolation, forbidden tracked entries, and independent workspaces.
+A separate isolated-build command installs locked dependencies, executes the
+existing local Tina checks, confirms generated admin output, builds Astro
+and checks that the synthetic page renders. Both checks run in the existing
+required validate job. No server or editor interaction is implemented yet.
+
+The workspace is removed on normal completion and handled errors. Forced
+termination may leave a disposable directory; no changes to source are
+expected. A later stage will add loopback-only process startup, readiness,
+browser editor and persistence tests.
+
 ## Coverage matrix
 
 | Area | Scenarios | Level |
@@ -84,7 +113,7 @@ Run Chromium smoke and functional tests on every PR. Add Firefox and WebKit as a
 
 Preserve the required GitHub Actions check named validate and its app binding. Integrate the browser suite into that job, or explicitly introduce a required aggregate check before splitting the job. Continue using read-only default permissions, SHA-pinned allowed GitHub actions, approval for external contributions, and no deployment secrets. Install browser binaries through the pinned Playwright CLI rather than adding an unreviewed external action. CI tests must fail on assertion failures, startup failures or missing required coverage; do not treat retries as a substitute for fixing flakes.
 
-Initial commands: npm run test:e2e:install (Chromium installation), npm run test:e2e (fresh build and browser tests), npm run test:e2e:built (tests after a successful build). The same commands should work on a compatible local Linux workstation, CI and a future isolated test VM. Future unit, integration, CMS, visual and aggregate commands will be documented as implemented.
+Initial commands: npm run test:e2e:install (Chromium installation), npm run test:e2e (fresh build and browser tests), npm run test:e2e:built (tests after a successful build). The same commands should work on a compatible local Linux workstation, CI and a future isolated test VM. CMS foundation commands: npm run test:cms:workspace and npm run test:cms:isolated. Future editor, visual and aggregate commands will be documented as implemented.
 
 ## Delivery sequence and acceptance
 

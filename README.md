@@ -143,6 +143,27 @@ built-site tests after the existing quality checks.
 See [testing architecture](docs/testing.md) for implemented coverage, planned
 CMS isolation, and the staged regression strategy.
 
+## Isolated CMS checks
+
+```bash
+npm run test:cms:workspace  # fast workspace lifecycle tests (Node, Git, tar)
+npm run test:cms:isolated   # independent npm ci, local Tina check, Astro build
+```
+
+These Linux-oriented checks export the committed HEAD into an independent
+temporary directory outside the checkout; uncommitted changes and ignored files
+are not copied. The temporary Git repository has no remotes or original
+history. The runner uses a restricted environment, independent HOME, cache
+and generated files, installs a synthetic page, and verifies that the local
+CMS admin and page build successfully. It removes its temporary directory on
+normal completion or handled failure. A forced process kill can leave a
+temporary directory for manual cleanup. No production service is contacted.
+
+The isolated build needs network access to the public npm registry and pinned
+AstroWind snapshot; it is not an OS security sandbox. Run only trusted source.
+Commit the changes to be tested before using the isolated build command.
+Browser editor interactions and saving documents through Tina are a later stage.
+
 ## Content model
 
 Astro exposes six logical collections:
