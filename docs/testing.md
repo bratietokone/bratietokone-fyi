@@ -1,6 +1,6 @@
 # Testing architecture and regression strategy
 
-Status: initial and expanded Chromium coverage merged and verified in CI; isolated CMS workspace and build checks proposed; editor interaction coverage is planned. Do not treat this document as evidence of tests that have not been implemented.
+Status: public Chromium and isolated CMS workspace/build checks merged and verified in CI; first editor round-trip proposed. Do not treat this document as evidence of tests that have not been implemented.
 
 ## Baseline
 
@@ -65,12 +65,37 @@ mutation isolation, forbidden tracked entries, and independent workspaces.
 A separate isolated-build command installs locked dependencies, executes the
 existing local Tina checks, confirms generated admin output, builds Astro
 and checks that the synthetic page renders. Both checks run in the existing
-required validate job. No server or editor interaction is implemented yet.
+required validate job. All four integration tests and the isolated build passed CI before merging PR #15.
 
 The workspace is removed on normal completion and handled errors. Forced
 termination may leave a disposable directory; no changes to source are
-expected. A later stage will add loopback-only process startup, readiness,
-browser editor and persistence tests.
+expected.
+
+## First editor round-trip
+
+The editor runner reuses the isolated build preparation, then starts the
+pinned Tina CLI and Astro in separately owned Linux process groups. It
+rejects occupied ports (4329, 4401, 9401), verifies the local GraphQL fixture
+and Astro page/admin response before browser startup, and stops all owned
+process groups on completion or handled failure. Tina's default dev listener
+and datalayer are loopback-only; Astro binds to 127.0.0.1 explicitly.
+The browser uses the pinned installed Chromium executable and a fresh
+context with external HTTP and WebSocket requests blocked.
+
+Two single-worker browser cases check the English collection listing and
+edit/save/reopen of the synthetic document's title and description.
+The save assertion checks GraphQL errors, the actual Markdown, the editor
+after reload, and the Astro dev page. The runner verifies only the fixture
+content changed, stops both servers and builds again to check the persisted
+static result. The original checkout's content status and homepage bytes
+are checked in teardown, including on test failure. This does not constitute
+a malicious-code sandbox or a complete byte-level audit of every file.
+
+The existing isolated-build command remains available; CI uses the combined
+editor command so baseline build checks are not dropped or unnecessarily
+repeated in a separate workspace. New editor scenarios require successful
+CI verification. Block operations, icons, settings and other locales remain
+planned.
 
 ## Coverage matrix
 
@@ -113,7 +138,7 @@ Run Chromium smoke and functional tests on every PR. Add Firefox and WebKit as a
 
 Preserve the required GitHub Actions check named validate and its app binding. Integrate the browser suite into that job, or explicitly introduce a required aggregate check before splitting the job. Continue using read-only default permissions, SHA-pinned allowed GitHub actions, approval for external contributions, and no deployment secrets. Install browser binaries through the pinned Playwright CLI rather than adding an unreviewed external action. CI tests must fail on assertion failures, startup failures or missing required coverage; do not treat retries as a substitute for fixing flakes.
 
-Initial commands: npm run test:e2e:install (Chromium installation), npm run test:e2e (fresh build and browser tests), npm run test:e2e:built (tests after a successful build). The same commands should work on a compatible local Linux workstation, CI and a future isolated test VM. CMS foundation commands: npm run test:cms:workspace and npm run test:cms:isolated. Future editor, visual and aggregate commands will be documented as implemented.
+Initial commands: npm run test:e2e:install (Chromium installation), npm run test:e2e (fresh build and browser tests), npm run test:e2e:built (tests after a successful build). The same commands should work on a compatible local Linux workstation, CI and a future isolated test VM. CMS commands: npm run test:cms:workspace, npm run test:cms:isolated and npm run test:cms:editor. Future visual and aggregate commands will be documented as implemented.
 
 ## Delivery sequence and acceptance
 
