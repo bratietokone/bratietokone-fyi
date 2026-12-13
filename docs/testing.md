@@ -324,3 +324,7 @@ For each PR: fetch current main, preserve existing checks, inspect the diff for 
 ## Route safety
 
 `npm run test:routes` exercises the shared route helpers before dependency installation. Required managed pages must be published (including home in every enabled locale); ordinary draft pages do not generate routes. Dedicated pages are not emitted again by the catch-all route. The single-segment Page Builder routes reject known reserved namespaces, locale prefixes including disabled locales, nested ordinary page slugs and duplicate case-insensitive slugs. Article/news rest routes remain separate. Existing CMS and reference browser tests continue to exercise valid routes and publication metadata, including the localized tag list. This does not independently enumerate every future public asset path or detect source documents that Astro's loader has already collapsed to the same entry ID.
+
+## Dependency audit
+
+The required CI job runs `npm run test:audit` (offline report-validation tests) and `npm run audit:dependencies` before `npm ci`. The latter performs a read-only npm audit against the committed lockfile, including development packages, with explicit JSON validation. The complete result and severity totals are in the CI log. Advisory findings are initially reported without blocking the functional suite, pending a reviewed risk policy; an audit execution/registry/format error fails the job. No automatic remediation is performed. This is separate from Dependabot alerts, signature verification, secret scanning and testing the production VPS.

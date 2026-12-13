@@ -42,6 +42,8 @@
     "test:visual:workspace": "node --test tests/integration/visual-fixture.test.mjs",
     "test:cms:workspace": "node --test tests/integration/cms-workspace.test.mjs",
     "test:routes": "node --test tests/integration/page-routes.test.mjs",
+    "test:audit": "node --test tests/integration/npm-audit.test.mjs",
+    "audit:dependencies": "node scripts/audit-dependencies.mjs",
     "test:cms:isolated": "node tests/cms/check-isolated-build.mjs",
     "test:cms:editor": "node tests/cms/check-isolated-build.mjs --editor"
   },

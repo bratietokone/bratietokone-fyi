@@ -16,3 +16,7 @@ Include a description, affected revision, reproduction steps and impact. Do not 
 - A draft in this public Git repository is not confidential, even if excluded from the generated website.
 
 The tracked-tree check is a small preventive guard, not a substitute for a dedicated secret scanner or a security audit. If a secret is committed, revoke or rotate it promptly; removing it from the latest revision is not sufficient.
+
+## Dependency advisory review
+
+Run `npm run audit:dependencies` locally or inspect the corresponding required CI step. The audit queries the public npm registry using the committed lockfile, explicitly including development, optional and peer-installed packages. It does not install, execute or modify dependencies. The JSON report and counts are printed to the run log. Initial rollout is report-only for advisory findings, not a declaration that all dependencies are safe; an unavailable audit service, invalid report or command failure fails CI. Review each finding and its build-time exposure, prioritize critical/high issues, and choose a blocking policy after the initial review. Do not use `npm audit fix --force`, blanket overrides or suppress advisory findings to get a green check. Check GitHub Dependabot security alerts separately. npm advisory data is not a comprehensive vulnerability or supply-chain integrity audit.

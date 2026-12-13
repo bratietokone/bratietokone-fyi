@@ -39,6 +39,9 @@ jobs:
           npm run test:cms:workspace
           npm run test:visual:workspace
           npm run test:routes
+          npm run test:audit
+      - name: Audit locked npm dependencies (including development)
+        run: npm run audit:dependencies
       - run: npm ci --no-audit --no-fund
       - run: npm run tina:check
       - run: npm run astrowind:check
