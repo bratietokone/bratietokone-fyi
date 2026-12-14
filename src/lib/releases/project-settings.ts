@@ -60,7 +60,7 @@ export function releaseSyncRepositories(projects: readonly { draft?: boolean; re
   return [...repositories].sort();
 }
 
-type ReleaseRecord = ReturnType<typeof validateSnapshot>['releases'][number];
+export type ReleaseRecord = ReturnType<typeof validateSnapshot>['releases'][number];
 
 // Pure presentation contract. Snapshot lookup is injected so build-time
 // storage and network acquisition never become dependencies of the widgets.
@@ -69,7 +69,7 @@ export function projectReleaseView(input: ProjectReleaseSettings | null | undefi
   const raw = settings.repository ? snapshots.get(settings.repository) : undefined;
   const snapshot = raw === undefined ? undefined : validateSnapshot(raw, settings.repository);
   const releases = (snapshot?.releases ?? []).filter((release: ReleaseRecord) => settings.includePrereleases || !release.prerelease);
-  const project = (release: ReleaseRecord) => ({
+  const project = (release: ReleaseRecord): ReleaseRecord => ({
     ...release,
     notes: settings.showNotes ? release.notes : '',
     assets: settings.showDownloads ? release.assets.filter((asset: ReleaseRecord['assets'][number]) =>

@@ -1,5 +1,5 @@
 import { mkdir, lstat, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { normalizeRepository, serializeSnapshot, validateSnapshot, assertNoRemovals } from '../../src/lib/releases/snapshot.mjs';
 import { fetchReleaseSnapshot } from './github.mjs';
