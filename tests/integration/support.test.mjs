@@ -38,3 +38,32 @@ test('empty configuration, missing flags and missing locale never expose links',
   assert.deepEqual(selectSupportLinks(parseSupportRegistry({ platforms: [record('inactive', { enabled: undefined, en: { footer: true } }), record('no-placement', { en: {} })] }), 'en', 'footer'), []);
   assert.throws(() => parseSupportRegistry({ platforms: [record('bad', { en: { footer: 'yes' } })] }), /must be boolean/);
 });
+
+test('project support inherits by default, disables locally and never changes the global footer', () => {
+  const data = parseSupportRegistry({ platforms: [record('global', { en: { footer: true, blocks: true, page: true } })] });
+  for (const selection of [undefined, null, {}, { mode: '' }, { mode: 'inherit', platforms: [] }]) {
+    assert.deepEqual(selectSupportLinks(data, 'en', 'blocks', selection).map(x => x.id), ['global']);
+  }
+  assert.deepEqual(selectSupportLinks(data, 'en', 'blocks', { mode: 'disabled' }), []);
+  assert.deepEqual(selectSupportLinks(data, 'en', 'page', { mode: 'disabled' }), []);
+  assert.deepEqual(selectSupportLinks(data, 'en', 'footer', { mode: 'disabled' }).map(x => x.id), ['global']);
+  assert.deepEqual(selectSupportLinks(data, 'en', 'footer', { mode: 'selected', platforms: [] }).map(x => x.id), ['global']);
+});
+
+test('selected support uses registry order, ignores duplicates/stale IDs and requires enabled localized records', () => {
+  const data = parseSupportRegistry({ platforms: [
+    record('global', { en: { blocks: true } }),
+    record('project-only', { en: { description: 'Project-specific profile' } }),
+    record('disabled', { enabled: false, en: { blocks: true } }),
+    record('only-ru', { ru: { blocks: true } }),
+  ] });
+  const selection = { mode: 'selected', platforms: ['only-ru', 'project-only', 'global', 'disabled', 'deleted', 'global'].map(id => ({ id })) };
+  for (const placement of ['blocks', 'page']) {
+    const links = selectSupportLinks(data, 'en', placement, selection);
+    assert.deepEqual(links.map(x => x.id), ['global', 'project-only']);
+    assert.equal(links[1].description, 'Project-specific profile');
+  }
+  assert.deepEqual(selectSupportLinks(data, 'ru', 'blocks', selection).map(x => x.id), ['only-ru']);
+  assert.deepEqual(selectSupportLinks(data, 'en', 'blocks', { mode: 'selected' }), []);
+  assert.deepEqual(selectSupportLinks(data, 'en', 'blocks').map(x => x.id), ['global']);
+});

@@ -1,6 +1,14 @@
 import type { Locale } from '../i18n/config';
 
 export type SupportPlacement = 'footer' | 'page' | 'blocks';
+export const supportModes = ['inherit', 'selected', 'disabled'] as const;
+export type SupportMode = typeof supportModes[number];
+export interface SupportSelection {
+  mode?: SupportMode | '' | null;
+  platforms?: readonly { id: string }[] | null;
+}
+export const isSupportId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 interface LocalPresentation {
   description: string;
   footer: boolean;
@@ -72,7 +80,7 @@ export function parseSupportRegistry(value: unknown): Platform[] {
     const path = 'platforms[' + index + ']';
     const item = object(entry, path);
     const id = string(item.id, path + '.id');
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || ids.has(id)) {
+    if (!isSupportId(id) || ids.has(id)) {
       throw new Error('Invalid support registry: duplicate or invalid platform id ' + id);
     }
     ids.add(id);
@@ -93,10 +101,19 @@ export function parseSupportRegistry(value: unknown): Platform[] {
     };
   });
 }
-export function selectSupportLinks(platforms: readonly Platform[], locale: Locale, placement: SupportPlacement): SupportLink[] {
+// Project selections apply to embedded content only; global footer links
+// always retain the global placement rules. Selected IDs may be used for
+// project-only profiles with all global placement flags turned off.
+export function selectSupportLinks(
+  platforms: readonly Platform[], locale: Locale, placement: SupportPlacement,
+  selection?: SupportSelection | null,
+): SupportLink[] {
+  const mode = placement === 'footer' ? 'inherit' : selection?.mode || 'inherit';
+  if (mode === 'disabled') return [];
+  const selected = mode === 'selected' ? new Set((selection?.platforms ?? []).map(item => item.id)) : undefined;
   return platforms.flatMap((platform) => {
     const presentation = platform[locale];
-    return platform.enabled && presentation?.[placement]
+    return platform.enabled && presentation && (selected ? selected.has(platform.id) : presentation[placement])
       ? [{ id: platform.id, name: platform.name, url: platform.url, logo: platform.logo, description: presentation.description }]
       : [];
   });

@@ -1,4 +1,5 @@
 ---
+import type { SupportSelection } from '../../lib/support';
 import type { Locale } from '../../i18n/config';
 import { t } from '../../i18n';
 import { getSupportLinks } from '../../lib/support-settings';
@@ -8,11 +9,12 @@ import WidgetWrapper from '../ui/WidgetWrapper.astro';
 interface Props {
   locale: Locale;
   spacingClasses?: string;
+  supportSelection?: SupportSelection | null;
   block: { id?: string; isDark?: boolean; title?: string; subtitle?: string; tagline?: string; placement?: 'page' | 'blocks' };
 }
-const { locale, block, spacingClasses = '' } = Astro.props;
+const { locale, block, spacingClasses = '', supportSelection } = Astro.props;
 const placement = block.placement === 'page' ? 'page' : 'blocks';
-const links = getSupportLinks(locale, placement);
+const links = getSupportLinks(locale, placement, supportSelection);
 const label = t(locale).support.heading;
 ---
 {links.length > 0 && (

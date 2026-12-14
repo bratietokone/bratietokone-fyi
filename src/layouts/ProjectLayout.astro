@@ -52,5 +52,5 @@ const links = [
     </header>
     {entry.body?.trim() && <div class="prose prose-slate dark:prose-invert max-w-3xl break-words prose-a:text-link prose-headings:text-heading"><Content /></div>}
   </div>
-  <BlockRenderer blocks={data.blocks} locale={locale} />
+  <BlockRenderer blocks={data.blocks} locale={locale} supportSelection={root.support} />
 </BaseLayout>

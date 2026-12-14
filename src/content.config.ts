@@ -4,6 +4,7 @@ import { z } from 'astro/zod';
 import { settings } from './content/settings.collection';
 import { pageBlockSchema } from './widgets/schema';
 import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
+import { isSupportId, supportModes } from './lib/support';
 
 const seoSchema = z.object({
   title: z.string().optional(),
@@ -54,6 +55,10 @@ const projects = defineCollection({
     status: z.enum(['idea', 'development', 'active', 'paused', 'archived']),
     miniSite: z.boolean().default(false),
     appearance: z.object({ light: projectAccentChoice, dark: projectAccentChoice }).nullish(),
+    support: z.object({
+      mode: z.union([z.enum(supportModes), z.literal('')]).nullish(),
+      platforms: z.array(z.object({ id: z.string().refine(isSupportId, 'Use a valid support platform ID') })).nullish(),
+    }).nullish(),
     logo: z.string().optional(),
     platforms: z.array(z.string()).default([]),
     blocks: z.array(pageBlockSchema).default([]),
