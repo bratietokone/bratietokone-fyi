@@ -4,6 +4,6 @@ Implementation in progress. The shared document at `src/config/support/support.j
 
 The footer uses the shared list across all three layouts. The Author support Page Builder block can use the embedded or Support-page selection. An empty selection renders nothing. The initial EN/RU Support pages are drafts until actual links and public copy are approved. Publish them and add localized navigation entries through Tina when ready.
 
-Automated checks cover data validation, selection and fixed-fixture isolation, plus synthetic static rendering in the isolated editor build. Browser editing round-trip of this new settings document, individual article support controls and project detail integration remain follow-up work. No existing public content, real payment links or approved visual screenshots are changed.
+Automated checks cover data validation, selection and fixed-fixture isolation, plus synthetic static rendering in the isolated editor build. The isolated browser round-trip exercises adding, editing, reordering, disabling and deleting platforms, independent EN/RU descriptions and visibility, save/reopen, real dev rendering and a subsequent clean static build. Its execution must be verified by CI. Individual article support controls and project detail integration remain follow-up work. No existing public content, real payment links or approved visual screenshots are changed.
 
 See [integrations](integrations.md) and [roadmap](roadmap.md).

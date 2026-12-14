@@ -122,10 +122,34 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
+    const finalSupport = JSON.parse(await readFile(join(workspace.directory, supportPath), 'utf8'));
+    assert.deepEqual(finalSupport.platforms.map(item => item.id), ['test-added', 'test-footer', 'test-shared']);
+    assert.equal(finalSupport.platforms[1].enabled ?? false, false);
+    assert.equal(finalSupport.platforms[2].en.description, 'CMS saved English support description');
+    assert.equal(finalSupport.platforms[2].ru.description, 'Сохранённое описание поддержки CMS');
+    const savedSupportEn = await readFile(join(workspace.directory, 'dist/cms-support-fixture/index.html'), 'utf8');
+    const savedSupportRu = await readFile(join(workspace.directory, 'dist/ru/cms-support-fixture/index.html'), 'utf8');
+    const sharedUrl = 'https://example.invalid/support-shared';
+    const addedUrl = 'https://example.invalid/support-added';
+    function assertPlacement(html, placement, urls) {
+      const markup = html.match(new RegExp('data-support-placement="' + placement + '"[^>]*>[\\s\\S]*?</ul>'))?.[0] ?? '';
+      assert.deepEqual(Array.from(markup.matchAll(/href="([^"]+)"/g), match => match[1]), urls, placement);
+    }
+    for (const html of [savedSupportEn, savedSupportRu]) assert.doesNotMatch(html, /support-disabled|support-footer/);
+    assertPlacement(savedSupportEn, 'footer', [addedUrl, sharedUrl]);
+    assertPlacement(savedSupportEn, 'page', [addedUrl, sharedUrl]);
+    assertPlacement(savedSupportEn, 'blocks', [addedUrl]);
+    assertPlacement(savedSupportRu, 'footer', [sharedUrl]);
+    assertPlacement(savedSupportRu, 'page', [sharedUrl]);
+    assertPlacement(savedSupportRu, 'blocks', []);
+    assert.match(savedSupportEn, /CMS saved English support description/);
+    assert.doesNotMatch(savedSupportEn, /Сохранённое описание поддержки CMS/);
+    assert.match(savedSupportRu, /Сохранённое описание поддержки CMS/);
+    assert.doesNotMatch(savedSupportRu, /CMS saved English support description|support-added/);
     const savedHtml = await readFile(output, 'utf8');
     assert.match(savedHtml, /CMS browser saved title/);
     assert.match(savedHtml, /CMS browser saved description/);
