@@ -16,7 +16,7 @@
     "predev:astro": "npm run ensure:astrowind && npm run favicons:generate",
     "dev:astro": "astro dev",
     "pretina:check": "npm run ensure:astrowind && npm run favicons:generate",
-    "tina:check": "node --test tests/integration/support.test.mjs tests/integration/project-appearance.test.mjs && tinacms build --local --skip-cloud-checks && npm run check:tina-icon-picker && npm run check:theme-logo && npm run check:section-spacing && npm run check:favicon",
+    "tina:check": "npm run test:releases && node --test tests/integration/support.test.mjs tests/integration/project-appearance.test.mjs && tinacms build --local --skip-cloud-checks && npm run check:tina-icon-picker && npm run check:theme-logo && npm run check:section-spacing && npm run check:favicon",
     "check:theme-logo": "node scripts/check-theme-logo.mjs",
     "check:section-spacing": "node scripts/check-section-spacing.mjs",
     "check:favicon": "node scripts/check-favicon.mjs",
@@ -45,7 +45,9 @@
     "test:audit": "node --test tests/integration/npm-audit.test.mjs",
     "audit:dependencies": "node scripts/audit-dependencies.mjs",
     "test:cms:isolated": "node tests/cms/check-isolated-build.mjs",
-    "test:cms:editor": "node tests/cms/check-isolated-build.mjs --editor"
+    "test:cms:editor": "node tests/cms/check-isolated-build.mjs --editor",
+    "releases:sync": "node scripts/sync-releases.mjs",
+    "test:releases": "node --test tests/integration/releases.test.mjs && node scripts/sync-releases.mjs --check"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.0",
