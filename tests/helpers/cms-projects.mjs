@@ -1,5 +1,6 @@
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
+import { serializeSnapshot } from '../../src/lib/releases/snapshot.mjs';
 
 const fixtures = new Map();
 function project(locale, slug, title, draft = false, extra = []) {
@@ -9,6 +10,7 @@ function project(locale, slug, title, draft = false, extra = []) {
     'blocks:', '  - _template: note', '    title: Mini-site overview block',
     '    noteDescription: Synthetic project overview content',
     '  - _template: support', '    enabled: true', '    placement: blocks', '    title: Project support fixture',
+    '  - _template: releaseLatest', '    enabled: true', '  - _template: releaseDownloads', '    enabled: true', '  - _template: releaseChangelog', '    enabled: true', '  - _template: releaseHistory', '    enabled: true',
     '---', '', 'Synthetic project body.', '',
   ].join('\n'));
 }
@@ -24,12 +26,12 @@ project('ru', 'cms-russian-mini', 'Русский мини-сайт', false, [
 ]);
 project('en', 'cms-draft-mini', 'CMS draft mini-site', true);
 child('en', 'cms-docs', 'cms-mini', 'documentation', 'CMS documentation', ['navOrder: 1']);
-child('en', 'cms-install', 'cms-mini', 'documentation/install', 'CMS installation', ['blocks:', '  - _template: support', '    enabled: true', '    placement: blocks', '    title: Project support fixture']);
+child('en', 'cms-install', 'cms-mini', 'documentation/install', 'CMS installation', ['blocks:', '  - _template: support', '    enabled: true', '    placement: blocks', '    title: Project support fixture', '  - _template: releaseLatest', '    enabled: true', '  - _template: releaseDownloads', '    enabled: true', '  - _template: releaseChangelog', '    enabled: true', '  - _template: releaseHistory', '    enabled: true']);
 child('en', 'cms-download', 'cms-mini', 'download', 'CMS downloads', ['navOrder: 2', 'showInNavigation: false']);
 child('en', 'cms-draft', 'cms-mini', 'private', 'CMS draft child', ['draft: true']);
 child('en', 'cms-draft-deep', 'cms-mini', 'private/deep', 'CMS draft descendant');
 child('en', 'cms-draft-owner-child', 'cms-draft-mini', 'docs', 'CMS hidden owner child');
-child('ru', 'cms-russian-docs', 'cms-russian-mini', 'docs', 'Русская документация', ['blocks:', '  - _template: support', '    enabled: true', '    placement: blocks']);
+child('ru', 'cms-russian-docs', 'cms-russian-mini', 'docs', 'Русская документация', ['blocks:', '  - _template: support', '    enabled: true', '    placement: blocks', '  - _template: releaseLatest', '    enabled: true', '  - _template: releaseDownloads', '    enabled: true', '  - _template: releaseChangelog', '    enabled: true', '  - _template: releaseHistory', '    enabled: true']);
 
 fixtures.set('src/content/pages/en/cms-project-catalog.md', [
   '---', 'title: CMS isolated project catalog', 'translationKey: cms-project-catalog',
@@ -38,6 +40,23 @@ fixtures.set('src/content/pages/en/cms-project-catalog.md', [
   '      featuredOnly: false', '      limit: 24', '---', '',
 ].join('\n'));
 
+const snapshotRepository = 'example/cms-tool';
+const releaseBase = 'https://github.com/' + snapshotRepository;
+const release = (id, tag, prerelease, publishedAt) => ({
+  id, tag, title: tag, prerelease, publishedAt, url: releaseBase + '/releases/tag/' + tag,
+  notes: 'Fixture notes ' + tag + ' <script>release-probe</script>',
+  assets: ['cms-tool.rpm', 'cms-tool-linux.tar.gz', 'cms-tool.zip'].map((name, index) => ({
+    id: id * 10 + index, name, size: 1024, url: releaseBase + '/releases/download/' + tag + '/' + name,
+  })),
+});
+fixtures.set('src/config/releases/example/cms-tool.json', serializeSnapshot({
+  schemaVersion: 1, repository: snapshotRepository, releases: [
+    release(3, 'v2-preview', true, '2024-03-01T00:00:00Z'),
+    release(2, 'v1-stable', false, '2024-02-01T00:00:00Z'),
+    release(1, 'v0-old', false, '2024-01-01T00:00:00Z'),
+  ],
+}));
+
 export const projectFixturePaths = [...fixtures.keys()];
 export const projectCreatedPaths = [
   'src/content/projects/en/cms-browser-mini.md',
@@ -45,5 +64,9 @@ export const projectCreatedPaths = [
     .map(name => 'src/content/project-pages/en/' + name + '.md'),
 ];
 export async function installProjectFixtures(workspace) {
-  for (const [path, content] of fixtures) await writeFile(join(workspace.directory, path), content, { flag: 'wx' });
+  for (const [path, content] of fixtures) {
+    const destination = join(workspace.directory, path);
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, content, { flag: 'wx' });
+  }
 }

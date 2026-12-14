@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import { getProjectReleaseView } from '../lib/releases/site-snapshots';
 import BaseLayout from './BaseLayout.astro';
 import BlockRenderer from '../components/blocks/BlockRenderer.astro';
 import { projectPath, type ProjectSiteRoute } from '../lib/projects';
@@ -52,5 +53,5 @@ const links = [
     </header>
     {entry.body?.trim() && <div class="prose prose-slate dark:prose-invert max-w-3xl break-words prose-a:text-link prose-headings:text-heading"><Content /></div>}
   </div>
-  <BlockRenderer blocks={data.blocks} locale={locale} supportSelection={root.support} />
+  <BlockRenderer blocks={data.blocks} locale={locale} supportSelection={root.support} releaseView={getProjectReleaseView(root.releaseSettings)} />
 </BaseLayout>

@@ -55,7 +55,7 @@ const git = (directory, args) => execFileSync('git', args, {
 });
 const contentStatus = (directory) => git(directory, [
   'status', '--porcelain=v1', '--untracked-files=all', '--',
-  'src/content', 'src/config/theme', 'src/config/support', 'public/images', localeConfigPath,
+  'src/content', 'src/config/theme', 'src/config/support', 'src/config/releases', 'public/images', localeConfigPath,
 ]);
 
 let originalStatus;
@@ -95,6 +95,7 @@ try {
     assert.match(mini, /CMS mini-site/);
     assert.match(mini, /Synthetic project overview content/);
     assert.match(mini, /Synthetic project body/);
+    assert.doesNotMatch(mini, /data-release-widget=/);
     assert.match(mini, /href="\/projects\/cms-mini\/documentation\/"/);
     assert.match(mini, /href="\/projects\/cms-mini\/documentation\/install\/"/);
     assert.doesNotMatch(mini, /href="\/projects\/cms-mini\/download\/"/);
@@ -164,6 +165,21 @@ try {
     }
     const unrelatedProject = await readFile(join(workspace.directory, 'dist/ru/projects/cms-russian-mini/docs/index.html'), 'utf8');
     assert.match(unrelatedProject, /--theme-dark-primary:#7ab8ee;/);
+    assert.match(unrelatedProject, /data-release-widget="releaseLatest"/);
+    assert.match(unrelatedProject, /Последняя версия/);
+    assert.match(unrelatedProject, /data-release-tag="v1-stable"/);
+    assert.doesNotMatch(unrelatedProject, /data-release-widget="release(?:Downloads|Changelog|History)"|v2-preview/);
+    for (const suffix of ['', 'documentation/install/']) {
+      const releaseHtml = await readFile(join(workspace.directory, 'dist/projects/cms-mini', suffix, 'index.html'), 'utf8');
+      for (const kind of ['releaseLatest', 'releaseDownloads', 'releaseChangelog']) assert.ok(releaseHtml.includes('data-release-widget="' + kind + '"'));
+      assert.match(releaseHtml, /data-release-tag="v1-stable"/);
+      assert.match(releaseHtml, /data-release-tag="v2-preview"/);
+      assert.match(releaseHtml, /cms-tool\.rpm/);
+      assert.match(releaseHtml, /cms-tool-linux\.tar\.gz/);
+      assert.match(releaseHtml, /Fixture notes v1-stable/);
+      assert.match(releaseHtml, /&lt;script(?:&gt;|>)/);
+      assert.doesNotMatch(releaseHtml, /data-release-widget="releaseHistory"|v0-old|cms-tool\.zip|<script>release-probe/);
+    }
     const browserRoot = 'projects/cms-browser-mini';
     const browserOverview = await readFile(join(workspace.directory, 'dist', browserRoot, 'index.html'), 'utf8');
     assert.match(browserOverview, /CMS browser mini-site/);

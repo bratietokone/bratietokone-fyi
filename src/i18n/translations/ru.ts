@@ -18,6 +18,7 @@ export const ru = {
     service: 'К услугам',
   },
   projects: { overview: 'Обзор', navigation: 'Навигация проекта', all: 'Все проекты', website: 'Сайт', platforms: 'Платформы', stack: 'Технологии' },
+  releases: { releaseLatest: 'Последняя версия', releaseDownloads: 'Загрузки', releaseChangelog: 'Список изменений', releaseHistory: 'История релизов', stable: 'Стабильная', preview: 'Предварительная', bytes: 'байт' },
   support: { heading: 'Поддержка' },
   common: {
     readMore: 'Читать далее',
