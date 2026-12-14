@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { settings } from './content/settings.collection';
 import { pageBlockSchema } from './widgets/schema';
+import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 
 const seoSchema = z.object({
   title: z.string().optional(),
@@ -40,12 +41,19 @@ const pages = defineCollection({
   }),
 });
 
+const projectAccentColor = z.string().refine(value => value === '' || isHexAccent(value), 'Use a six-digit HEX colour or leave blank to inherit').nullish();
+const projectAccentChoice = z.object({
+  preset: z.union([z.enum(projectAccentPresets), z.literal('')]).nullish(),
+  custom: z.object({ primary: projectAccentColor, secondary: projectAccentColor, accent: projectAccentColor }).nullish(),
+}).nullish();
+
 const projects = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/projects' }),
   schema: z.object({
     ...commonFields,
     status: z.enum(['idea', 'development', 'active', 'paused', 'archived']),
     miniSite: z.boolean().default(false),
+    appearance: z.object({ light: projectAccentChoice, dark: projectAccentChoice }).nullish(),
     logo: z.string().optional(),
     platforms: z.array(z.string()).default([]),
     blocks: z.array(pageBlockSchema).default([]),

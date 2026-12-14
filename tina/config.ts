@@ -2,6 +2,7 @@ import { defineConfig, type Collection } from 'tinacms';
 import { siteSettingsCollections } from './site-settings';
 import { widgetTemplates } from './widget-templates';
 import { IconPickerField } from './fields/IconPickerField';
+import { projectAppearanceField } from './project-appearance';
 
 const seoFields = [
   { type: 'string', name: 'title', label: 'SEO title' },
@@ -115,6 +116,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         ...commonFields,
         { type: 'string', name: 'status', label: 'Status', required: true, options: ['idea', 'development', 'active', 'paused', 'archived'] },
         { type: 'boolean', name: 'miniSite', label: 'Enable project mini-site', description: 'Publish an internal project overview and enable its subpages. Existing external cards are preserved when disabled.' },
+        projectAppearanceField,
         { type: 'image', name: 'logo', label: 'Project logo' },
         { type: 'string', name: 'platforms', label: 'Supported platforms', list: true },
         blocksField,
