@@ -24,7 +24,7 @@ const links = [
 ---
 <BaseLayout locale={locale} title={data.seo?.title ?? (page ? data.title + ' — ' + root.title : root.title)}
   description={data.seo?.description ?? data.description} image={data.seo?.image ?? root.cover}
-  canonical={data.seo?.canonical} noindex={data.seo?.noindex}>
+  canonical={data.seo?.canonical} noindex={data.seo?.noindex} appearance={root.appearance}>
   <div class="mx-auto max-w-7xl px-4 pt-8 sm:px-6" data-project-site={overview}>
     <a href={localePath(locale, '/projects/')} class="text-sm font-medium text-link hover:underline">{labels.all}</a>
     <div class="mt-4 flex flex-wrap items-center gap-4">
@@ -37,7 +37,7 @@ const links = [
           <li>
             <a href={projectPath(locale, item.path)}
               aria-current={route.path === item.path ? 'page' : undefined}
-              class:list={['inline-flex rounded-md px-3 py-2 text-sm hover:text-link focus-visible:outline-2', route.path === item.path ? 'bg-surface font-semibold text-heading' : 'text-muted']}>
+              class:list={['inline-flex rounded-md px-3 py-2 text-sm hover:text-link focus-visible:outline-2', route.path === item.path ? 'bg-surface font-semibold text-link' : 'text-muted']}>
               {item.depth > 0 && <span aria-hidden="true" class="mr-1">↳</span>}{item.label}
             </a>
           </li>

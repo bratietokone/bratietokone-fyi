@@ -1,6 +1,6 @@
 import type { Collection } from 'tinacms';
 
-const accentOptions = [
+export const accentOptions = [
   { label: 'Blue', value: 'blue' },
   { label: 'Green', value: 'green' },
   { label: 'Orange', value: 'orange' },

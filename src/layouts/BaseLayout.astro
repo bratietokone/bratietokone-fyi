@@ -6,11 +6,12 @@ import Announcement from '~/components/widgets/Announcement.astro';
 import { site } from '../config/site';
 import { getSiteSettings } from '../lib/site-settings';
 import { getThemeConfig, getThemeStyle } from '../lib/theme';
+import type { ProjectAppearance } from '../lib/theme-accents';
 import type { Locale } from '../i18n/config';
 
 type ChromeVisibility = 'inherit' | 'show' | 'hide';
-interface Props { locale: Locale; title: string; description?: string; image?: string; canonical?: string; noindex?: boolean; ogType?: 'website' | 'article'; header?: ChromeVisibility; footer?: ChromeVisibility; }
-const { locale, title, description, image, canonical = new URL(Astro.url.pathname, site.url).toString(), noindex = false, ogType = 'website', header: headerVisibility = 'inherit', footer: footerVisibility = 'inherit' } = Astro.props;
+interface Props { locale: Locale; title: string; description?: string; image?: string; canonical?: string; noindex?: boolean; ogType?: 'website' | 'article'; header?: ChromeVisibility; footer?: ChromeVisibility; appearance?: ProjectAppearance | null; }
+const { locale, title, description, image, canonical = new URL(Astro.url.pathname, site.url).toString(), noindex = false, ogType = 'website', header: headerVisibility = 'inherit', footer: footerVisibility = 'inherit', appearance } = Astro.props;
 const settings = await getSiteSettings(locale);
 const themeConfig = getThemeConfig();
 const pageDescription = description || settings.general.siteDescription;
@@ -21,7 +22,7 @@ const overlayHeader = showHeader && settings.header.style === 'overlay';
 const announcement = settings.announcement;
 ---
 <!doctype html>
-<html lang={locale} class="bg-page" style={getThemeStyle()}>
+<html lang={locale} class="bg-page" style={getThemeStyle(appearance)}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />

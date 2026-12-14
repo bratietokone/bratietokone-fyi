@@ -140,10 +140,20 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md'].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
+    // The global theme editor later changes the inherited light palette.
+    // The project-specific dark accent remains local after a fresh build.
+    for (const suffix of ['', 'documentation/install/']) {
+      const themed = await readFile(join(workspace.directory, 'dist/projects/cms-mini', suffix, 'index.html'), 'utf8');
+      assert.match(themed, /--theme-light-primary:#16a34a;/);
+      assert.match(themed, /--theme-dark-primary:#aabbcc;/);
+      assert.match(themed, /--theme-dark-background:#182331;/);
+    }
+    const unrelatedProject = await readFile(join(workspace.directory, 'dist/ru/projects/cms-russian-mini/docs/index.html'), 'utf8');
+    assert.match(unrelatedProject, /--theme-dark-primary:#7ab8ee;/);
     const browserRoot = 'projects/cms-browser-mini';
     const browserOverview = await readFile(join(workspace.directory, 'dist', browserRoot, 'index.html'), 'utf8');
     assert.match(browserOverview, /CMS browser mini-site/);
