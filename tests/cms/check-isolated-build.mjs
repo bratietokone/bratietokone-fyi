@@ -148,9 +148,11 @@ try {
     // no API acquisition is needed for either locale.
     const projectReleaseSource = await readFile(join(workspace.directory, 'src/content/projects/en/cms-mini.md'), 'utf8');
     for (const field of ['repository: Example/CMS-Tool', 'syncEnabled: true', 'includePrereleases: true',
-      'showVersion: true', 'showNotes: true', 'showDownloads: true', 'suffix: .rpm', 'suffix: -linux.tar.gz']) {
+      'showVersion: true', 'showNotes: true', 'showDownloads: true']) {
       assert.ok(projectReleaseSource.includes(field), 'Missing saved release field: ' + field);
     }
+    assert.match(projectReleaseSource, /^\s+- suffix: (?:\.rpm|'\.rpm'|"\.rpm")\s*$/m);
+    assert.match(projectReleaseSource, /^\s+- suffix: (?:-linux\.tar\.gz|'-linux\.tar\.gz'|"-linux\.tar\.gz")\s*$/m);
     assert.doesNotMatch(projectReleaseSource, /showHistory: true/);
     // The global theme editor later changes the inherited light palette.
     // The project-specific dark accent remains local after a fresh build.

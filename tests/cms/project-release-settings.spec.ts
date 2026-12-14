@@ -55,8 +55,15 @@ test('GitHub Releases project settings persist through Tina without changing the
       await expect(rows.nth(index).getByText(suffix, { exact: true })).toBeVisible();
     }
     const saved = await readFile(file, 'utf8');
-    expect(saved).toContain('suffix: .rpm');
-    expect(saved).toContain('suffix: -linux.tar.gz');
+    // YAML may quote a scalar starting with a hyphen. Check the exact
+    // value, accepting either valid serialization, not a byte-level format.
+    expect(saved).toMatch(/^\s+- suffix: (?:\.rpm|'\.rpm'|"\.rpm")\s*$/m);
+    expect(saved).toMatch(/^\s+- suffix: (?:-linux\.tar\.gz|'-linux\.tar\.gz'|"-linux\.tar\.gz")\s*$/m);
+    for (const [index, suffix] of ['.rpm', '-linux.tar.gz'].entries()) {
+      await rows.nth(index).getByText(suffix, { exact: true }).click();
+      await expect(page.locator('input[name="releaseSettings.assetFilters.' + index + '.suffix"]')).toHaveValue(suffix);
+      await open();
+    }
     await expectFlags(flags);
   });
 
