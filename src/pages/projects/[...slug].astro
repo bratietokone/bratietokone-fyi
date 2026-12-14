@@ -1,0 +1,13 @@
+---
+import ProjectLayout from '../../layouts/ProjectLayout.astro';
+import { projectPaths } from '../../lib/projects';
+import { localeConfig } from '../../i18n/config';
+
+export async function getStaticPaths() {
+  return (await projectPaths([localeConfig.defaultLocale])).map(({ params, props }) => ({
+    params: { slug: params.slug }, props,
+  }));
+}
+const { route, locale } = Astro.props;
+---
+<ProjectLayout route={route} locale={locale} />

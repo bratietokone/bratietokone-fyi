@@ -9,6 +9,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths } from '../helpers/cms-collections.mjs';
+import { installProjectFixtures, projectFixturePaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -28,7 +29,7 @@ if (editor) {
 const supportPath = 'src/config/support/support.json';
 const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-support-fixture.md');
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages,
+  supportPath, ...supportPages, ...projectFixturePaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
   russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths,
@@ -74,6 +75,7 @@ try {
     await installCmsSettingsFixture(workspace, 'theme');
     await installCmsLocaleFixtures(workspace);
     await installCmsCollectionFixtures(workspace);
+    await installProjectFixtures(workspace);
     await copyFile(join(workspace.directory, 'tests/fixtures/support/support.json'), join(workspace.directory, supportPath));
     for (const [index, locale] of ['en', 'ru'].entries()) {
       await copyFile(join(workspace.directory, 'tests/fixtures/support/page.' + locale + '.md'), join(workspace.directory, supportPages[index]), constants.COPYFILE_EXCL);
@@ -89,6 +91,22 @@ try {
   assert.match(html, /CMS fixture baseline heading/);
   assert.match(html, /CMS fixture content/);
   if (editor) {
+    const mini = await readFile(join(workspace.directory, 'dist/projects/cms-mini/index.html'), 'utf8');
+    assert.match(mini, /CMS mini-site/);
+    assert.match(mini, /Synthetic project overview content/);
+    assert.match(mini, /Synthetic project body/);
+    assert.match(mini, /href="\/projects\/cms-mini\/documentation\/"/);
+    assert.match(mini, /href="\/projects\/cms-mini\/documentation\/install\/"/);
+    assert.doesNotMatch(mini, /href="\/projects\/cms-mini\/download\/"/);
+    const install = await readFile(join(workspace.directory, 'dist/projects/cms-mini/documentation/install/index.html'), 'utf8');
+    assert.match(install, /CMS installation/);
+    assert.match(install, /Synthetic child body/);
+    assert.match(install, /aria-current="page"/);
+    assert.match(await readFile(join(workspace.directory, 'dist/projects/cms-mini/download/index.html'), 'utf8'), /CMS downloads/);
+    assert.match(await readFile(join(workspace.directory, 'dist/ru/projects/cms-russian-mini/docs/index.html'), 'utf8'), /Русская документация/);
+    for (const path of ['projects/cms-mini/private', 'projects/cms-mini/private/deep', 'projects/cms-draft-mini', 'projects/cms-draft-mini/docs', 'projects/cms-russian-mini', 'ru/projects/cms-mini']) {
+      await assert.rejects(stat(join(workspace.directory, 'dist', path, 'index.html')), { code: 'ENOENT' });
+    }
     const supportEn = await readFile(join(workspace.directory, 'dist/cms-support-fixture/index.html'), 'utf8');
     const supportRu = await readFile(join(workspace.directory, 'dist/ru/cms-support-fixture/index.html'), 'utf8');
     for (const html of [supportEn, supportRu]) {

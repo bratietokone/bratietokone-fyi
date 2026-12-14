@@ -1,0 +1,11 @@
+---
+import ProjectLayout from '../../../layouts/ProjectLayout.astro';
+import { projectPaths } from '../../../lib/projects';
+import { getSecondaryLocales } from '../../../i18n/config';
+
+export async function getStaticPaths() {
+  return projectPaths(getSecondaryLocales());
+}
+const { route, locale } = Astro.props;
+---
+<ProjectLayout route={route} locale={locale} />

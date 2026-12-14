@@ -1,5 +1,6 @@
 import type { Locale } from '../i18n/config';
 import { publicationHref } from '../lib/publications';
+import { projectHref } from '../lib/projects';
 import { getArticles, getNews, getProjects, getServices } from '../lib/content';
 
 export async function resolveWidgetSource(source: any, locale: Locale): Promise<any[]> {
@@ -17,11 +18,11 @@ export async function resolveWidgetSource(source: any, locale: Locale): Promise<
   return entries.slice(0, limit).map((entry) => {
     const data = entry.data;
     // There is no per-service route yet; keep service cards non-clickable.
-    // For projects, use a real configured website or GitHub URL when available.
+    // Enabled project mini-sites take priority; legacy external cards remain supported.
     const href = source.type === 'services'
       ? undefined
       : source.type === 'projects'
-        ? (data.links?.website || data.links?.github || undefined)
+        ? projectHref(locale, entry)
         : publicationHref(locale, source.type, entry.id);
     return {
       title: data.title,

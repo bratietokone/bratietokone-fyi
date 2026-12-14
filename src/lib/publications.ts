@@ -2,6 +2,7 @@ import type { CollectionEntry } from 'astro:content';
 import { getArticles, getNews, getProjects, getServices } from './content';
 import { isLocaleEnabled, type Locale } from '../i18n/config';
 import { localePath } from '../i18n/paths';
+import { projectHref } from './projects';
 
 export type PublicationKind = 'articles' | 'news';
 export type PublicationEntry = CollectionEntry<'articles'> | CollectionEntry<'news'>;
@@ -61,7 +62,7 @@ export async function resolveNewsTarget(entry: CollectionEntry<'news'>, locale: 
   if (target.type === 'project') {
     const project = findReference(await getProjects(locale), target.reference);
     if (!project) return undefined;
-    const href = safeHttpUrl(project.data.links?.website) ?? safeHttpUrl(project.data.links?.github) ?? localePath(locale, '/projects/');
+    const href = projectHref(locale, project) ?? localePath(locale, '/projects/');
     return { href, kind: 'project', title: project.data.title };
   }
   if (target.type === 'service') {

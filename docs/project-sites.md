@@ -1,0 +1,9 @@
+# Project mini-sites — first implementation slice
+
+Existing project documents retain their catalog behavior unless Enable project mini-site is checked. A published enabled project has a stable /projects/<filename>/ URL (or /ru/projects/<filename>/). Its optional Markdown body and registry Page Builder blocks are rendered using the shared site chrome. Catalog links and news targets prefer the internal route for enabled sites, otherwise preserve existing external destinations. Existing content is not migrated automatically.
+
+Project pages are separate localized Tina collections under src/content/project-pages. Create an ordinary document, choose its owning project filename (without extension), and enter the relative route, e.g. documentation or documentation/install. The child document filename is not the public path. Create intermediate pages first; drafts suppress descendants. A published page with no enabled owner or missing intermediate page fails the build. Disabled locales do not generate pages. Route segments are lowercase ASCII letters/digits/hyphens, with no index or 404. Duplicate paths fail rather than overwrite. Navigation labels, sibling order and visibility are editable; hidden navigation does not imply a private page. The overview link is always available. Local navigation is initially a wrapping horizontal list, with descendants grouped after parents.
+
+This slice includes initial metadata for logo/platforms, optional blocks on overview and children, localized navigation and routes. It does not yet include individual color accents, project-specific support overrides, release synchronization, related publications, or a full CMS browser creation/editing round-trip. No production entries or navigation changed. Offline route tests and isolated static render fixtures cover the new contract; full CI must verify implementation.
+
+See [site structure](site-structure.md), [content model](content-model.md), [roadmap](roadmap.md).

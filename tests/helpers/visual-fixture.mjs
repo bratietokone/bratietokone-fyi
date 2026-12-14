@@ -4,7 +4,7 @@ import { dirname, join, relative, isAbsolute, sep } from 'node:path';
 
 const fixtureRoot = 'tests/fixtures/visual';
 const directories = [
-  'src/content/pages', 'src/content/projects', 'src/content/services',
+  'src/content/pages', 'src/content/projects', 'src/content/project-pages', 'src/content/services',
   'src/content/articles', 'src/content/news', 'src/content/settings',
   'public/images',
 ];
