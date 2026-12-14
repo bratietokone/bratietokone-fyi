@@ -65,9 +65,9 @@ activate_node() {
 
   if ! command -v node >/dev/null 2>&1 || ! node -e '
     const [major, minor, patch] = process.versions.node.split(".").map(Number);
-    process.exit(major > 22 || (major === 22 && (minor > 22 || (minor === 22 && patch >= 3))) ? 0 : 1);
+    process.exit(major > 22 || (major === 22 && (minor > 23 || (minor === 23 && patch >= 4))) ? 0 : 1);
   '; then
-    echo 'Node.js >=22.22.3 is required. Install it with: nvm install 22.22.3' >&2
+    echo 'Node.js >=22.23.4 is required. Install it with: nvm install 22.23.4' >&2
     exit 1
   fi
   if ! command -v npm >/dev/null 2>&1; then
