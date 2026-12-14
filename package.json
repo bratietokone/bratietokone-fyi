@@ -47,7 +47,7 @@
     "test:cms:isolated": "node tests/cms/check-isolated-build.mjs",
     "test:cms:editor": "node tests/cms/check-isolated-build.mjs --editor",
     "releases:sync": "node scripts/sync-releases.mjs",
-    "test:releases": "node --test tests/integration/releases.test.mjs && node scripts/sync-releases.mjs --check"
+    "test:releases": "node --test tests/integration/releases.test.mjs tests/integration/project-release-settings.test.mjs && node scripts/sync-releases.mjs --check"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.0",

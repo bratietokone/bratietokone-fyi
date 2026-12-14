@@ -1,6 +1,6 @@
 # GitHub release snapshots
 
-First slice: public acquisition, deterministic storage and offline validation. No release is displayed on the site yet and no automatic workflow or cross-repository token is configured.
+Implemented: public acquisition, deterministic storage, offline validation and per-project CMS settings. No release is displayed on the site yet and no automatic workflow or cross-repository token is configured.
 
 ## Manual synchronization
 
@@ -18,12 +18,23 @@ Both endpoint lists are paginated; redirects and unexpected pagination URLs are 
 
 Only use this flag for deliberate reconciliation after inspecting upstream. No file is created for a previously unseen repository with zero published releases.
 
+## Project settings in Tina
+
+In each localized Projects document, open GitHub Releases. Enter a public repository as owner/name, not a URL. Repository identity is canonicalized case-insensitively when reading a snapshot or selecting sync targets. Both languages can point to the same snapshot with independent settings; no translation is required. All switches default to off.
+
+- Enable release synchronization opts the project into future event-driven updates. Turning it off retains the stored snapshot and display choices. Manual sync remains available.
+- Include prereleases permits a separate preview version and prerelease history entries. It never replaces the latest stable version with a prerelease.
+- Show latest version, Show release history, Show release notes / changelog and Show release downloads are independent display switches.
+- Asset filename suffixes optionally filters downloads with case-insensitive literal OR matching. For example, .rpm or -linux.tar.gz. An empty list includes all uploaded assets; no glob or regex syntax. The limit is 32 filters.
+
+An enabled switch requires a valid repository; the editor validates repository and suffix syntax and the content schema enforces the full contract. Missing snapshots or empty matching assets produce empty data, not API requests or invented versions. Draft projects do not contribute synchronization targets. The pure selection helper deduplicates enabled repositories across supplied localized documents. Notes and assets are filtered from the view when disabled, without changing the stored snapshot. The presentation layer must honor the independent version/history switches. No automatic rendering or acquisition is triggered by editing these settings.
+
 ## Offline verification
 
     npm run test:releases
 
 Synthetic fetch responses and temporary directories test normalization, pagination, unsafe and malformed data, rate limit/network failures, stable and prerelease behavior, removal protection, deterministic unchanged output and offline validation of tracked snapshots. The existing CI gate invokes this command as part of tina:check.
 
-Next slices: project-specific repository/visibility/asset filtering in Tina, static rendering of snapshots, and event-driven synchronization with protected PR updates. Do not introduce a scheduled poll or cross-repository write credentials until the event/permission design is agreed.
+The project-settings unit tests cover opt-in defaults, repository validation, shared snapshots, sync deduplication, separate stable/preview versions, visibility and literal suffix filters. The isolated CMS scenario edits/reopens the settings and verifies locale independence and the subsequent clean static build. Next slices: static rendering of snapshots through Page Builder, and event-driven synchronization with protected PR updates. Do not introduce a scheduled poll or cross-repository write credentials until the event/permission design is agreed.
 
 Reference: https://docs.github.com/en/rest/releases/releases

@@ -5,6 +5,7 @@ import { settings } from './content/settings.collection';
 import { pageBlockSchema } from './widgets/schema';
 import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 import { isSupportId, supportModes } from './lib/support';
+import { isReleaseRepository, isAssetSuffix, maxAssetFilters, releaseFlags } from './lib/releases/project-settings';
 
 const seoSchema = z.object({
   title: z.string().optional(),
@@ -48,12 +49,30 @@ const projectAccentChoice = z.object({
   custom: z.object({ primary: projectAccentColor, secondary: projectAccentColor, accent: projectAccentColor }).nullish(),
 }).nullish();
 
+const projectReleaseSettingsSchema = z.object({
+  repository: z.string().refine(value => value === '' || isReleaseRepository(value), 'Use a GitHub owner/name repository').nullish(),
+  syncEnabled: z.boolean().nullish(),
+  includePrereleases: z.boolean().nullish(),
+  showVersion: z.boolean().nullish(),
+  showHistory: z.boolean().nullish(),
+  showNotes: z.boolean().nullish(),
+  showDownloads: z.boolean().nullish(),
+  assetFilters: z.array(z.object({
+    suffix: z.string().refine(isAssetSuffix, 'Use a literal filename suffix, e.g. .zip or -linux.rpm'),
+  })).max(maxAssetFilters).nullish(),
+}).superRefine((value, ctx) => {
+  if (!value.repository && releaseFlags.some(flag => value[flag] === true)) {
+    ctx.addIssue({ code: 'custom', path: ['repository'], message: 'A repository is required for enabled release settings' });
+  }
+}).nullish();
+
 const projects = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/projects' }),
   schema: z.object({
     ...commonFields,
     status: z.enum(['idea', 'development', 'active', 'paused', 'archived']),
     miniSite: z.boolean().default(false),
+    releaseSettings: projectReleaseSettingsSchema,
     appearance: z.object({ light: projectAccentChoice, dark: projectAccentChoice }).nullish(),
     support: z.object({
       mode: z.union([z.enum(supportModes), z.literal('')]).nullish(),
