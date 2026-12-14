@@ -17,6 +17,7 @@ export const en = {
     project: 'View project',
     service: 'View services',
   },
+  support: { heading: 'Support' },
   common: {
     readMore: 'Read more',
     viewAll: 'View all',

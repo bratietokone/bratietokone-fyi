@@ -1,0 +1,27 @@
+---
+import type { Locale } from '../../i18n/config';
+import { t } from '../../i18n';
+import { getSupportLinks } from '../../lib/support-settings';
+import SupportLinks from '../support/SupportLinks.astro';
+import WidgetWrapper from '../ui/WidgetWrapper.astro';
+
+interface Props {
+  locale: Locale;
+  spacingClasses?: string;
+  block: { id?: string; isDark?: boolean; title?: string; subtitle?: string; tagline?: string; placement?: 'page' | 'blocks' };
+}
+const { locale, block, spacingClasses = '' } = Astro.props;
+const placement = block.placement === 'page' ? 'page' : 'blocks';
+const links = getSupportLinks(locale, placement);
+const label = t(locale).support.heading;
+---
+{links.length > 0 && (
+  <WidgetWrapper id={block.id} isDark={block.isDark} containerClass={spacingClasses}>
+    <div class="mx-auto mb-6 max-w-3xl text-center">
+      {block.tagline && <p class="text-sm font-medium text-muted">{block.tagline}</p>}
+      <h2 class="font-heading text-2xl font-bold text-heading">{block.title || label}</h2>
+      {block.subtitle && <p class="mt-3 text-muted">{block.subtitle}</p>}
+    </div>
+    <SupportLinks links={links} placement={placement} label={label} />
+  </WidgetWrapper>
+)}

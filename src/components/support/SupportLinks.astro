@@ -1,0 +1,44 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { SupportLink, SupportPlacement } from '../../lib/support';
+
+interface Props {
+  links: SupportLink[];
+  placement: SupportPlacement;
+  label: string;
+}
+const { links, placement, label } = Astro.props;
+const icons = placement === 'footer';
+---
+{links.length > 0 && (
+  <div data-support-placement={placement} class={icons ? 'flex flex-wrap items-center gap-2' : 'mx-auto max-w-3xl'}>
+    {icons && <span class="mr-1 text-sm font-medium text-heading">{label}</span>}
+    <ul aria-label={label} class:list={[icons ? 'flex flex-wrap items-center gap-2' : 'grid gap-3 sm:grid-cols-2']}>
+      {links.map((link) => (
+        <li class="min-w-0">
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={icons ? link.name : undefined}
+            title={icons ? link.name : undefined}
+            class:list={[
+              'flex items-center gap-3 rounded-lg border border-theme text-heading hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2',
+              icons ? 'h-11 w-11 justify-center' : 'h-full p-4',
+            ]}
+          >
+            {link.logo
+              ? <img src={link.logo} alt="" width="24" height="24" class="h-6 w-6 shrink-0 object-contain" loading="lazy" />
+              : <Icon name="tabler:heart" aria-hidden="true" class="h-6 w-6 shrink-0" />}
+            {!icons && (
+              <span class="min-w-0 flex-1">
+                <span class="block break-words font-medium">{link.name}</span>
+                {link.description && <span class="mt-1 block break-words text-sm text-muted">{link.description}</span>}
+              </span>
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}

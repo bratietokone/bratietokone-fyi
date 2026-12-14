@@ -493,6 +493,17 @@ export const widgetRegistry: WidgetDefinition[] = [
     ],
   },
   {
+    name: 'support',
+    label: 'Author support',
+    category: 'Conversion',
+    description: 'Shared author support links, filtered by locale and placement.',
+    upstream: [],
+    fields: [
+      ...sectionBase(),
+      select('placement', 'Show platforms for', [['blocks', 'Embedded blocks'], ['page', 'Support page']], { defaultValue: 'blocks' }),
+    ],
+  },
+  {
     name: 'publications',
     label: 'Publications',
     category: 'Publishing',

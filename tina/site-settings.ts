@@ -1,5 +1,6 @@
 import type { Collection } from 'tinacms';
 import { themeSettingsCollection } from './theme-settings';
+import { supportSettingsCollection } from './support-settings';
 
 const siteSettingsFields = [
   { type: 'string', name: 'languageLabel', label: 'Language', isTitle: true, required: true },
@@ -214,6 +215,7 @@ function globalSiteSettingsCollection(locale: 'en' | 'ru', label: string): Colle
 
 export const siteSettingsCollections: Collection[] = [
   themeSettingsCollection,
+  supportSettingsCollection,
   globalSiteSettingsCollection('en', 'English'),
   globalSiteSettingsCollection('ru', 'Russian'),
 ];

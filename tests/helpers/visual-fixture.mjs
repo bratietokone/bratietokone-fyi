@@ -9,6 +9,7 @@ const directories = [
   'public/images',
 ];
 const theme = 'src/config/theme/theme.json';
+const support = 'src/config/support/support.json';
 const locale = 'src/i18n/config.ts';
 const outputs = ['visual-candidates', 'visual-run', 'visual-report'];
 
@@ -34,8 +35,9 @@ export async function installVisualFixture(workspace) {
     if (existing) await requireRegular(join(root, path), true);
     await requireRegular(join(root, fixtureRoot, path), true);
   }
-  for (const path of [theme, locale]) await requireRegular(join(root, path), false);
+  for (const path of [theme, support, locale]) await requireRegular(join(root, path), false);
   await requireRegular(join(root, fixtureRoot, theme), false);
+  await requireRegular(join(root, fixtureRoot, support), false);
   const config = await readFile(join(root, locale), 'utf8');
   const flag = /(ru:\s*\{\s*label:\s*'Русский',\s*prefix:\s*'ru',\s*enabled:\s*)(true|false)\b/g;
   assert.equal([...config.matchAll(flag)].length, 1, 'Expected one Russian locale flag');
@@ -44,6 +46,7 @@ export async function installVisualFixture(workspace) {
     await cp(join(root, fixtureRoot, path), join(root, path), { recursive: true, errorOnExist: true, force: false });
   }
   await cp(join(root, fixtureRoot, theme), join(root, theme));
+  await cp(join(root, fixtureRoot, support), join(root, support));
   await writeFile(join(root, locale), config.replace(flag, '$1false'));
   console.log('[visual] Fixed reference content, settings, images and theme installed in exported workspace');
 }

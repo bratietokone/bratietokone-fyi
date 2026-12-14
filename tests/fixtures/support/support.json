@@ -1,0 +1,42 @@
+{
+  "platforms": [
+    {
+      "id": "test-footer",
+      "name": "Fixture footer platform",
+      "url": "https://example.invalid/support-footer",
+      "enabled": true,
+      "en": {
+        "footer": true,
+        "description": "English only footer"
+      }
+    },
+    {
+      "id": "test-shared",
+      "name": "Fixture shared platform",
+      "url": "https://example.invalid/support-shared",
+      "logo": "/images/bratietokone_logo.png",
+      "enabled": true,
+      "en": {
+        "page": true,
+        "blocks": true,
+        "description": "English support description"
+      },
+      "ru": {
+        "footer": true,
+        "page": true,
+        "description": "Русское описание поддержки"
+      }
+    },
+    {
+      "id": "test-disabled",
+      "name": "Fixture disabled platform",
+      "url": "https://example.invalid/support-disabled",
+      "enabled": false,
+      "en": {
+        "footer": true,
+        "page": true,
+        "blocks": true
+      }
+    }
+  ]
+}

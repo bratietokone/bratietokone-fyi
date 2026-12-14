@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { access, readFile, stat } from 'node:fs/promises';
+import { access, copyFile, readFile, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, installCmsLocaleFixtures, commitWorkspaceBaseline,
@@ -25,7 +25,10 @@ if (editor) {
   await access(browserExecutable, constants.X_OK);
 }
 
+const supportPath = 'src/config/support/support.json';
+const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-support-fixture.md');
 const protectedPaths = [...new Set([
+  supportPath, ...supportPages,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
   russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths,
@@ -51,7 +54,7 @@ const git = (directory, args) => execFileSync('git', args, {
 });
 const contentStatus = (directory) => git(directory, [
   'status', '--porcelain=v1', '--untracked-files=all', '--',
-  'src/content', 'src/config/theme', 'public/images', localeConfigPath,
+  'src/content', 'src/config/theme', 'src/config/support', 'public/images', localeConfigPath,
 ]);
 
 let originalStatus;
@@ -71,6 +74,10 @@ try {
     await installCmsSettingsFixture(workspace, 'theme');
     await installCmsLocaleFixtures(workspace);
     await installCmsCollectionFixtures(workspace);
+    await copyFile(join(workspace.directory, 'tests/fixtures/support/support.json'), join(workspace.directory, supportPath));
+    for (const [index, locale] of ['en', 'ru'].entries()) {
+      await copyFile(join(workspace.directory, 'tests/fixtures/support/page.' + locale + '.md'), join(workspace.directory, supportPages[index]), constants.COPYFILE_EXCL);
+    }
   }
   commitWorkspaceBaseline(workspace);
   await npm(['ci', '--no-audit', '--no-fund']);
@@ -82,6 +89,19 @@ try {
   assert.match(html, /CMS fixture baseline heading/);
   assert.match(html, /CMS fixture content/);
   if (editor) {
+    const supportEn = await readFile(join(workspace.directory, 'dist/cms-support-fixture/index.html'), 'utf8');
+    const supportRu = await readFile(join(workspace.directory, 'dist/ru/cms-support-fixture/index.html'), 'utf8');
+    for (const html of [supportEn, supportRu]) {
+      assert.match(html, /data-support-placement="footer"/);
+      assert.match(html, /data-support-placement="page"/);
+      assert.doesNotMatch(html, /support-disabled/);
+      assert.match(html, /href="https:\/\/example\.invalid\/support-shared"/);
+    }
+    assert.match(supportEn, /data-support-placement="blocks"/);
+    assert.match(supportEn, /English support description/);
+    assert.match(supportEn, /href="https:\/\/example\.invalid\/support-footer"/);
+    assert.doesNotMatch(supportRu, /data-support-placement="blocks"|support-footer|English support description/);
+    assert.match(supportRu, /Русское описание поддержки/);
     const russianHome = await readFile(join(workspace.directory, 'dist/ru/index.html'), 'utf8');
     assert.match(russianHome, /<html\b[^>]*lang="ru"/);
     await assert.rejects(stat(join(workspace.directory, 'dist/ru/cms-test-page/index.html')), { code: 'ENOENT' });
