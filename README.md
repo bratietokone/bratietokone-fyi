@@ -33,7 +33,7 @@ Content never depends directly on AstroWind's internal component API. A future A
 
 ## Requirements
 
-Node.js **22.22.3+**.
+Node.js **22.23.4+**.
 
 If you use `nvm`:
 
