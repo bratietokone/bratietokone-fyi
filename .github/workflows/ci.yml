@@ -47,7 +47,10 @@ jobs:
           const next = JSON.parse(raw);
           const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
           assert.deepEqual(next.packages[''].dependencies, old.packages[''].dependencies);
-          assert.deepEqual(next.packages[''].devDependencies, old.packages[''].devDependencies);
+          assert.deepEqual(next.packages[''].devDependencies, {
+            ...old.packages[''].devDependencies, '@tailwindcss/typography': '0.5.20',
+          });
+          assert.equal(next.packages['node_modules/@tailwindcss/typography'].version, '0.5.20');
           assert.deepEqual(next.packages[''].engines, old.packages[''].engines);
           assert.equal(manifest.overrides['@tailwindcss/typography@0.5.20']['postcss-selector-parser'], '6.1.6');
           for (const [k, v] of Object.entries(next.packages)) {
