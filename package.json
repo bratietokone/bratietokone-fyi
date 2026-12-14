@@ -16,7 +16,7 @@
     "predev:astro": "npm run ensure:astrowind && npm run favicons:generate",
     "dev:astro": "astro dev",
     "pretina:check": "npm run ensure:astrowind && npm run favicons:generate",
-    "tina:check": "tinacms build --local --skip-cloud-checks && npm run check:tina-icon-picker && npm run check:theme-logo && npm run check:section-spacing && npm run check:favicon",
+    "tina:check": "node --test tests/integration/support.test.mjs && tinacms build --local --skip-cloud-checks && npm run check:tina-icon-picker && npm run check:theme-logo && npm run check:section-spacing && npm run check:favicon",
     "check:theme-logo": "node scripts/check-theme-logo.mjs",
     "check:section-spacing": "node scripts/check-section-spacing.mjs",
     "check:favicon": "node scripts/check-favicon.mjs",

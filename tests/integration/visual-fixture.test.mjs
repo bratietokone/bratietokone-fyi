@@ -22,7 +22,7 @@ test('fixed visual data replaces editorial trees only in the export', async (t) 
     'src/content/pages/en/home.md', 'src/content/projects/en/record.md',
     'src/content/services/en/record.md', 'src/content/articles/en/record.md',
     'src/content/news/en/record.md', 'src/content/settings/en.json',
-    'public/images/logo.png', 'src/config/theme/theme.json',
+    'public/images/logo.png', 'src/config/theme/theme.json', 'src/config/support/support.json',
   ]) {
     await put(path, 'live ' + path);
     await put(fixture + path, 'fixed ' + path);
@@ -42,6 +42,9 @@ test('fixed visual data replaces editorial trees only in the export', async (t) 
   assert.equal(await readFile(join(directory, path), 'utf8'), 'live ' + path);
   assert.equal(await readFile(join(workspace.directory, 'src/content/settings.collection.ts'), 'utf8'), 'schema must remain live');
   assert.equal(await readFile(join(workspace.directory, 'public/images/logo.png'), 'utf8'), 'fixed public/images/logo.png');
+  const support = 'src/config/support/support.json';
+  assert.equal(await readFile(join(workspace.directory, support), 'utf8'), 'fixed ' + support);
+  assert.equal(await readFile(join(directory, support), 'utf8'), 'live ' + support);
   assert.match(await readFile(join(workspace.directory, 'src/i18n/config.ts'), 'utf8'), /enabled: false/);
   assert.match(await readFile(join(directory, 'src/i18n/config.ts'), 'utf8'), /enabled: true/);
   await assert.rejects(stat(join(workspace.directory, 'src/content/articles/en/new-article.md')), { code: 'ENOENT' });

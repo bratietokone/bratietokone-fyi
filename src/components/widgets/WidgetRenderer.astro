@@ -2,6 +2,7 @@
 import type { Locale } from '../../i18n/config';
 import { resolveWidgetSource } from '../../widgets/source';
 import Publications from './Publications.astro';
+import Support from './Support.astro';
 import EmptyCollection from './EmptyCollection.astro';
 import TextContent from './TextContent.astro';
 import { resolveSectionSpacing, sectionSpacingClasses, type SectionSpacing } from '../../lib/section-spacing';
@@ -179,6 +180,7 @@ if (spacingClasses && Component && !isHero && !['note', 'stickyCta'].includes(bl
 ---
 {block.enabled !== false && (
   block._template === 'publications' ? <Publications block={block} locale={locale} spacingClasses={spacingClasses} />
+    : block._template === 'support' ? <Support block={block} locale={locale} spacingClasses={spacingClasses} />
     : block._template === 'projects' && projectItems.length === 0 ? <EmptyCollection block={block} spacingClasses={spacingClasses} />
     : Component && isHero && resolvedSpacing !== 'default' ? (
       <div class="site-hero-spacing" data-spacing={resolvedSpacing}><Component {...props} /></div>
