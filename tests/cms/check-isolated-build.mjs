@@ -9,7 +9,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths } from '../helpers/cms-collections.mjs';
-import { installProjectFixtures, projectFixturePaths } from '../helpers/cms-projects.mjs';
+import { installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -29,7 +29,7 @@ if (editor) {
 const supportPath = 'src/config/support/support.json';
 const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-support-fixture.md');
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...projectFixturePaths,
+  supportPath, ...supportPages, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
   russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths,
@@ -141,9 +141,27 @@ try {
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
         siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath].map((path) => 'M ' + path),
-        '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path),
+        '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
+    const browserRoot = 'projects/cms-browser-mini';
+    const browserOverview = await readFile(join(workspace.directory, 'dist', browserRoot, 'index.html'), 'utf8');
+    assert.match(browserOverview, /CMS browser mini-site/);
+    assert.match(browserOverview, /CMS overview saved through Tina/);
+    const browserNav = browserOverview.match(/<nav\b[^>]*data-project-navigation[^>]*>[\s\S]*?<\/nav>/)?.[0];
+    assert.ok(browserNav, 'Missing project navigation');
+    assert.deepEqual(Array.from(browserNav.matchAll(/<a\b[^>]*\shref="([^"]+)"/g), match => match[1]),
+      ['/' + browserRoot + '/', '/' + browserRoot + '/documentation/', '/' + browserRoot + '/documentation/install/']);
+    assert.match(browserNav, /Saved documentation/);
+    const browserInstall = await readFile(join(workspace.directory, 'dist', browserRoot, 'documentation/install/index.html'), 'utf8');
+    assert.match(browserInstall, /CMS browser installation/);
+    assert.match(browserInstall, /aria-current="page"/);
+    assert.match(await readFile(join(workspace.directory, 'dist', browserRoot, 'download/index.html'), 'utf8'), /CMS browser downloads/);
+    const browserCatalog = await readFile(join(workspace.directory, 'dist/cms-project-catalog/index.html'), 'utf8');
+    assert.ok(browserCatalog.includes('href="/' + browserRoot + '/"'));
+    assert.match(browserCatalog, /CMS browser mini-site/);
+    await assert.rejects(stat(join(workspace.directory, 'dist/ru', browserRoot, 'index.html')), { code: 'ENOENT' });
+    assert.match(await readFile(join(workspace.directory, 'dist/ru/projects/cms-russian-mini/docs/index.html'), 'utf8'), /Русская документация/);
     const finalSupport = JSON.parse(await readFile(join(workspace.directory, supportPath), 'utf8'));
     assert.deepEqual(finalSupport.platforms.map(item => item.id), ['test-added', 'test-footer', 'test-shared']);
     assert.equal(finalSupport.platforms[1].enabled ?? false, false);
