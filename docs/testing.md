@@ -327,7 +327,7 @@ For each PR: fetch current main, preserve existing checks, inspect the diff for 
 
 ## Dependency audit
 
-The required CI job runs `npm run test:audit` (offline report-validation tests) and `npm run audit:dependencies` before `npm ci`. The latter performs a read-only npm audit against the committed lockfile, including development packages, with explicit JSON validation. The complete result and severity totals are in the CI log. Advisory findings are initially reported without blocking the functional suite, pending a reviewed risk policy; an audit execution/registry/format error fails the job. No automatic remediation is performed. This is separate from Dependabot alerts, signature verification, secret scanning and testing the production VPS.
+The required CI job runs `npm run test:audit` (offline report-validation tests) and `npm run audit:dependencies` before `npm ci`. The latter performs a read-only npm audit against the committed lockfile, including development packages, with explicit JSON validation. The complete result and severity totals are in the CI log. The policy blocks every critical and new/changed high-severity finding, using explicit version/path/advisory-scoped expiring exceptions for reviewed high risks. Moderate/low/info findings remain visible. Offline tests cover policy decisions and malformed data; execution/registry/format/policy errors fail the job. No automatic remediation is performed. This is separate from Dependabot alerts, signature verification, secret scanning and testing the production VPS.
 
 ## CMS navigation stability and publication fixture independence
 

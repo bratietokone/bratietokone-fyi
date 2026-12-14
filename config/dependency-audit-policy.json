@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-14",
+  "reviewBefore": "2027-02-01",
+  "sourceRun": 49254541132,
+  "reason": "GHSA-mrhx-c7xc-m3w5 affects Zod 3 used by TinaCMS; upstream Zod 4 migration issue #7953. Local-only trusted CMS, no deployed admin/GraphQL endpoint. This is a temporary accepted build/editor risk, not proof of non-exploitability.",
+  "high": {
+    "@tinacms/app": {
+      "nodes": {
+        "node_modules/@tinacms/app": "2.6.0"
+      },
+      "via": [
+        "package:@tinacms/mdx",
+        "package:tinacms",
+        "package:zod"
+      ]
+    },
+    "@tinacms/cli": {
+      "nodes": {
+        "node_modules/@tinacms/cli": "4.0.5"
+      },
+      "via": [
+        "package:@tinacms/app",
+        "package:@tinacms/graphql",
+        "package:@tinacms/schema-tools",
+        "package:@tinacms/search",
+        "package:altair-express-middleware",
+        "package:tinacms",
+        "package:zod"
+      ]
+    },
+    "@tinacms/graphql": {
+      "nodes": {
+        "node_modules/@tinacms/graphql": "4.1.0"
+      },
+      "via": [
+        "package:@tinacms/mdx",
+        "package:@tinacms/schema-tools"
+      ]
+    },
+    "@tinacms/mdx": {
+      "nodes": {
+        "node_modules/@tinacms/mdx": "2.4.2"
+      },
+      "via": [
+        "package:@tinacms/schema-tools"
+      ]
+    },
+    "@tinacms/schema-tools": {
+      "nodes": {
+        "node_modules/@tinacms/schema-tools": "2.11.0"
+      },
+      "via": [
+        "package:zod"
+      ]
+    },
+    "@tinacms/search": {
+      "nodes": {
+        "node_modules/@tinacms/search": "1.2.26"
+      },
+      "via": [
+        "package:@tinacms/graphql",
+        "package:@tinacms/schema-tools"
+      ]
+    },
+    "tinacms": {
+      "nodes": {
+        "node_modules/tinacms": "3.15.2"
+      },
+      "via": [
+        "package:@tinacms/mdx",
+        "package:@tinacms/schema-tools",
+        "package:@tinacms/search",
+        "package:mermaid",
+        "package:zod"
+      ]
+    },
+    "zod": {
+      "nodes": {
+        "node_modules/@tinacms/app/node_modules/zod": "3.25.76",
+        "node_modules/@tinacms/cli/node_modules/zod": "3.25.76",
+        "node_modules/@tinacms/schema-tools/node_modules/zod": "3.25.76",
+        "node_modules/tinacms/node_modules/zod": "3.25.76"
+      },
+      "via": [
+        "advisory:[1243066,\"https://github.com/advisories/GHSA-mrhx-c7xc-m3w5\",\"high\",\"<4.6.6\"]"
+      ]
+    }
+  }
+}

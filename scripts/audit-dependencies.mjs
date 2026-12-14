@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { evaluateAuditPolicy } from './audit-policy.mjs';
 
 const levels = ['info', 'low', 'moderate', 'high', 'critical'];
 
@@ -51,14 +53,26 @@ function main() {
     const counts = report.metadata.vulnerabilities;
     console.log(JSON.stringify(report, null, 2));
     console.log('[npm-audit] ' + Object.entries(counts).map(([key, count]) => key + '=' + count).join(' '));
+    const policy = JSON.parse(readFileSync(new URL('../config/dependency-audit-policy.json', import.meta.url), 'utf8'));
+    const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
+    const decision = evaluateAuditPolicy(report, lock, policy);
+    for (const name of decision.accepted) {
+      console.warn('[npm-audit] Temporarily accepted high: ' + name + ' (review before ' + policy.reviewBefore + ')');
+    }
+    if (decision.unused.length) console.log('[npm-audit] Review unused exceptions: ' + decision.unused.join(', '));
     if (counts.total > 0) {
-      const message = 'Dependency advisories require review (report-only): ' +
+      const message = 'Dependency advisories require review: ' +
         counts.critical + ' critical, ' + counts.high + ' high, ' +
         counts.moderate + ' moderate, ' + counts.low + ' low, ' + counts.info + ' info.';
       console.warn(process.env.GITHUB_ACTIONS === 'true' ? '::warning::' + message : message);
     } else {
       console.log('[npm-audit] No known advisories returned by the registry.');
     }
+    if (decision.blocking.length) {
+      for (const message of decision.blocking) console.error('[npm-audit] BLOCK: ' + message);
+      throw new Error('Dependency advisory policy rejected ' + decision.blocking.length + ' finding(s)');
+    }
+    console.log('[npm-audit] Dependency advisory policy passed.');
   } catch (error) {
     // Do not dump raw npm errors/registry responses into a public CI log.
     console.error('[npm-audit] ' + error.message);

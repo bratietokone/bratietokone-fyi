@@ -438,7 +438,7 @@ These limits apply to version updates, not security alerts or the separate
 security-update PR limit. Review security alerts independently and prioritize
 fixes when needed. See the [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
 
-Run `npm run audit:dependencies` for the lockfile-based advisory report (including development dependencies). CI runs the same command before installation; advisory findings are reported during the initial review period, while an audit failure or invalid report fails CI. See [SECURITY.md](SECURITY.md) for the policy. No dependencies are automatically changed.
+Run `npm run audit:dependencies` for the lockfile-based advisory report (including development dependencies). CI runs the same command before installation; all critical and new or changed high-severity findings block CI; temporary reviewed high exceptions expire, and all other findings remain visible. Audit failure or invalid reports/policy also fail CI. See [SECURITY.md](SECURITY.md) for the policy. No dependencies are automatically changed.
 
 ## Contributions and security
 
