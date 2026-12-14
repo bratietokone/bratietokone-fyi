@@ -68,7 +68,7 @@ function page(locale) {
   ].join('\n');
 }
 
-function record(type, slug, title, { draft = false, featured = false, date = '2024-06-01T00:00:00.000Z' } = {}) {
+function record(type, slug, title, { draft = false, featured = false, date = '2024-06-01T00:00:00.000Z', externalTarget } = {}) {
   const lines = [
     '---',
     'title: ' + title,
@@ -82,6 +82,9 @@ function record(type, slug, title, { draft = false, featured = false, date = '20
   if (type === 'articles' || type === 'news') lines.push('publishedAt: ' + date);
   if (type === 'news' && title === 'CMS Russian news') {
     lines.push('target:', '  type: article', '  reference: cms-created');
+  }
+  if (type === 'news' && externalTarget) {
+    lines.push('target:', '  type: external', '  url: ' + externalTarget);
   }
   if (type === 'articles') {
     lines.push('author: CMS test author', 'category: Engineering', 'tags:', '  - Test', 'seo:', '  title: ' + title + ' SEO', '  description: Synthetic article SEO description');
@@ -103,6 +106,11 @@ fixtures.set('src/content/projects/en/cms-regular.md',
   record('projects', 'cms-regular', 'CMS regular project'));
 fixtures.set('src/content/articles/en/cms-older.md',
   record('articles', 'cms-older', 'CMS older article'));
+// A published English news fixture independent of editor-created records.
+fixtures.set('src/content/news/en/cms-detail.md',
+  record('news', 'cms-detail', 'CMS reference news', {
+    date: '2024-05-01T00:00:00.000Z', externalTarget: 'https://example.invalid/cms-reference-news',
+  }));
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 
 // Fixed paths, exclusive creation, no writes into the active checkout.

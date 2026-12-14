@@ -24,16 +24,27 @@ export const test = base.extend<{ localBrowser: void }>({
 });
 
 export async function enterEditor(page: Page, route: string, ready: ReturnType<Page['locator']>) {
-  const current = new URL(page.url());
-  if (current.pathname + current.hash === route) {
-    await page.reload({ waitUntil: 'domcontentloaded' });
-  } else {
-    await page.goto(route, { waitUntil: 'domcontentloaded' });
+  // Tear down the previous document (including its HMR connection and Tina
+  // hash router) before entering another editor route. A fragment-only goto
+  // may otherwise retain an in-flight transition or a stale form.
+  const navigation = { waitUntil: 'domcontentloaded' as const, timeout: 30000 };
+  try {
+    await page.goto('about:blank', { waitUntil: 'commit', timeout: 15000 });
+    const response = await page.goto(route, navigation);
+    expect(response?.ok(), 'Editor document HTTP status').toBe(true);
+    const enter = page.locator('button[data-test="enter-edit-mode"]');
+    await expect(ready.or(enter).first()).toBeVisible({ timeout: 60000 });
+    if (await enter.isVisible()) await enter.click({ timeout: 15000 });
+    await expect(ready).toBeVisible({ timeout: 60000 });
+    await page.waitForURL((url) => url.pathname + url.hash === route,
+      { waitUntil: 'domcontentloaded', timeout: 15000 });
+  } catch (error) {
+    const current = new URL(page.url());
+    console.error('[cms] Editor navigation failed:', JSON.stringify({
+      expected: route, actual: current.pathname + current.hash,
+    }));
+    throw error;
   }
-  const enter = page.locator('button[data-test="enter-edit-mode"]');
-  await expect(ready.or(enter).first()).toBeVisible({ timeout: 60000 });
-  if (await enter.isVisible()) await enter.click();
-  await expect(ready).toBeVisible({ timeout: 60000 });
 }
 
 // Tina's create form schedules navigation to the collection after the

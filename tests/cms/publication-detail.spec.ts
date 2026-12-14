@@ -1,16 +1,19 @@
 import { expect, test } from '../helpers/cms-browser';
 
 test('publication detail routes render localized data, SEO and safe news targets', async ({ page, request }) => {
-  // The collection-sources scenario publishes the English records before
-  // this scenario; fixed Russian and older article fixtures already exist.
+  // Only preinstalled, published fixtures are used here. This scenario
+  // must pass even if the collection editor test fails or is not selected.
   const main = page.locator('main');
   for (const [prefix, lang] of [['', 'en'], ['/ru', 'ru']] as const) {
     for (const kind of ['articles', 'news']) {
-      const path = prefix + '/' + kind + '/cms-created/';
-      const response = await page.goto(path);
+      const slug = lang === 'ru' ? 'cms-created' : kind === 'articles' ? 'cms-older' : 'cms-detail';
+      const title = lang === 'ru' ? 'CMS Russian ' + (kind === 'articles' ? 'article' : 'news')
+        : kind === 'articles' ? 'CMS older article' : 'CMS reference news';
+      const path = prefix + '/' + kind + '/' + slug + '/';
+      const response = await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 });
       expect(response?.status()).toBe(200);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
-      await expect(main.getByRole('heading', { level: 1 })).toHaveText('CMS ' + (lang === 'en' ? 'published ' : 'Russian ') + (kind === 'articles' ? 'article' : 'news'));
+      await expect(main.getByRole('heading', { level: 1 })).toHaveText(title);
       await expect(main.locator('time[datetime]').first()).toBeVisible();
       await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
       const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
@@ -21,7 +24,7 @@ test('publication detail routes render localized data, SEO and safe news targets
       }
       if (kind === 'news') {
         const target = main.locator('[data-news-target]');
-        await expect(target).toHaveAttribute('href', lang === 'en' ? 'https://example.invalid/cms-news' : '/ru/articles/cms-created/');
+        await expect(target).toHaveAttribute('href', lang === 'en' ? 'https://example.invalid/cms-reference-news' : '/ru/articles/cms-created/');
         if (lang === 'ru') {
           await target.click();
           await expect(page).toHaveURL(/\/ru\/articles\/cms-created\/$/);
@@ -42,7 +45,7 @@ test('publication detail routes render localized data, SEO and safe news targets
   await expect(main.getByRole('list', { name: 'Tags' })).toContainText('Test');
 
   await page.goto('/cms-collection-sources/');
-  await page.locator('#cms-recent').getByRole('link', { name: 'CMS published article' }).click();
-  await expect(page).toHaveURL(/\/articles\/cms-created\/$/);
-  await expect(main.getByRole('heading', { level: 1 })).toHaveText('CMS published article');
+  await page.locator('#cms-news').getByRole('link', { name: 'CMS reference news' }).click();
+  await expect(page).toHaveURL(/\/news\/cms-detail\/$/);
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('CMS reference news');
 });
