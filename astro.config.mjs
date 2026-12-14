@@ -33,6 +33,12 @@ export default defineConfig({
     responsiveStyles: true,
   },
   vite: {
+    // Tina's local Markdown saves may truncate and then rewrite a file.
+    // Astro's content loader shares Vite's watcher; wait for stable writes
+    // before notifying it, rather than parsing incomplete frontmatter.
+    server: {
+      watch: { awaitWriteFinish: { stabilityThreshold: 500, pollInterval: 50 } },
+    },
     resolve: {
       alias: {
         '~': astrowindSource,

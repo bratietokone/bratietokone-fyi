@@ -29,11 +29,15 @@ test('project accent palettes persist through Tina and apply to the entire mini-
   async function show(path: string, lightValue: string, darkValue: string) {
     await expect.poll(async () => {
       const response = await request.get(path, { maxRedirects: 0 });
-      if (!response.ok()) return false;
-      const html = await response.text();
-      return html.includes('--theme-light-primary:' + lightValue + ';') &&
-        html.includes('--theme-dark-primary:' + darkValue + ';');
-    }).toBe(true);
+      const html = response.ok() ? await response.text() : '';
+      return {
+        status: response.status(),
+        light: html.match(/--theme-light-primary:([^;]+);/)?.[1],
+        dark: html.match(/--theme-dark-primary:([^;]+);/)?.[1],
+      };
+    }, { message: 'Rendered project accent tokens at ' + path }).toEqual({
+      status: 200, light: lightValue, dark: darkValue,
+    });
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main')).toBeVisible();
     for (const [scheme, expected, background] of [
@@ -55,6 +59,8 @@ test('project accent palettes persist through Tina and apply to the entire mini-
     await light.selectOption('purple');
     await saveDocument(page);
     await expect.poll(() => readFile(file, 'utf8')).toContain('preset: purple');
+    // Verify that the real content loader has accepted each completed save.
+    await show(overview, '#7c3aed', '#60a5fa');
     await openVariant('Dark', dark);
     await dark.selectOption('custom');
     await group(/^Custom colours(?:\s|$)/).click();
@@ -62,6 +68,13 @@ test('project accent palettes persist through Tina and apply to the entire mini-
     await darkPrimary.fill('#aabbcc');
     await saveDocument(page);
     await expect.poll(() => readFile(file, 'utf8')).toContain('#aabbcc');
+    const saved = await readFile(file, 'utf8');
+    expect(saved).toContain('title: CMS mini-site');
+    expect(saved).toContain('translationKey: cms-mini');
+    expect(saved).toContain('status: active');
+    expect(saved).toContain('preset: purple');
+    expect(saved).toContain('preset: custom');
+    await show(overview, '#7c3aed', '#aabbcc');
     await openVariant('Dark', dark);
     await expect(dark).toHaveValue('custom');
     await group(/^Custom colours(?:\s|$)/).click();
