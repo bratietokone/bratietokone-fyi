@@ -1,11 +1,12 @@
 ---
 import WidgetRenderer from '../widgets/WidgetRenderer.astro';
+import type { SupportSelection } from '../../lib/support';
 import type { Locale } from '../../i18n/config';
 import type { SectionSpacing } from '../../lib/section-spacing';
 
-interface Props { blocks: any[]; locale: Locale; pageSpacing?: SectionSpacing }
-const { blocks, locale, pageSpacing = 'default' } = Astro.props;
+interface Props { blocks: any[]; locale: Locale; pageSpacing?: SectionSpacing; supportSelection?: SupportSelection | null }
+const { blocks, locale, pageSpacing = 'default', supportSelection } = Astro.props;
 ---
 {blocks.filter((block) => block.enabled !== false).map((block) => (
-  <WidgetRenderer block={block} locale={locale} pageSpacing={pageSpacing} />
+  <WidgetRenderer block={block} locale={locale} pageSpacing={pageSpacing} supportSelection={supportSelection} />
 ))}

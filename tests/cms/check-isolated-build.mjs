@@ -192,6 +192,17 @@ try {
     assertPlacement(savedSupportRu, 'footer', [sharedUrl]);
     assertPlacement(savedSupportRu, 'page', [sharedUrl]);
     assertPlacement(savedSupportRu, 'blocks', []);
+    // The global registry scenario disables one selected profile, deletes
+    // another, and turns off global embedded visibility for the shared one.
+    // The explicit project selection must survive those registry edits.
+    for (const suffix of ['', 'documentation/install/']) {
+      const projectHtml = await readFile(join(workspace.directory, 'dist/projects/cms-mini', suffix, 'index.html'), 'utf8');
+      assertPlacement(projectHtml, 'blocks', [sharedUrl]);
+      assertPlacement(projectHtml, 'footer', [addedUrl, sharedUrl]);
+      assert.match(projectHtml, /CMS saved English support description/);
+      assert.doesNotMatch(projectHtml, /support-disabled|support-footer/);
+    }
+    assertPlacement(unrelatedProject, 'blocks', []);
     assert.match(savedSupportEn, /CMS saved English support description/);
     assert.doesNotMatch(savedSupportEn, /Сохранённое описание поддержки CMS/);
     assert.match(savedSupportRu, /Сохранённое описание поддержки CMS/);
