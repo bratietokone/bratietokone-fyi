@@ -17,6 +17,7 @@ export const en = {
     project: 'View project',
     service: 'View services',
   },
+  projects: { overview: 'Overview', navigation: 'Project navigation', all: 'All projects', website: 'Website', platforms: 'Platforms', stack: 'Technologies' },
   support: { heading: 'Support' },
   common: {
     readMore: 'Read more',

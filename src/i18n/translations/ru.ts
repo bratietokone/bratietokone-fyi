@@ -17,6 +17,7 @@ export const ru = {
     project: 'К проекту',
     service: 'К услугам',
   },
+  projects: { overview: 'Обзор', navigation: 'Навигация проекта', all: 'Все проекты', website: 'Сайт', platforms: 'Платформы', stack: 'Технологии' },
   support: { heading: 'Поддержка' },
   common: {
     readMore: 'Читать далее',

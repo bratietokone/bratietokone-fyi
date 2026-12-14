@@ -1,0 +1,56 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import BlockRenderer from '../components/blocks/BlockRenderer.astro';
+import { projectPath, type ProjectSiteRoute } from '../lib/projects';
+import { projectSlug } from '../lib/project-routes';
+import { localePath } from '../i18n/paths';
+import { t } from '../i18n';
+import type { Locale } from '../i18n/config';
+
+interface Props { locale: Locale; route: ProjectSiteRoute }
+const { locale, route } = Astro.props;
+const { project, page, navigation } = route;
+const entry = page ?? project;
+const data = entry.data;
+const root = project.data;
+const labels = t(locale).projects;
+const overview = projectSlug(project.id);
+const { Content } = await render(entry);
+const links = [
+  { path: overview, label: labels.overview, depth: 0 },
+  ...navigation,
+];
+---
+<BaseLayout locale={locale} title={data.seo?.title ?? (page ? data.title + ' — ' + root.title : root.title)}
+  description={data.seo?.description ?? data.description} image={data.seo?.image ?? root.cover}
+  canonical={data.seo?.canonical} noindex={data.seo?.noindex}>
+  <div class="mx-auto max-w-7xl px-4 pt-8 sm:px-6" data-project-site={overview}>
+    <a href={localePath(locale, '/projects/')} class="text-sm font-medium text-link hover:underline">{labels.all}</a>
+    <div class="mt-4 flex flex-wrap items-center gap-4">
+      {root.logo && <img src={root.logo} alt="" class="h-14 w-14 object-contain" width="56" height="56" />}
+      <a href={projectPath(locale, overview)} class="text-lg font-semibold text-heading">{root.title}</a>
+    </div>
+    <nav aria-label={labels.navigation} class="mt-5 border-y border-theme py-3" data-project-navigation>
+      <ul class="flex flex-wrap gap-2">
+        {links.map(item => (
+          <li>
+            <a href={projectPath(locale, item.path)}
+              aria-current={route.path === item.path ? 'page' : undefined}
+              class:list={['inline-flex rounded-md px-3 py-2 text-sm hover:text-link focus-visible:outline-2', route.path === item.path ? 'bg-surface font-semibold text-heading' : 'text-muted']}>
+              {item.depth > 0 && <span aria-hidden="true" class="mr-1">↳</span>}{item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <header class="py-8">
+      <h1 class="break-words text-3xl font-bold text-heading md:text-5xl">{data.title}</h1>
+      {data.description && <p class="mt-3 text-lg text-muted">{data.description}</p>}
+      {!page && root.platforms.length > 0 && <p class="mt-4 text-sm text-muted">{labels.platforms}: {root.platforms.join(', ')}</p>}
+      {!page && root.stack.length > 0 && <p class="mt-2 text-sm text-muted">{labels.stack}: {root.stack.join(', ')}</p>}
+    </header>
+    {entry.body?.trim() && <div class="prose prose-slate dark:prose-invert max-w-3xl break-words prose-a:text-link prose-headings:text-heading"><Content /></div>}
+  </div>
+  <BlockRenderer blocks={data.blocks} locale={locale} />
+</BaseLayout>

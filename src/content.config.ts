@@ -45,6 +45,10 @@ const projects = defineCollection({
   schema: z.object({
     ...commonFields,
     status: z.enum(['idea', 'development', 'active', 'paused', 'archived']),
+    miniSite: z.boolean().default(false),
+    logo: z.string().optional(),
+    platforms: z.array(z.string()).default([]),
+    blocks: z.array(pageBlockSchema).default([]),
     featured: z.boolean().default(false),
     category: z.string().optional(),
     tags: z.array(z.string()).default([]),
@@ -56,6 +60,19 @@ const projects = defineCollection({
       telegram: z.url().optional(),
     }).optional(),
     startedAt: z.coerce.date().optional(),
+  }),
+});
+
+const projectPages = defineCollection({
+  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/project-pages' }),
+  schema: z.object({
+    ...commonFields,
+    project: z.string(),
+    path: z.string(),
+    navLabel: z.string().optional(),
+    navOrder: z.number().int().default(0),
+    showInNavigation: z.boolean().default(true),
+    blocks: z.array(pageBlockSchema).default([]),
   }),
 });
 
@@ -106,4 +123,4 @@ const news = defineCollection({
   }),
 });
 
-export const collections = { settings, pages, projects, services, articles, news };
+export const collections = { settings, pages, projects, projectPages, services, articles, news };
