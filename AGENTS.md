@@ -6,10 +6,17 @@ This repository is the source of truth for the website. Keep changes understanda
 
 ## Before editing
 
-1. Read `README.md`.
+1. Read `README.md`, `docs/architecture.md`, `docs/testing.md` and `SECURITY.md` as relevant to the task. Fetch the current `main` and inspect open PRs before editing.
 2. Inspect `src/widgets/registry.ts` before changing Page Builder capabilities.
 3. Inspect the relevant collection schema in `src/content.config.ts`.
 4. Preserve the boundary between project-owned content/schema and the AstroWind presentation adapter.
+
+## Engineering principles
+
+- Design extension points and module boundaries at the beginning of a feature. Separate responsibilities, data contracts, presentation, external integration and persistence; avoid monolithic scripts or arbitrary limits on line count or file size.
+- Prefer the simplest design that supports the agreed scope and future extension. Do not introduce speculative dependencies or parallel implementations of existing contracts.
+- Automate reproducible tests at the appropriate layer. Keep test data isolated from production editorial files and make failures observable. Never hide a failure by weakening a test, accepting screenshots automatically, or adding indiscriminate retries.
+- For a substantial architectural, dependency, security, deployment or visual change, agree on the approach before implementation. Keep PRs focused and obtain maintainer approval before merging; do not make unrelated content changes.
 
 ## Content
 
@@ -75,21 +82,32 @@ This repository is the source of truth for the website. Keep changes understanda
 
 ## Quality gate
 
-After meaningful UI/content-model/upstream changes run:
+Use `.nvmrc` and the committed lockfile. Run the relevant focused checks while developing. The required `validate` CI job is the final quality gate for every PR; do not substitute a local build or previous green run for the current PR revision.
 
 ```bash
+node scripts/check-public-tree.mjs
+bash -n scripts/local-dev.sh
+npm run test:cms:workspace
+npm run test:visual:workspace
+npm run test:routes
+npm run test:audit
+npm run audit:dependencies
+npm ci --no-audit --no-fund
 npm run tina:check
 npm run astrowind:check
-npm run check
 npm run build
+npm run test:e2e:built
+npm run test:cms:editor -- --visual
 ```
 
-Fix errors before considering the task complete.
+Stage new files before the tracked-tree check and install pinned Chromium before browser tests (`npm run test:e2e:install`). `build` includes type checking. Isolated CMS/reference tests export committed HEAD; commit the intended changes before running them. CI additionally sanitizes the real build and validates release files. See `docs/testing.md` for platform requirements and limits. Use automated checks for everything they cover; ask for manual review only for genuinely unverified behavior or deliberate visual/editorial approval. Report which checks ran, which did not, and any known gaps.
+
+- Treat `config/dependency-audit-policy.json` as a reviewed security contract. Critical and new/changed high findings block CI; temporary exceptions expire. Do not regenerate exceptions from a failing audit, extend the review date, or force incompatible dependencies without explicit maintainer approval. Keep the full advisory report visible.
 
 ## Git / deployment
 
 - Fetch current `main` before significant writes; the user may also be editing locally or through another agent.
-- Keep commits focused.
+- Keep commits focused; use a feature branch and PR, verify the exact head CI result, obtain approval, and use squash merge. Reconcile concurrent changes without overwriting user work.
 - Do not add secrets, private infrastructure details, personal data or unredacted logs. Use placeholders in public documentation.
 - Run `node scripts/check-public-tree.mjs` after staging new files. Review media and content manually; the check is not a complete secret scan.
 - Follow `LICENSES/README.md`; preserve upstream notices and asset-specific rights.
