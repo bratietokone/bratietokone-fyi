@@ -1,10 +1,24 @@
 # Testing architecture and regression strategy
 
-Status: public Chromium, isolated CMS workspace/build, editor round-trip, Page Builder lifecycle, widget settings, expanded Icon Picker interactions, Header/Footer, global theme, logo, localization and collection/source scenarios verified in CI; initial visual baseline candidates verified for repeatability and approved; strict comparison pending CI verification. Do not treat this document as evidence of tests that have not been implemented.
+Current verified baseline (2026-12-14): [PR #38 CI run 49259194630](https://github.com/bratietokone/bratietokone-fyi/actions/runs/49259194630) passed all 105 counted tests, including the strict comparison of 22 approved screenshots and the dependency policy gate. The source now uses Node 22.23.4, Astro 7.4.14 and Playwright 1.66.0. `main` includes #38. This is a verified revision, not a promise that later content or dependency changes pass. See [architecture](architecture.md) for the current technical baseline and limitations.
 
-## Baseline
+| Test group | Cases at verified revision |
+| --- | ---: |
+| CMS workspace lifecycle | 7 |
+| Visual workspace isolation | 1 |
+| Route helpers | 4 |
+| Audit report and policy | 15 |
+| Actual public site | 6 |
+| Isolated editor | 11 |
+| Fixed reference functional | 39 |
+| Fixed reference visual | 22 |
+| **Total** | **105** |
 
-The initial public source release is 0566e0d2a915aa7aff3809b6c0e16768250af4dc. Local and GitHub CI validation succeeded with Node.js 22.22.3 and npm 10.9.8: 37 upstream widgets accounted for, five static pages, no Astro type errors or warnings (six deprecation hints). Keep this baseline while introducing browser regression tests. Do not mix framework upgrades with test infrastructure changes.
+The live public count is dynamic (one case per generated route plus asset/exclusion checks). Static scripts, build steps and post-editor file assertions are additional checks, not extra counted browser tests. No production publication was exercised by this PR.
+
+## Historical baseline
+
+The initial public source release is 0566e0d2a915aa7aff3809b6c0e16768250af4dc. Local and GitHub CI validation succeeded with Node.js 22.22.3 and npm 10.9.8: 37 upstream widgets accounted for, five static pages, no Astro type errors or warnings (six deprecation hints). This records the starting point of the regression-suite work, not the current runtime or diagnostic count. Continue separating framework upgrades from test infrastructure changes.
 
 ## Existing checks
 
@@ -21,23 +35,27 @@ The initial public source release is 0566e0d2a915aa7aff3809b6c0e16768250af4dc. L
 
 Source-pattern assertions are useful contracts but are not evidence of runtime behavior. The registry remains the sole Page Builder schema source. Tests must not introduce a parallel registry or duplicate the entire application configuration.
 
-## Target layout
+## Implemented layout
 
     tests/
-      unit/          # pure functions and domain rules
-      integration/   # schema, data sources and rendering contracts
-      e2e/           # public-site browser scenarios
-      cms/           # local editor and persistence scenarios
-      visual/        # screenshot specifications and reviewed baselines
-      fixtures/      # synthetic localized documents, settings and assets
-      helpers/       # shared test utilities, server lifecycle, isolation
-    playwright.config.ts
+      integration/       # offline workspace, route and audit tests
+      public/            # dynamic actual-site browser checks
+      e2e/               # fixed reference functional scenarios
+      cms/               # local editor and persistence scenarios
+      visual/            # strict screenshot specification and runner
+      visual-baselines/  # reviewed PNGs and manifest
+      fixtures/          # synthetic CMS and fixed visual data
+      helpers/           # shared browser, server and isolation utilities
+    playwright.config.ts            # actual public build
+    playwright.reference.config.ts  # fixed reference functional build
+    playwright.cms.config.ts        # isolated local editor
+    playwright.visual.config.ts     # reference or optional public capture
 
-Create directories as their tests are implemented. Keep existing scripts and commands working; reorganize only when justified. Prefer Node's built-in test runner for pure logic where practical. Playwright Test is the browser runner, pinned in package.json and the lockfile. Avoid extra frameworks without a demonstrated need. Module boundaries follow responsibilities, not arbitrary line counts.
+Create additional directories only as their tests are implemented. Keep existing scripts and commands working; reorganize only when justified. Prefer Node's built-in test runner for pure logic where practical. Playwright Test is the browser runner, pinned in package.json and the lockfile. Avoid extra frameworks without a demonstrated need. Module boundaries follow responsibilities, not arbitrary line counts.
 
 ## Test environments and isolation
 
-- Public E2E: serve a fresh static build over loopback, not the live site. Test the five currently published routes directly, including routes intentionally absent from navigation.
+- Public E2E: serve a fresh static build over loopback, not the live site. Discover generated routes, require dedicated pages for each enabled locale, and test routes even when absent from navigation. The fixed reference build retains the original five routes.
 - CMS E2E and alternate settings/locales: use a disposable checkout of the exact tested source, including its own content, Tina generated output and Astro cache. Use synthetic fixtures only. Do not edit the developer's checkout, existing publications or production data. Never copy ignored local configuration, archive history or credentials into the test checkout.
 - Use an explicit allowlist of necessary environment variables for CMS processes; do not load real cloud or deployment credentials. Run local Tina and Astro on loopback. Reserve distinct ports, require readiness checks, and fail if another process owns the intended test endpoint. Use one worker for CMS mutations until each worker has its own checkout and backend.
 - Use browser contexts with isolated storage. Wait on observable readiness and use web-first assertions; avoid fixed sleeps. Ensure teardown terminates owned processes and removes only test-owned directories. Failed runs must not modify the active content checkout.
@@ -60,12 +78,13 @@ security boundary; only trusted code should run.
 
 The synthetic page is copied into the exported content using exclusive
 creation. Existing documents cannot be overwritten by fixture installation.
-Four fast Node integration tests cover environment filtering, export and
-mutation isolation, forbidden tracked entries, and independent workspaces.
+Seven fast Node integration tests cover environment filtering, export and
+mutation isolation, forbidden tracked entries, independent workspaces and
+isolated global settings, theme and locale fixtures.
 A separate isolated-build command installs locked dependencies, executes the
 existing local Tina checks, confirms generated admin output, builds Astro
 and checks that the synthetic page renders. Both checks run in the existing
-required validate job. All four integration tests and the isolated build passed CI before merging PR #15.
+required validate job. The first four integration tests and isolated build passed before merging PR #15; the extended seven passed in the current baseline.
 
 The workspace is removed on normal completion and handled errors. Forced
 termination may leave a disposable directory; no changes to source are
@@ -213,7 +232,7 @@ article Markdown, metadata, canonical URL, localized links, an external
 news target saved through Tina and a localized article reference. Final
 static output is checked as well. Project/service targets, malformed and
 ambiguous references, rich-text editing and deletion are not yet exhaustively
-tested. CI verification of the new scenario is required.
+tested. The separate detail scenario now uses preinstalled published fixtures and passed the current baseline; actual created-record detail assertions remain in the collection editor scenario.
 
 ## Fixed-content visual regression
 
@@ -262,8 +281,7 @@ against the same fixed reference build before the 22 visual cases.
 
 The frozen set does not yet include populated project/article/news cards
 or every widget preset; the CMS scenarios cover collection behavior and
-additional visual fixture coverage can be added deliberately. CI must
-confirm the existing baselines match this isolated build before merge.
+additional visual fixture coverage can be added deliberately. Strict matching of the unchanged baselines passed in the verified current CI.
 
 ## Coverage matrix
 
@@ -277,7 +295,7 @@ confirm the existing baselines match this isolated build before merge.
 | Header/footer | Desktop/mobile navigation, accessibility state of menu, keyboard interaction, configured visible links, locale switcher, global and per-page overrides | E2E, visual |
 | TinaCMS | Open editor and document, edit fields, add/remove/reorder blocks, search/select icon, save, confirm actual Markdown/JSON change and resulting page, reload editor | CMS |
 | Output | Canonical, title, description, robots metadata, sitemap, favicon and assets, no unexpected local HTTP failures or uncaught page errors | Integration, E2E |
-| Security | Tracked-file scan, dependency audit reporting, sanitized publish tree, no live credentials or admin output in release | Static, integration |
+| Security | Tracked-file guard, dependency policy enforcement, sanitized publish tree, no admin output in validated release; no live deployment test | Static, integration |
 
 Known current limitations are not requirements to invent functionality: project/service cards do not have dedicated detail routes; article/news detail routes use published locale-specific records. Treat such gaps as explicit findings, not a reason to silently ignore broken links or implement unrelated features in the test PR. Tina collections currently use Markdown format; test MDX support in the Astro content layer separately from the editor's supported formats. All 37 widgets are accounted for by static inventory, not yet verified in a browser.
 
@@ -296,7 +314,7 @@ The second browser-test stage adds 33 cases (39 total with the initial six):
 
 Shared browser fixtures block external network requests, report uncaught page errors and local HTTP failures, and disable service workers. The original 39 tests now exercise the fixed reference settings rather than the live content. The new public suite discovers generated HTML routes (including article/news pages), requires the dedicated routes of every enabled locale, checks semantic metadata and configured theme, validates same-site HTTP link destinations on desktop and expanded mobile navigation, and checks layout at 340/390/768/1440 px. Explicit canonical overrides and hidden Header/Footer are valid. Missing dedicated pages, broken internal links and real layout overflow remain failures. The live suite has one scenario per generated route plus a static asset/exclusion scenario, so its count grows with the site. It does not test external sites, fragment targets, or independently enumerate all expected source-derived catch-all routes. The isolated CMS starts from the fixed reference dataset before installing its editor fixtures. It no longer requires real Russian pages or synthetic-named slugs to be absent in the original repository. The fixed functional and visual suites reuse one build and one isolated dependency installation.
 
-All 39 cases passed CI before merging PR #11, including the narrow-screen header and footer fixes. Remaining coverage includes fragment target checks, additional accessibility interactions, CMS editing, alternate settings and locales, populated collections, screenshots, and other browsers.
+All 39 cases passed CI before merging PR #11, including the narrow-screen header and footer fixes. CMS editing, alternate settings/locales, populated collection behavior and strict screenshots were subsequently added. Remaining gaps include fragment target checks, broader accessibility coverage, populated-card visual fixtures, additional widget presets and other browsers.
 
 ## Browser and visual policy
 
@@ -306,9 +324,9 @@ Run Chromium smoke and functional tests on every PR. Add Firefox and WebKit as a
 
 Preserve the required GitHub Actions check named validate and its app binding. Integrate the browser suite into that job, or explicitly introduce a required aggregate check before splitting the job. Continue using read-only default permissions, SHA-pinned allowed GitHub actions, approval for external contributions, and no deployment secrets. Install browser binaries through the pinned Playwright CLI rather than adding an unreviewed external action. CI tests must fail on assertion failures, startup failures or missing required coverage; do not treat retries as a substitute for fixing flakes.
 
-Initial commands: npm run test:e2e:install (Chromium installation), npm run test:e2e (fresh build and browser tests), npm run test:e2e:built (tests after a successful build). The same commands should work on a compatible local Linux workstation, CI and a future isolated test VM. CMS commands: npm run test:cms:workspace, npm run test:cms:isolated and npm run test:cms:editor. Future visual and aggregate commands will be documented as implemented.
+Commands and exact CI order are documented in [README.md](../README.md#validate) and the [workflow](../.github/workflows/ci.yml). `npm run test:e2e:install` installs pinned Chromium; `npm run test:e2e` builds and checks actual routes; `npm run test:e2e:built` checks an existing fresh build. `npm run test:cms:workspace`, `npm run test:visual:workspace`, `npm run test:routes` and `npm run test:audit` run offline tests. `npm run test:cms:isolated` builds the isolated CMS fixture; `npm run test:cms:editor` additionally tests the editor; `npm run test:cms:editor -- --visual` adds the required fixed functional and visual suites. `npm run test:visual` is the standalone strict visual runner, `npm run test:visual:refresh` produces replacement candidates, and `npm run test:visual:public` captures optional current-site images. Do not directly run the reference-only built commands on actual dist; they require the isolated fixture marker. A compatible local Linux workstation or future test VM can run the relevant commands; screenshot approvals use the reference environment.
 
-## Delivery sequence and acceptance
+## Historical delivery sequence and ongoing acceptance
 
 1. Inventory and architecture (this document).
 2. Add Playwright, lockfile, ignored output paths, server lifecycle and minimal Chromium smoke suite. Verify installation and test execution locally and in CI.
@@ -317,7 +335,7 @@ Initial commands: npm run test:e2e:install (Chromium installation), npm run test
 5. Add synthetic localized and collection fixtures, representative widget/preset coverage and settings overrides.
 6. Add reviewed visual baselines and extended browser coverage.
 7. Complete CI quality gate and documentation. Verify a deliberately failing test fails the gate before relying on it; never merge deliberately failing tests to main.
-8. Modernize Node.js, Astro, TinaCMS, TypeScript and dependencies in focused PRs using the baseline suite to identify regressions. Re-audit security and licenses. Production deployment remains disabled until separately approved.
+8. Modernize Node.js, Astro, TinaCMS, TypeScript and dependencies in focused PRs using the baseline suite to identify regressions. Re-audit security and licenses. Production deployment is opt-in; actual configuration and VPS behavior require separate verification and approval.
 
 For each PR: fetch current main, preserve existing checks, inspect the diff for public-safe metadata and content, run the relevant local tests, require the green CI check, and document remaining gaps. Never claim planned coverage has already been implemented. Never weaken a failing test merely to make CI pass; investigate whether the expectation or implementation is wrong.
 
@@ -331,4 +349,4 @@ The required CI job runs `npm run test:audit` (offline report-validation tests) 
 
 ## CMS navigation stability and publication fixture independence
 
-The editor helper starts a fresh document before each explicit editor navigation, eliminating reuse of the previous hash router or HMR connection. It checks the HTTP response and exact requested editor route, with bounded navigation timeouts and diagnostics. There is no navigation retry, added sleep or increase to the overall scenario time budget. Existing GraphQL mutation, persisted Markdown, reopen and fresh build assertions remain required. The publication-detail scenario now uses preinstalled published English and Russian fixtures; it no longer requires English records from the collection editor scenario. Actual creation, publication, detail links, metadata and external news targets remain checked in the collection editor scenario and final static build. This addresses the suspected navigation race and cascading 404 observed on main run 49172865208; the precise cause of that aborted navigation was not established. CI must validate the change.
+The editor helper starts a fresh document before each explicit editor navigation, eliminating reuse of the previous hash router or HMR connection. It checks the HTTP response and exact requested editor route, with bounded navigation timeouts and diagnostics. There is no navigation retry, added sleep or increase to the overall scenario time budget. Existing GraphQL mutation, persisted Markdown, reopen and fresh build assertions remain required. The publication-detail scenario now uses preinstalled published English and Russian fixtures; it no longer requires English records from the collection editor scenario. Actual creation, publication, detail links, metadata and external news targets remain checked in the collection editor scenario and final static build. This addresses the suspected navigation race and cascading 404 observed on main run 49172865208; the precise cause of that aborted navigation was not established. The repaired scenarios passed #36, subsequent main/PR CI and the current baseline; the observed flake is mitigated, not proven impossible.

@@ -29,15 +29,18 @@ project adapters
 pinned AstroWind source snapshot
 ```
 
-Content never depends directly on AstroWind's internal component API. A future AstroWind v2 migration can therefore replace the adapter layer without rewriting page Markdown.
+The content contract is independent of AstroWind's internal component API. An upstream migration should adapt the presentation layer without unnecessarily changing editorial Markdown; compatibility must be verified, not assumed.
+
+See the [architecture and maintenance baseline](docs/architecture.md) for module responsibilities, current versions, implemented checks and remaining limitations.
 
 ## Requirements
 
-Node.js **22.23.4+**.
+Use the Node.js version pinned in `.nvmrc` (currently **22.23.4**). The declared minimum is 22.23.4; newer runtime versions are not part of the verified reference environment. npm and Git are required; Bash and tar are used by the local launcher and isolated checks.
 
 If you use `nvm`:
 
 ```bash
+nvm install
 nvm use
 ```
 
@@ -80,7 +83,7 @@ npm run local -- update   # Fast-forward origin/main, then start Astro + TinaCMS
 npm run local -- check    # Tina, AstroWind coverage, and production build
 ```
 
-The launcher reads `.nvmrc` (using nvm when installed) and reuses `node_modules/` unless dependencies are missing or package metadata has changed. The existing AstroWind pin check also reuses `vendor/astrowind/` without downloading again.
+The launcher reads `.nvmrc` (using nvm when installed) and reuses `node_modules/` unless dependencies are missing or package metadata has changed. Its incremental installation uses `npm install`, not the clean, lockfile-based `npm ci` used by CI. Review unexpected lockfile changes and do not commit them as incidental content edits. The existing AstroWind pin check also reuses `vendor/astrowind/` without downloading again.
 
 The update mode runs only from the `main` branch, refuses to run if tracked files have local edits, and updates with `git merge --ff-only`. It **never** resets, stashes, or deletes local content. Commit or stash your edits before updating. If Git cannot safely apply an update (including an untracked-file collision), it stops.
 
@@ -105,13 +108,23 @@ npm run dev:astro
 
 ## Validate
 
+For a focused local check (stage new files before the tracked-tree check):
+
 ```bash
 node scripts/check-public-tree.mjs
+bash -n scripts/local-dev.sh
+npm run test:cms:workspace
+npm run test:visual:workspace
+npm run test:routes
+npm run test:audit
+npm run audit:dependencies
+npm ci --no-audit --no-fund
 npm run tina:check
 npm run astrowind:check
-npm run check
 npm run build
 ```
+
+`npm run build` already includes `astro check`; use `npm run check` alone when only type checking is needed. The launcher `local -- check` runs only Tina, widget inventory and build checks; it is not the full required CI. For full browser coverage, install the pinned Chromium browser, run `npm run test:e2e:built` on the fresh build, then `npm run test:cms:editor -- --visual` against a committed revision. The latter exports committed HEAD, not working-tree edits. CI runs all these test groups and additionally sanitizes the real static output before browser checks and any publication. See [testing](docs/testing.md) for coverage and reference setup.
 
 `astrowind:check` verifies that every widget in the pinned upstream AstroWind snapshot is accounted for by our Widget Registry or a global adapter. A new upstream widget therefore cannot silently disappear from the local editing experience.
 
@@ -197,8 +210,9 @@ origins. It opens the synthetic English page, edits and saves title and
 description, checks the GraphQL mutation, reloads the document and verifies
 the Markdown and fresh static build. A single worker owns mutations.
 On failure the server processes and workspace are cleaned up. The full
-CMS check runs in the required validate job without a second independent
-dependency installation. A separate synthetic Page Builder document exercises
+CMS check runs in the required validate job with its own clean installation,
+separate from the real-site installation. Subsequent fixed functional and
+visual checks reuse that isolated installation. A separate synthetic Page Builder document exercises
 block insertion, editing, drag reordering, disabling and deletion, icon library
 search/selection and saved rendering. A third synthetic document checks the
 Hero text and centered presets, page spacing inheritance and a block override,
@@ -219,6 +233,9 @@ Russian fixture; real published languages and records are not modified.
 Collection coverage creates and
 publishes synthetic projects, services, articles and news through Tina, checks
 localized widget sources, drafts, filters, limits and manual source switching.
+Publication detail checks also use independent preinstalled records so a failed
+editor scenario cannot create a cascading missing-publication failure. Actual
+editor-created publication links and fresh build output are still checked.
 
 ## Content model
 
@@ -375,7 +392,7 @@ Page Builder documents additionally have independent Header/Footer overrides:
 
 `.github/workflows/astrowind-sync.yml` checks AstroWind upstream only when manually started from `main`.
 
-When upstream `main` changes, the workflow validates the update in a read-only job and opens a separate pin-update pull request only if validation passes. The write-capable job does not install dependencies or execute downloaded upstream code. The required CI check must also pass before merging; if GitHub does not start CI for a bot-created PR automatically, approve the run or dispatch the CI workflow against the PR branch as appropriate.
+When upstream `main` changes, the workflow validates the update in a read-only job and opens a separate pin-update pull request only if validation passes. The write-capable job does not install dependencies or execute downloaded upstream code. The required CI check must also pass before merging; if GitHub does not start PR CI automatically for a bot-created branch, inspect the available approval or rerun mechanisms and ensure the required check is attached to the exact PR revision before merging. A manual dispatch does not by itself prove the required PR check was satisfied.
 
 Validation checks:
 
@@ -392,7 +409,7 @@ Our Markdown schema, collections, i18n, URLs and Tina data remain project-owned 
 
 Locale behavior lives in `src/i18n/config.ts`.
 
-Initial state:
+Current configuration:
 
 ```text
 en: enabled, default, no prefix
@@ -409,7 +426,7 @@ Read `AGENTS.md` before changing the project.
 
 Production is a static Astro build served by Nginx. TinaCMS remains local and its admin output is excluded from publication.
 
-Deployment is restricted to `main`, uses the `production` environment and is disabled by default until the repository variable `PRODUCTION_DEPLOY_ENABLED` is set to `true`. Actual server configuration and credentials are not part of this repository.
+Deployment is restricted to `main`, uses the `production` environment and is opt-in via the repository variable `PRODUCTION_DEPLOY_ENABLED=true`. Actual repository environment settings, opt-in state, server configuration and credentials are not established by this source tree. The recent verified PR validation skipped deployment; the live VPS and publication path have not been verified by that CI.
 
 The read-only CI `validate` job runs the complete test suite against the site and isolated reference fixtures. Only a successful enabled `main` run uploads the sanitized public build for deployment. A separate runner retrieves that exact artifact, verifies it is still the current `main` revision and uses production credentials only for SSH/rsync. It does not rebuild, install dependencies or execute site code. For a manual deployment, run CI from `main`; validation cannot be bypassed.
 
