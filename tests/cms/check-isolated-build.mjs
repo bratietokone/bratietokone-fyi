@@ -144,6 +144,14 @@ try {
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
+    // The saved release settings must survive the independent clean build;
+    // no API acquisition is needed for either locale.
+    const projectReleaseSource = await readFile(join(workspace.directory, 'src/content/projects/en/cms-mini.md'), 'utf8');
+    for (const field of ['repository: Example/CMS-Tool', 'syncEnabled: true', 'includePrereleases: true',
+      'showVersion: true', 'showNotes: true', 'showDownloads: true', 'suffix: .rpm', 'suffix: -linux.tar.gz']) {
+      assert.ok(projectReleaseSource.includes(field), 'Missing saved release field: ' + field);
+    }
+    assert.doesNotMatch(projectReleaseSource, /showHistory: true/);
     // The global theme editor later changes the inherited light palette.
     // The project-specific dark accent remains local after a fresh build.
     for (const suffix of ['', 'documentation/install/']) {
