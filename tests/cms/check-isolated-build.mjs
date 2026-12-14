@@ -137,7 +137,7 @@ try {
     const addedUrl = 'https://example.invalid/support-added';
     function assertPlacement(html, placement, urls) {
       const markup = html.match(new RegExp('data-support-placement="' + placement + '"[^>]*>[\\s\\S]*?</ul>'))?.[0] ?? '';
-      assert.deepEqual(Array.from(markup.matchAll(/href="([^"]+)"/g), match => match[1]), urls, placement);
+      assert.deepEqual(Array.from(markup.matchAll(/<a\b[^>]*\shref="([^"]+)"/g), match => match[1]), urls, placement);
     }
     for (const html of [savedSupportEn, savedSupportRu]) assert.doesNotMatch(html, /support-disabled|support-footer/);
     assertPlacement(savedSupportEn, 'footer', [addedUrl, sharedUrl]);

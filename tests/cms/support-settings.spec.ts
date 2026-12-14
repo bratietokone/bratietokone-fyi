@@ -64,7 +64,7 @@ test('Author support settings add, edit, reorder, disable and remove platforms a
       const html = await response.text();
       return Object.fromEntries(Object.keys(expected).map(placement => {
         const markup = html.match(new RegExp('data-support-placement="' + placement + '"[^>]*>[\\s\\S]*?</ul>'))?.[0] ?? '';
-        return [placement, Array.from(markup.matchAll(/href="([^"]+)"/g), match => match[1])];
+        return [placement, Array.from(markup.matchAll(/<a\b[^>]*\shref="([^"]+)"/g), match => match[1])];
       }));
     }).toEqual(expected);
     await page.goto(path);
