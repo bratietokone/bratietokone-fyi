@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { access, copyFile, readFile, stat } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readFile, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, installCmsLocaleFixtures, commitWorkspaceBaseline,
@@ -137,9 +137,19 @@ try {
   if (editor) {
     const stopServers = await startCmsServers(workspace, group);
     try {
+      // Keep diagnostic artifacts outside the disposable checkout only for
+      // the explicitly selected local probe. Never export real content.
+      const probeArgs = [];
+      if (linkProbe) {
+        const reportRoot = join(repositoryRoot, 'test-results');
+        await mkdir(reportRoot, { recursive: true });
+        const report = await mkdtemp(join(reportRoot, 'rich-text-probe-'));
+        console.log('[cms] Persistent synthetic link-probe trace: ' + report);
+        probeArgs.push('rich-text-links.spec.ts', '--trace', 'on', '--output', report);
+      }
       // Run the pinned Playwright package and test files in the exported source.
       await group.run(join(workspace.directory, 'node_modules', '.bin', 'playwright'),
-        ['test', '--config', 'playwright.cms.config.ts', ...(linkProbe ? ['rich-text-links.spec.ts'] : [])],
+        ['test', '--config', 'playwright.cms.config.ts', ...probeArgs],
         { CMS_BROWSER_EXECUTABLE: browserExecutable });
     } finally {
       await stopServers();
