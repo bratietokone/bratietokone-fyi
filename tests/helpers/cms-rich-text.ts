@@ -15,13 +15,59 @@ export async function insertRichTextLink({ page, editable, placeholder, label, h
   // Tina's portaled floating toolbar is rendered only for a nonempty,
   // expanded editor selection (see use-floating-toolbar-state/hook).
   const selectionToolbar = page.locator('[role="toolbar"][class~="absolute"][class~="z-[10799]"]');
+  // Use native pointer selection, as in the successful manual test.
+  // Read only the glyph geometry; never set a DOM or Slate range directly.
+  await slot.scrollIntoViewIfNeeded();
   await slot.click();
-  await page.keyboard.press('Home');
+  await expect(editable).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(true);
   await expect(selectionToolbar).toBeHidden();
-  await page.keyboard.press('Shift+End');
-  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
-  await expect(selectionToolbar, 'Plate must acknowledge the selected paragraph before opening the link dialog').toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
+  const bounds = await slot.evaluate((element, expected) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      if (node.data.length) nodes.push(node);
+    }
+    if (!nodes.length || nodes.map(node => node.data).join('') !== expected) {
+      throw new Error('Expected the exact plain-text test paragraph');
+    }
+    const range = document.createRange();
+    range.setStart(nodes[0], 0);
+    const last = nodes[nodes.length - 1];
+    range.setEnd(last, last.length);
+    const rects = Array.from(range.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0);
+    if (!rects.length) throw new Error('No visible text geometry');
+    const first = rects[0];
+    const end = rects[rects.length - 1];
+    return { start: { x: first.left + 0.25, y: first.top + first.height / 2 },
+      end: { x: end.right - 0.25, y: end.top + end.height / 2 } };
+  }, placeholder);
+  await page.mouse.move(bounds.start.x, bounds.start.y);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(bounds.end.x, bounds.end.y, { steps: 12 });
+  } finally {
+    await page.mouse.up();
+  }
+  try {
+    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
+    await expect(selectionToolbar, 'Plate must acknowledge the selected paragraph before opening the link dialog').toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      selection: window.getSelection()?.toString(),
+      activeRole: document.activeElement?.getAttribute('role'),
+      activeContentEditable: document.activeElement?.getAttribute('contenteditable'),
+      toolbars: Array.from(document.querySelectorAll('[role="toolbar"]')).map(el => ({
+        classes: el.getAttribute('class'), visible: el.getBoundingClientRect().width > 0,
+      })),
+    }));
+    console.error('[rich-text] selection readiness: ' + JSON.stringify(state));
+    await testInfo.attach(diagnosticName + '-selection-state', { body: JSON.stringify(state, null, 2), contentType: 'application/json' });
+    await testInfo.attach(diagnosticName + '-selection-screen', { body: await page.screenshot(), contentType: 'image/png' });
+    throw error;
+  }
   onPhase('insert link');
   await page.keyboard.press('Control+k');
   const url = page.locator('input[placeholder="Paste link"]:visible');

@@ -15,10 +15,12 @@ import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../h
 
 const editor = process.argv.includes('--editor');
 const visual = process.argv.includes('--visual');
-const linkProbe = process.argv.includes('--link-probe');
+const inlineProbe = process.argv.includes('--inline-video-probe');
+const linkProbe = process.argv.includes('--link-probe') || inlineProbe;
 const linkProbePath = 'src/content/news/en/cms-archived.md';
+const inlineProbePath = 'src/content/articles/en/cms-archived.md';
 if (linkProbe && (!editor || visual || process.env.CI)) {
-  throw new Error('--link-probe is local-only, requires --editor and cannot be combined with --visual');
+  throw new Error('Focused editor probes are local-only, require --editor and cannot be combined with --visual');
 }
 if (visual && !editor) throw new Error('--visual requires --editor; use npm run test:visual for standalone checks');
 if (visual) await clearVisualOutputs(repositoryRoot);
@@ -62,6 +64,19 @@ const contentStatus = (directory) => git(directory, [
   'status', '--porcelain=v1', '--untracked-files=all', '--',
   'src/content', 'src/config/theme', 'src/config/support', 'src/config/releases', 'public/images', 'public/downloads', localeConfigPath,
 ]);
+
+async function verifyInlineVideoBuild() {
+  const inlineArticle = await readFile(join(workspace.directory, 'dist/articles/cms-archived/index.html'), 'utf8');
+  assert.match(inlineArticle, /data-inline-video-template/);
+  assert.match(inlineArticle, /YouTube: CMS first inline video/);
+  assert.match(inlineArticle, /YouTube: CMS second inline video/);
+  assert.match(inlineArticle, /<p(?:\s[^>]*)?>\s*<a\b[^>]*\bhref="https:\/\/youtu\.be\/ExampleID12"[^>]*>\s*YouTube: CMS added inline video\s*<\/a>\s*<\/p>/);
+  assert.match(inlineArticle, /href="https:\/\/youtu\.be\/ExampleID12"/);
+  assert.doesNotMatch(inlineArticle, /<iframe\b/);
+  const inlineNews = await readFile(join(workspace.directory, 'dist/ru/news/cms-archived/index.html'), 'utf8');
+  assert.match(inlineNews, /YouTube: Запись трансляции/);
+  assert.doesNotMatch(inlineNews, /<iframe\b/);
+}
 
 let originalStatus;
 try {
@@ -145,7 +160,7 @@ try {
         await mkdir(reportRoot, { recursive: true });
         const report = await mkdtemp(join(reportRoot, 'rich-text-probe-'));
         console.log('[cms] Persistent synthetic link-probe trace: ' + report);
-        probeArgs.push('rich-text-links.spec.ts', '--trace', 'on', '--output', report);
+        probeArgs.push('rich-text-links.spec.ts', ...(inlineProbe ? ['inline-video.spec.ts'] : []), '--trace', 'on', '--output', report);
       }
       // Run the pinned Playwright package and test files in the exported source.
       await group.run(join(workspace.directory, 'node_modules', '.bin', 'playwright'),
@@ -155,12 +170,14 @@ try {
       await stopServers();
     }
     if (linkProbe) {
-      assert.equal(contentStatus(workspace.directory).trim(), 'M ' + linkProbePath);
+      assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map(line => line.trimStart()).sort(),
+        [linkProbePath, ...(inlineProbe ? [inlineProbePath] : [])].map(path => 'M ' + path).sort());
       await npm(['run', 'build']);
       const html = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
       for (const word of ['one', 'two', 'three']) {
         assert.match(html, new RegExp('<a\\b[^>]*href="https://example\\.invalid/link-' + word + '"[^>]*>CMS saved link ' + word + '</a>'));
       }
+      if (inlineProbe) await verifyInlineVideoBuild();
       console.log('[cms] Focused rich-text probe and fresh static build verified');
     }
   }
@@ -395,16 +412,7 @@ try {
     assert.match(olderArticle, /class="[^"]*\bastro-code\b/);
     assert.match(olderArticle, /<table\b/);
     assert.match(olderArticle, /CMS added article note/);
-    const inlineArticle = await readFile(join(workspace.directory, 'dist/articles/cms-archived/index.html'), 'utf8');
-    assert.match(inlineArticle, /data-inline-video-template/);
-    assert.match(inlineArticle, /YouTube: CMS first inline video/);
-    assert.match(inlineArticle, /YouTube: CMS second inline video/);
-    assert.match(inlineArticle, /<p(?:\s[^>]*)?>\s*<a\b[^>]*\bhref="https:\/\/youtu\.be\/ExampleID12"[^>]*>\s*YouTube: CMS added inline video\s*<\/a>\s*<\/p>/);
-    assert.match(inlineArticle, /href="https:\/\/youtu\.be\/ExampleID12"/);
-    assert.doesNotMatch(inlineArticle, /<iframe\b/);
-    const inlineNews = await readFile(join(workspace.directory, 'dist/ru/news/cms-archived/index.html'), 'utf8');
-    assert.match(inlineNews, /YouTube: Запись трансляции/);
-    assert.doesNotMatch(inlineNews, /<iframe\b/);
+    await verifyInlineVideoBuild();
     assert.match(olderArticle, /data-primary-video/);
     assert.match(olderArticle, /data-youtube-player/);
     assert.match(olderArticle, /CMS saved primary video/);
