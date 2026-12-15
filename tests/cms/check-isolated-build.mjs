@@ -172,6 +172,7 @@ try {
     for (const suffix of ['', 'documentation/install/']) {
       const releaseHtml = await readFile(join(workspace.directory, 'dist/projects/cms-mini', suffix, 'index.html'), 'utf8');
       for (const kind of ['releaseLatest', 'releaseDownloads', 'releaseChangelog']) assert.ok(releaseHtml.includes('data-release-widget="' + kind + '"'));
+      if (!suffix) assert.match(releaseHtml, /CMS added release version/);
       assert.match(releaseHtml, /data-release-tag="v1-stable"/);
       assert.match(releaseHtml, /data-release-tag="v2-preview"/);
       assert.match(releaseHtml, /cms-tool\.rpm/);

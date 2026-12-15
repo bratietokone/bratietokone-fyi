@@ -115,8 +115,10 @@ test('GitHub Releases project settings persist through Tina without changing the
     const blocks = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
     await expect(blocks).toHaveCount(6);
     await page.locator('[data-test="add-item-blocks"]').click();
-    await page.getByPlaceholder('Filter...').fill('Latest release');
-    await page.getByRole('button', { name: 'Publishing — Latest release', exact: true }).click();
+    const picker = page.getByRole('dialog').filter({ has: page.getByPlaceholder('Filter...') });
+    await expect(picker).toBeVisible();
+    await picker.getByPlaceholder('Filter...').fill('Latest release');
+    await picker.getByRole('button', { name: 'Publishing — Latest release', exact: true }).click();
     await expect(blocks).toHaveCount(7);
     await blocks.nth(6).getByText('Publishing — Latest release', { exact: true }).click();
     await page.locator('input[name="blocks.6.title"]').fill('CMS added release version');
