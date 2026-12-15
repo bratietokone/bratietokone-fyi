@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
+import { insertRichTextLink } from '../helpers/cms-rich-text';
 
 const path = '/articles/cms-archived/';
 const route = '/admin/index.html#/collections/edit/articlesEn/cms-archived';
 const source = 'src/content/articles/en/cms-archived.md';
 const ruSource = 'src/content/news/ru/cms-archived.md';
 
-test('Inline Markdown videos preserve editor links and activate independently', async ({ page, request }) => {
+test('Inline Markdown videos preserve editor links and activate independently', async ({ page, request }, testInfo) => {
   test.setTimeout(180000);
   const external: string[] = [];
   const errors: string[] = [];
@@ -66,22 +67,10 @@ test('Inline Markdown videos preserve editor links and activate independently', 
   const editable = page.locator('[contenteditable="true"]').filter({ hasText: 'CMS inline video conclusion.' });
   await expect(editable).toHaveCount(1);
   await expect(editable).toBeVisible();
-  const slot = editable.getByText('CMS video slot.', { exact: true });
-  await expect(slot).toBeVisible();
-  await slot.click();
-  await page.keyboard.press('Home');
-  await page.keyboard.press('Shift+End');
-  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('CMS video slot.');
-  phase = 'insert link';
-  await page.keyboard.press('Control+k');
-  const urlInput = page.locator('input[placeholder="Paste link"]:visible');
-  const displayInput = page.locator('input[placeholder="Text to display"]:visible');
-  await expect(urlInput).toBeVisible();
-  await urlInput.fill('https://youtu.be/ExampleID12');
-  await displayInput.fill('YouTube: CMS added inline video');
-  await page.getByRole('button', { name: 'OK', exact: true }).filter({ visible: true }).click({ timeout: 15000 });
-  const addedLink = editable.getByRole('link', { name: 'YouTube: CMS added inline video', exact: true });
-  await expect(addedLink).toHaveAttribute('href', 'https://youtu.be/ExampleID12');
+  const { link: addedLink, url: urlInput, display: displayInput } = await insertRichTextLink({
+    page, editable, placeholder: 'CMS video slot.', label: 'YouTube: CMS added inline video',
+    href: 'https://youtu.be/ExampleID12', testInfo, diagnosticName: 'inline-video', onPhase: step => { phase = step; },
+  });
   // Finish the rich-text interaction before the save can replace Slate's
   // document tree. Otherwise the floating link toolbar can retain a DOM
   // selection pointing at an editor that has already been unmounted.

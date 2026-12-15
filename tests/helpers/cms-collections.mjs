@@ -131,6 +131,14 @@ for (const kind of ['articles', 'news']) {
     ].join('\n'));
   }
 }
+// Ordinary rich-text link editing, independent of the YouTube feature.
+// The archived news fixture does not affect active publication listings.
+const linkProbePath = 'src/content/news/en/cms-archived.md';
+fixtures.set(linkProbePath, fixtures.get(linkProbePath) + [
+  '', 'CMS rich-text control paragraph.', '',
+  '[CMS existing link](https://example.invalid/existing)', '',
+  'CMS link slot one.', '', 'CMS link slot two.', '', 'CMS link slot three.', '',
+].join('\n'));
 // Archived fixtures keep the active publication listing tests independent.
 const inlineArticlePath = 'src/content/articles/en/cms-archived.md';
 fixtures.set(inlineArticlePath, fixtures.get(inlineArticlePath) + [
