@@ -105,12 +105,18 @@ for (const type of types) {
 fixtures.set('src/content/projects/en/cms-regular.md',
   record('projects', 'cms-regular', 'CMS regular project'));
 fixtures.set('src/content/articles/en/cms-older.md',
-  record('articles', 'cms-older', 'CMS older article'));
+  record('articles', 'cms-older', 'CMS older article') + [
+    '', '### CMS nested heading', '', 'A technical example.', '', '## CMS second section', '',
+    '```js', "const value = '<example>';",
+    'console.log(value);', '```', '',
+    '| Name | Value |', '| --- | --- |', '| Test | Example |', '',
+  ].join('\n'));
 // A published English news fixture independent of editor-created records.
 fixtures.set('src/content/news/en/cms-detail.md',
   record('news', 'cms-detail', 'CMS reference news', {
     date: '2024-05-01T00:00:00.000Z', externalTarget: 'https://example.invalid/cms-reference-news',
-  }));
+  }).replace('\n---\n', '\nblocks:\n  - _template: note\n    enabled: true\n    title: CMS news note\n    noteDescription: CMS news supplemental content\n---\n') +
+  '\nCMS news Markdown body.\n');
 for (const kind of ['articles', 'news']) {
   for (const locale of ['en', 'ru']) {
     fixtures.set('src/content/' + kind + '/' + locale + '/cms-archived.md', [

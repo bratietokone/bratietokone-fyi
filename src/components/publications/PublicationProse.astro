@@ -1,0 +1,56 @@
+---
+import { t } from '../../i18n';
+import type { Locale } from '../../i18n/config';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const labels = t(locale).publications;
+---
+<publication-prose data-publication-prose data-copy-label={labels.copyCode}
+  data-copied-label={labels.codeCopied} data-failure-label={labels.copyFailed}
+  class="block prose prose-slate dark:prose-invert mt-8 max-w-none break-words prose-a:text-link prose-headings:text-heading prose-headings:scroll-mt-24">
+  <slot />
+</publication-prose>
+
+<script>
+  class PublicationProse extends HTMLElement {
+    connectedCallback() {
+      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') return;
+      const copyLabel = this.dataset.copyLabel ?? '';
+      const copiedLabel = this.dataset.copiedLabel ?? '';
+      const failureLabel = this.dataset.failureLabel ?? '';
+      for (const pre of this.querySelectorAll('pre')) {
+        const code = pre.querySelector('code');
+        if (!code || pre.hasAttribute('data-code-copy-ready')) continue;
+        pre.setAttribute('data-code-copy-ready', '');
+        const controls = document.createElement('div');
+        controls.className = 'not-prose flex flex-wrap items-center justify-end gap-2 text-sm';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rounded-md border border-theme bg-surface px-3 py-1 text-link hover:underline focus-visible:outline-2';
+        button.dataset.copyCode = '';
+        button.textContent = copyLabel;
+        const status = document.createElement('span');
+        status.className = 'text-muted';
+        status.setAttribute('role', 'status');
+        button.addEventListener('click', async () => {
+          button.disabled = true;
+          status.textContent = '';
+          try {
+            // Copy only the original rendered code, including whitespace,
+            // never highlighting markup or controls.
+            await navigator.clipboard.writeText(code.textContent ?? '');
+            status.textContent = copiedLabel;
+          } catch {
+            status.textContent = failureLabel;
+          } finally {
+            button.disabled = false;
+          }
+        });
+        controls.append(button, status);
+        pre.before(controls);
+      }
+    }
+  }
+  if (!customElements.get('publication-prose')) customElements.define('publication-prose', PublicationProse);
+</script>

@@ -27,7 +27,11 @@ Tina exposes Editorial status, Created at, Published at, Updated at and Featured
 
 A draft may omit all dates. Public materials require Published at; Created at is optional and private to the editor interface (not secret in Git). Updated at is optional and visible only when set. Creation cannot follow publication, and a substantial-update date cannot precede publication. Dates are not automatically rewritten on saves or state transitions. No scheduled publication: future dates do not defer visibility. Use Draft until ready. Build validation enforces these rules; save is not a production publish.
 
-Use Markdown as the main article content, with optional Page Builder blocks below it. Technical reading features, inline and primary video, taxonomy and relationships follow in separate slices.
+Use Markdown as the main article content, with optional Page Builder blocks below it. News also accepts an optional Markdown body and supplemental blocks while retaining the existing short summary and target. Reuse the shared Widget Registry for callouts, support, galleries and other suitable sections; project-specific release widgets still need an owning project. Existing publications without blocks retain their layout.
+
+Articles have an optional Show table of contents switch (off by default); the generated outline uses the exact rendered H2–H4 heading IDs, with no duplicate slug generation and no client script required. Markdown tables, quotations and fenced code use Astro's existing Markdown pipeline. Code blocks in the publication body keep Astro's built-in syntax highlighting and offer a localized Copy code button when the Clipboard API is available. The button copies only code text and reports success or failure; unsupported browsers retain selectable code. No new runtime dependency or external service is needed. Supplemental blocks are outside the prose and outline.
+
+Public file attachments require a separately validated public-asset contract. Inline/primary video, attachment editing, taxonomy and relationships follow in separate slices.
 
 ## Languages
 

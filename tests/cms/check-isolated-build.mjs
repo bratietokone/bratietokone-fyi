@@ -141,7 +141,7 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md'].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md'].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
@@ -359,6 +359,22 @@ try {
     assert.match(olderArticle, /CMS article body/);
     assert.match(olderArticle, /<strong>formatted<\/strong>/);
     assert.match(olderArticle, /CMS older article SEO/);
+    assert.match(olderArticle, /data-article-toc/);
+    assert.match(olderArticle, /href="#cms-nested-heading"/);
+    assert.match(olderArticle, /href="#cms-second-section"/);
+    assert.match(olderArticle, /class="[^"]*\bastro-code\b/);
+    assert.match(olderArticle, /<table\b/);
+    assert.match(olderArticle, /CMS added article note/);
+    assert.match(olderArticle, /CMS saved supplemental article content/);
+    const savedReadingSource = await readFile(join(workspace.directory, 'src/content/articles/en/cms-older.md'), 'utf8');
+    assert.match(savedReadingSource, /^showToc: true$/m);
+    assert.match(savedReadingSource, /CMS added article note/);
+    const newsReading = await readFile(join(workspace.directory, 'dist/news/cms-detail/index.html'), 'utf8');
+    assert.match(newsReading, /CMS news Markdown body/);
+    assert.match(newsReading, /CMS news supplemental content/);
+    assert.doesNotMatch(newsReading, /data-article-toc/);
+    const ruReading = await readFile(join(workspace.directory, 'dist/ru/articles/cms-created/index.html'), 'utf8');
+    assert.doesNotMatch(ruReading, /data-article-toc|CMS added article note/);
     const newsDetail = await readFile(join(workspace.directory, 'dist/news/cms-created/index.html'), 'utf8');
     assert.match(newsDetail, /href="https:\/\/example\.invalid\/cms-news"/);
     const ruNewsDetail = await readFile(join(workspace.directory, 'dist/ru/news/cms-created/index.html'), 'utf8');
