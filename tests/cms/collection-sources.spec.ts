@@ -35,10 +35,17 @@ test('collection drafts, publication and widget source filters persist through T
       const html = await response.text();
       return expected.every((value) => html.includes(value));
     }).toBe(true);
-    // Close the editor document before loading the public dev page.
-    await page.goto('about:blank', { waitUntil: 'commit', timeout: 15000 });
-    const response = await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    // Public routes are full documents, not Tina's hash-only editor routes.
+    // Avoid an intermediate about:blank navigation competing with Astro HMR.
+    // Reload when checking the same public route again so the browser still
+    // verifies a fresh response rather than the previous DOM.
+    const navigation = { waitUntil: 'domcontentloaded' as const, timeout: 30000 };
+    const current = new URL(page.url());
+    const response = current.pathname === path && !current.search && !current.hash
+      ? await page.reload(navigation)
+      : await page.goto(path, navigation);
     expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(url => url.pathname === path && !url.search && !url.hash);
     await expect(page.locator('main')).toBeVisible();
   }
   async function assertNoDrafts() {
