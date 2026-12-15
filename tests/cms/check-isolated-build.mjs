@@ -342,6 +342,19 @@ try {
         await assert.rejects(stat(join(workspace.directory, 'dist', prefix, kind, 'cms-excluded-draft/index.html')), { code: 'ENOENT' });
       }
     }
+    for (const [prefix, locale] of [['', 'en'], ['ru', 'ru']]) {
+      const listing = await readFile(join(workspace.directory, 'dist', prefix, 'cms-collection-sources/index.html'), 'utf8');
+      assert.doesNotMatch(listing, /CMS archived|CMS undated draft/);
+      for (const kind of ['articles', 'news']) {
+        const archive = await readFile(join(workspace.directory, 'dist', prefix, kind, 'cms-archived/index.html'), 'utf8');
+        assert.match(archive, /data-publication-archived/);
+        assert.match(archive, /2024-06-29T00:00:00.000Z/);
+        assert.match(archive, /2024-07-01T00:00:00.000Z/);
+        assert.doesNotMatch(archive, /2024-01-01T00:00:00.000Z/);
+        assert.match(archive, locale === 'ru' ? /Архивный материал/ : /Archived material/);
+        await assert.rejects(stat(join(workspace.directory, 'dist', prefix, kind, 'cms-undated-draft/index.html')), { code: 'ENOENT' });
+      }
+    }
     const olderArticle = await readFile(join(workspace.directory, 'dist/articles/cms-older/index.html'), 'utf8');
     assert.match(olderArticle, /CMS article body/);
     assert.match(olderArticle, /<strong>formatted<\/strong>/);

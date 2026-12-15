@@ -19,7 +19,7 @@ export async function publicationPaths(kind: PublicationKind, locales: Locale[])
   const paths = [];
   for (const locale of locales) {
     if (!isLocaleEnabled(locale)) continue;
-    const entries = kind === 'articles' ? await getArticles(locale) : await getNews(locale);
+    const entries = kind === 'articles' ? await getArticles(locale, 'public') : await getNews(locale, 'public');
     for (const entry of entries) {
       paths.push({ params: { slug: publicationSlug(entry.id), locale }, props: { entry, locale } });
     }
@@ -56,7 +56,7 @@ export async function resolveNewsTarget(entry: CollectionEntry<'news'>, locale: 
     return href ? { href, kind: 'external' } : undefined;
   }
   if (target.type === 'article') {
-    const article = findReference(await getArticles(locale), target.reference);
+    const article = findReference(await getArticles(locale, 'public'), target.reference);
     return article ? { href: publicationHref(locale, 'articles', article.id), kind: 'article', title: article.data.title } : undefined;
   }
   if (target.type === 'project') {

@@ -5,6 +5,7 @@ import { settings } from './content/settings.collection';
 import { pageBlockSchema } from './widgets/schema';
 import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 import { isSupportId, supportModes } from './lib/support';
+import { publicationStates, publicationDateIssues, type PublicationDates } from './lib/publication-state';
 import { isReleaseRepository, isAssetSuffix, maxAssetFilters, releaseFlags } from './lib/releases/project-settings';
 
 const seoSchema = z.object({
@@ -125,25 +126,40 @@ const services = defineCollection({
   }),
 });
 
+// Tina may omit or clear optional datetime fields. Do not coerce null to
+// 1970-01-01. Public dates are required by the shared editorial rule below.
+const editorialDate = z.preprocess(value => value === '' || value === null ? undefined : value, z.coerce.date().optional());
+const editorialFields = {
+  editorialState: z.union([z.enum(publicationStates), z.literal('')]).nullish(),
+  createdAt: editorialDate,
+  publishedAt: editorialDate,
+  updatedAt: editorialDate,
+};
+function validatePublicationDates(data: PublicationDates, ctx: z.RefinementCtx) {
+  for (const issue of publicationDateIssues(data)) {
+    ctx.addIssue({ code: 'custom', path: [issue.field], message: issue.message });
+  }
+}
+
 const articles = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/articles' }),
   schema: z.object({
     ...commonFields,
-    publishedAt: z.coerce.date(),
-    updatedAt: z.coerce.date().optional(),
+    ...editorialFields,
     author: z.string().optional(),
     category: z.string().optional(),
     tags: z.array(z.string()).default([]),
     cover: z.string().optional(),
     featured: z.boolean().default(false),
-  }),
+  }).superRefine(validatePublicationDates),
 });
 
 const news = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/news' }),
   schema: z.object({
     ...commonFields,
-    publishedAt: z.coerce.date(),
+    ...editorialFields,
+    featured: z.boolean().default(false),
     category: z.string().optional(),
     tags: z.array(z.string()).default([]),
     image: z.string().optional(),
@@ -152,7 +168,7 @@ const news = defineCollection({
       reference: z.string().optional(),
       url: z.url().optional(),
     }).default({ type: 'none' }),
-  }),
+  }).superRefine(validatePublicationDates),
 });
 
 export const collections = { settings, pages, projects, projectPages, services, articles, news };

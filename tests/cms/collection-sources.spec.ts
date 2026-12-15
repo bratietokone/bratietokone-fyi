@@ -178,6 +178,47 @@ test('collection drafts, publication and widget source filters persist through T
     }
   });
 
+  await test.step('Archive, hide and restore articles and news without changing their publication date', async () => {
+    for (const [kind, name] of [['articles', 'article'], ['news', 'news']] as const) {
+      const path = '/' + kind + '/cms-created/';
+      const file = 'src/content/' + kind + '/en/cms-created.md';
+      const originalRu = await readFile('src/content/' + kind + '/ru/cms-created.md');
+      const originalDate = (await readFile(file, 'utf8')).match(/^publishedAt: (.+)$/m)?.[1];
+      expect(originalDate).toBeTruthy();
+      const state = page.locator('select[name="editorialState"]');
+      const openRecord = () => enterEditor(page, admin + '/collections/edit/' + kind + 'En/cms-created', title);
+      const status = async () => (await request.get(path, { maxRedirects: 0 })).status();
+      await openRecord();
+      await state.selectOption('archived');
+      await saveDocument(page);
+      await expect.poll(async () => {
+        const detail = await request.get(path);
+        const listing = await request.get(publicRoute);
+        return detail.ok() && (await detail.text()).includes('data-publication-archived') &&
+          listing.ok() && !(await listing.text()).includes('CMS published ' + name);
+      }).toBe(true);
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-publication-archived]')).toBeVisible();
+      await openRecord();
+      await expect(state).toHaveValue('archived');
+      await state.selectOption('draft');
+      await saveDocument(page);
+      await expect.poll(status).toBe(404);
+      await openRecord();
+      await expect(state).toHaveValue('draft');
+      await state.selectOption('published');
+      await saveDocument(page);
+      await expect.poll(status).toBe(200);
+      await showSite(['CMS published ' + name]);
+      await expect(page.locator('main')).not.toContainText('CMS archived');
+      await expect(page.locator('main')).not.toContainText('CMS undated draft');
+      await openRecord();
+      await expect(state).toHaveValue('published');
+      expect((await readFile(file, 'utf8')).match(/^publishedAt: (.+)$/m)?.[1]).toBe(originalDate);
+      expect(await readFile('src/content/' + kind + '/ru/cms-created.md')).toEqual(originalRu);
+    }
+  });
+
   await test.step('Change project source, featured filter and limit in Page Builder', async () => {
     const sourceType = page.locator('select[name="blocks.0.source.type"]');
     const featuredOnly = page.locator('input[name="blocks.0.source.featuredOnly"]');

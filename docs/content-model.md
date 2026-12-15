@@ -12,9 +12,9 @@ Each project owns a Page Builder overview and optional nested Page Builder pages
 
 Keep Articles and News. Articles are standalone long-form Markdown/MDX content, optionally with a primary video and additional inline videos. News is short announcements or updates; a software release does not automatically create a news item. No Videos collection is required. Video blocks also work on Page Builder pages and project pages. See [integrations](integrations.md).
 
-Shared editorial metadata: stable slug/identity, optional translation key, title, summary, cover, publication date, last substantial update, SEO, featured state, taxonomy and zero or more related projects. Use a single authoritative relationship and derive reverse links; validate locale and publication visibility. A publication may be useful without any related project.
+Shared editorial metadata: stable slug/identity, optional translation key, title, summary, cover, creation date (optional, not displayed), first publication date, last substantial update (optional), SEO, featured state, taxonomy and zero or more related projects. Use a single authoritative relationship and derive reverse links; validate locale and publication visibility. A publication may be useful without any related project.
 
-Editorial states: draft (not publicly generated), published, archived (old URL remains available; excluded from ordinary active listings). Define exact feed/search/sitemap behavior for archived items during implementation. Preserve backward compatibility with current draft booleans. A future publication date may support scheduled release, but a static site needs an explicit rebuild/publish trigger; do not promise time-based publication without one.
+Editorial states: draft (not publicly generated), published, archived (old URL remains available; excluded from ordinary active listings). Archived items remain eligible for sitemap/indexing and explicit links, but are excluded from active lists, featured content, RSS and automatic related items. Search may offer explicit archive inclusion. The shared editorialState is compatible with legacy draft booleans (a true legacy draft overrides other states). Public materials need a publication date; drafts may be undated. Scheduled publishing is deferred. See [editorial workflow](editorial-workflow.md).
 
 ## Taxonomy and series
 

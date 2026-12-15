@@ -111,6 +111,20 @@ fixtures.set('src/content/news/en/cms-detail.md',
   record('news', 'cms-detail', 'CMS reference news', {
     date: '2024-05-01T00:00:00.000Z', externalTarget: 'https://example.invalid/cms-reference-news',
   }));
+for (const kind of ['articles', 'news']) {
+  for (const locale of ['en', 'ru']) {
+    fixtures.set('src/content/' + kind + '/' + locale + '/cms-archived.md', [
+      '---', 'title: CMS archived ' + locale + ' ' + kind,
+      'translationKey: cms-archived', 'editorialState: archived', 'featured: true',
+      'createdAt: 2024-01-01T00:00:00.000Z', 'publishedAt: 2024-06-29T00:00:00.000Z',
+      'updatedAt: 2024-07-01T00:00:00.000Z', '---', '',
+    ].join('\n'));
+    fixtures.set('src/content/' + kind + '/' + locale + '/cms-undated-draft.md', [
+      '---', 'title: CMS undated draft ' + locale + ' ' + kind,
+      'translationKey: cms-undated-draft', 'editorialState: draft', 'featured: true', '---', '',
+    ].join('\n'));
+  }
+}
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 
 // Fixed paths, exclusive creation, no writes into the active checkout.
