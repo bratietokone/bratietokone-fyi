@@ -184,11 +184,13 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
       fields: [
         ...commonFields,
         ...publicationFields,
+        { type: 'boolean', name: 'showToc', label: 'Show table of contents', description: 'Generate an outline from the Markdown headings (H2–H4).' },
         { type: 'string', name: 'author', label: 'Author' },
         { type: 'string', name: 'category', label: 'Category' },
         { type: 'string', name: 'tags', label: 'Tags', list: true },
         { type: 'image', name: 'cover', label: 'Cover' },
         { type: 'rich-text', name: 'body', label: 'Body', isBody: true },
+        blocksField,
       ] as any,
     },
     {
@@ -207,6 +209,8 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
           { type: 'string', name: 'reference', label: 'Reference' },
           { type: 'string', name: 'url', label: 'External URL' },
         ] },
+        { type: 'rich-text', name: 'body', label: 'Body', isBody: true },
+        blocksField,
       ] as any,
     },
   ];

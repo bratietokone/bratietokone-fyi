@@ -146,6 +146,8 @@ const articles = defineCollection({
   schema: z.object({
     ...commonFields,
     ...editorialFields,
+    showToc: z.boolean().default(false),
+    blocks: z.array(pageBlockSchema).default([]),
     author: z.string().optional(),
     category: z.string().optional(),
     tags: z.array(z.string()).default([]),
@@ -163,6 +165,7 @@ const news = defineCollection({
     category: z.string().optional(),
     tags: z.array(z.string()).default([]),
     image: z.string().optional(),
+    blocks: z.array(pageBlockSchema).default([]),
     target: z.object({
       type: z.enum(['article', 'project', 'service', 'external', 'none']),
       reference: z.string().optional(),

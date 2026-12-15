@@ -1,0 +1,22 @@
+---
+import { articleOutline, type ArticleHeading } from '../../lib/article-outline';
+import type { Locale } from '../../i18n/config';
+import { t } from '../../i18n';
+
+interface Props { locale: Locale; headings: ArticleHeading[] }
+const { locale, headings } = Astro.props;
+const outline = articleOutline(headings);
+const title = t(locale).publications.contents;
+---
+{outline.length > 0 && (
+  <nav data-article-toc aria-label={title} class="mt-8 rounded-xl border border-theme bg-surface p-5">
+    <p class="mb-3 font-semibold text-heading">{title}</p>
+    <ul class="space-y-2 text-sm">
+      {outline.map(heading => (
+        <li class:list={[heading.depth === 3 && 'pl-4', heading.depth === 4 && 'pl-8']}>
+          <a href={'#' + encodeURIComponent(heading.slug)} class="break-words text-link hover:underline">{heading.text}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
