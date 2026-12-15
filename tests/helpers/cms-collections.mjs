@@ -135,6 +135,19 @@ for (const kind of ['articles', 'news']) {
 // scenario adds and removes links to the same reviewed public files.
 const newsPath = 'src/content/news/en/cms-detail.md';
 fixtures.set(newsPath, fixtures.get(newsPath).replace('\n---\n', '\nattachments:\n  - path: /downloads/cms-fixture/example.txt\n    label: CMS news attachment\n---\n'));
+// A regular page uses the existing Video widget; synthetic IDs never
+// contact YouTube during tests. A second video is deliberately disabled.
+const videoPage = 'src/content/pages/en/cms-video-fixture.md';
+fixtures.set(videoPage, [
+  '---', 'title: CMS video fixture', 'translationKey: cms-video-fixture', 'draft: false',
+  'blocks:', '  - _template: video', '    enabled: true', '    id: cms-video',
+  '    title: CMS Page Builder video', '    youtube: https://www.youtube.com/live/ExampleID02?t=1m5s',
+  '    videoTitle: CMS recorded stream', '    caption: CMS video caption',
+  '    videoLanguage: English',
+  '  - _template: video', '    enabled: false', '    youtube: ExampleID03',
+  '---', '',
+].join('\n'));
+fixtures.set(newsPath, fixtures.get(newsPath).replace('\n---\n', '\nprimaryVideo:\n  url: https://youtu.be/ExampleID04\n  title: CMS news video\n---\n'));
 const russianArticlePath = 'src/content/articles/ru/cms-created.md';
 fixtures.set(russianArticlePath, fixtures.get(russianArticlePath).replace('\n---\n', '\nattachments:\n  - path: /downloads/cms-fixture/example.txt\n    label: Пример файла\n---\n'));
 fixtures.set('public/downloads/cms-fixture/example.txt', 'Synthetic public attachment.\n');

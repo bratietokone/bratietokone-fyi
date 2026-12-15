@@ -7,6 +7,7 @@ import { projectSupportField } from './project-support';
 import { projectReleasesField } from './project-releases';
 import { publicationFields } from './publication-fields';
 import { publicationAttachmentsField } from './publication-attachments';
+import { primaryVideoField } from './publication-video';
 
 const seoFields = [
   { type: 'string', name: 'title', label: 'SEO title' },
@@ -186,6 +187,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         ...commonFields,
         ...publicationFields,
         publicationAttachmentsField,
+        primaryVideoField,
         { type: 'boolean', name: 'showToc', label: 'Show table of contents', description: 'Generate an outline from the Markdown headings (H2–H4).' },
         { type: 'string', name: 'author', label: 'Author' },
         { type: 'string', name: 'category', label: 'Category' },
@@ -204,6 +206,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         ...commonFields,
         ...publicationFields,
         publicationAttachmentsField,
+        primaryVideoField,
         { type: 'string', name: 'category', label: 'Category' },
         { type: 'string', name: 'tags', label: 'Tags', list: true },
         { type: 'image', name: 'image', label: 'Image' },

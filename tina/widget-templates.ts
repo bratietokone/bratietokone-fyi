@@ -11,7 +11,7 @@ function toTinaField(field: FieldDefinition): any {
 
   switch (field.kind) {
     case 'string':
-      return { type: 'string', ...common };
+      return { type: 'string', ...common, ...(field.validate ? { ui: { validate: field.validate } } : {}) };
     case 'icon':
       return { type: 'string', ...common, ui: { component: IconPickerField } };
     case 'text':
@@ -19,7 +19,7 @@ function toTinaField(field: FieldDefinition): any {
     case 'image':
       return { type: 'image', ...common };
     case 'number':
-      return { type: 'number', ...common };
+      return { type: 'number', ...common, ...(field.validate ? { ui: { validate: field.validate } } : {}) };
     case 'boolean':
       return { type: 'boolean', ...common };
     case 'select':

@@ -29,6 +29,7 @@ import Timeline from '~/components/widgets/Timeline.astro';
 import Gallery from '~/components/widgets/Gallery.astro';
 import Projects from '~/components/widgets/Projects.astro';
 import Video from '~/components/widgets/Video.astro';
+import YouTubeVideo from './YouTubeVideo.astro';
 import Integrations from '~/components/widgets/Integrations.astro';
 import Note from '~/components/widgets/Note.astro';
 import Stats from '~/components/widgets/Stats.astro';
@@ -116,6 +117,7 @@ switch (block._template) {
     props = { ...base, columns: block.columns, callToAction: action(block.callToAction), items: projectItems.map((item: any) => ({ title: item.title, description: item.description, image: image(item.image, item.imageAlt ?? ''), tags: item.tags, href: item.href, linkText: item.linkText, result: item.result })) };
     break;
   case 'video':
+    if (block.youtube) break;
     Component = Video;
     props = { ...base, src: block.src, youtube: block.youtube, vimeo: block.vimeo, poster: image(block.poster, block.posterAlt ?? ''), caption: block.caption, videoTitle: block.videoTitle };
     break;
@@ -184,6 +186,7 @@ if (spacingClasses && Component && !isHero && !['note', 'stickyCta'].includes(bl
 ---
 {block.enabled !== false && (
   block._template === 'publications' ? <Publications block={block} locale={locale} spacingClasses={spacingClasses} />
+    : block._template === 'video' && block.youtube ? <YouTubeVideo block={block} locale={locale} spacingClasses={spacingClasses} />
     : block._template === 'support' ? <Support block={block} locale={locale} spacingClasses={spacingClasses} supportSelection={supportSelection} />
     : isReleaseWidget(block._template) ? <ReleaseWidget block={block} kind={block._template} locale={locale} view={releaseView} spacingClasses={spacingClasses} />
     : block._template === 'projects' && projectItems.length === 0 ? <EmptyCollection block={block} spacingClasses={spacingClasses} />

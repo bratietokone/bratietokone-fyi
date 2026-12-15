@@ -365,6 +365,15 @@ try {
     assert.match(olderArticle, /class="[^"]*\bastro-code\b/);
     assert.match(olderArticle, /<table\b/);
     assert.match(olderArticle, /CMS added article note/);
+    assert.match(olderArticle, /data-primary-video/);
+    assert.match(olderArticle, /data-youtube-player/);
+    assert.match(olderArticle, /CMS saved primary video/);
+    assert.match(olderArticle, /youtube-nocookie\.com\/embed\/ExampleID01\?start=42/);
+    assert.doesNotMatch(olderArticle, /<iframe\b|<img\b[^>]*ytimg/);
+    const videoPage = await readFile(join(workspace.directory, 'dist/cms-video-fixture/index.html'), 'utf8');
+    assert.match(videoPage, /CMS recorded stream/);
+    assert.match(videoPage, /youtube-nocookie\.com\/embed\/ExampleID02\?start=65/);
+    assert.doesNotMatch(videoPage, /<iframe\b|ExampleID03/);
     assert.match(olderArticle, /data-publication-attachments/);
     assert.match(olderArticle, /href="\/downloads\/cms-fixture\/config\.toml"/);
     assert.match(olderArticle, /download="config\.toml"/);
@@ -380,9 +389,11 @@ try {
     assert.match(newsReading, /CMS news Markdown body/);
     assert.match(newsReading, /CMS news supplemental content/);
     assert.match(newsReading, /CMS news attachment/);
+    assert.match(newsReading, /CMS news video/);
+    assert.doesNotMatch(newsReading, /<iframe\b/);
     assert.doesNotMatch(newsReading, /data-article-toc/);
     const ruReading = await readFile(join(workspace.directory, 'dist/ru/articles/cms-created/index.html'), 'utf8');
-    assert.doesNotMatch(ruReading, /data-article-toc|CMS added article note/);
+    assert.doesNotMatch(ruReading, /data-article-toc|CMS added article note|data-primary-video/);
     assert.match(ruReading, /Прикреплённые файлы/);
     assert.match(ruReading, /Пример файла/);
     const newsDetail = await readFile(join(workspace.directory, 'dist/news/cms-created/index.html'), 'utf8');

@@ -1,0 +1,53 @@
+---
+import { youtubeVideo, type YouTubeSettings } from '../../lib/youtube.mjs';
+import { t } from '../../i18n';
+import type { Locale } from '../../i18n/config';
+
+interface Props { locale: Locale; video: YouTubeSettings }
+const { locale, video } = Astro.props;
+const model = youtubeVideo(video);
+const labels = t(locale).video;
+const title = model?.title || labels.title;
+---
+{model && (
+  <youtube-player data-youtube-player data-video-src={model.embed} data-video-title={title} class="not-prose block">
+    {model.title && <p class="mb-2 font-semibold text-heading">{model.title}</p>}
+    <div data-video-frame class="relative aspect-video overflow-hidden rounded-xl border border-theme bg-surface">
+      {model.poster && <img src={model.poster} alt="" class="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
+      <div class:list={['absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center', model.poster && 'bg-black/60 text-white']}>
+        <button type="button" data-load-video hidden class="rounded-lg border border-theme bg-surface px-4 py-3 font-semibold text-link hover:underline focus-visible:outline-2">
+          {labels.load}
+        </button>
+        <p class="max-w-sm text-sm">{labels.privacy}</p>
+      </div>
+    </div>
+    {model.description && <p class="mt-3 text-sm text-muted">{model.description}</p>}
+    {model.language && <p class="mt-2 text-sm text-muted">{labels.language}: {model.language}</p>}
+    <a href={model.href} target="_blank" rel="noopener noreferrer" data-astro-prefetch="false" class="mt-2 inline-block text-sm font-medium text-link hover:underline">{labels.watch}</a>
+  </youtube-player>
+)}
+<script>
+  class YouTubePlayer extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector<HTMLButtonElement>('[data-load-video]');
+      const frame = this.querySelector('[data-video-frame]');
+      if (!button || !frame || button.dataset.ready) return;
+      button.dataset.ready = 'true';
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        const src = this.dataset.videoSrc;
+        if (!src) return;
+        const iframe = document.createElement('iframe');
+        iframe.title = this.dataset.videoTitle || '';
+        iframe.className = 'absolute inset-0 h-full w-full border-0';
+        iframe.allow = 'encrypted-media; picture-in-picture; fullscreen';
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.src = src;
+        frame.replaceChildren(iframe);
+        iframe.focus();
+      }, { once: true });
+    }
+  }
+  if (!customElements.get('youtube-player')) customElements.define('youtube-player', YouTubePlayer);
+</script>
