@@ -4,6 +4,7 @@ import { publicationState } from '../lib/publication-state';
 import BaseLayout from './BaseLayout.astro';
 import PublicationProse from '../components/publications/PublicationProse.astro';
 import ArticleToc from '../components/publications/ArticleToc.astro';
+import YouTubePlayer from '../components/video/YouTubePlayer.astro';
 import PublicationAttachments from '../components/publications/PublicationAttachments.astro';
 import { resolveAttachments } from '../lib/attachment-files.mjs';
 import BlockRenderer from '../components/blocks/BlockRenderer.astro';
@@ -47,6 +48,7 @@ const targetLabel = target?.kind === 'external' ? labels.external : target?.kind
         {data.category && <span>{data.category}</span>}
       </div>
       {cover && <img src={cover} alt="" class="mt-8 h-auto w-full rounded-xl object-contain" loading="eager" />}
+      {data.primaryVideo?.url?.trim() && <div class="mt-8" data-primary-video><YouTubePlayer locale={locale} video={data.primaryVideo} /></div>}
       {article?.data.showToc && rendered && <ArticleToc locale={locale} headings={rendered.headings} />}
       {Content && <PublicationProse locale={locale}><Content /></PublicationProse>}
       <PublicationAttachments locale={locale} attachments={attachments} />

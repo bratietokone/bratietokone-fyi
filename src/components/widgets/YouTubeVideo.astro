@@ -1,0 +1,15 @@
+---
+import WidgetWrapper from '../ui/WidgetWrapper.astro';
+import Headline from '../ui/Headline.astro';
+import YouTubePlayer from '../video/YouTubePlayer.astro';
+import type { Locale } from '../../i18n/config';
+
+interface Props { block: any; locale: Locale; spacingClasses?: string }
+const { block, locale, spacingClasses = '' } = Astro.props;
+---
+<WidgetWrapper id={block.id} isDark={block.isDark} containerClass={spacingClasses}>
+  <Headline title={block.title} subtitle={block.subtitle} tagline={block.tagline} />
+  <div class="mx-auto max-w-3xl">
+    <YouTubePlayer locale={locale} video={{ url: block.youtube, title: block.videoTitle, description: block.caption, poster: block.poster, language: block.videoLanguage, startAt: block.startAt }} />
+  </div>
+</WidgetWrapper>

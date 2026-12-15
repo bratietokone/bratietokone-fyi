@@ -7,6 +7,7 @@ import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 import { isSupportId, supportModes } from './lib/support';
 import { publicationStates, publicationDateIssues, type PublicationDates } from './lib/publication-state';
 import { isAttachmentPath } from './lib/attachment-path.mjs';
+import { isYouTubeReference, isLocalVideoPoster, isVideoStart } from './lib/youtube.mjs';
 import { isReleaseRepository, isAssetSuffix, maxAssetFilters, releaseFlags } from './lib/releases/project-settings';
 
 const seoSchema = z.object({
@@ -137,7 +138,16 @@ const publicationAttachments = z.array(z.object({
 })).nullish().transform(value => value ?? []).refine(
   items => new Set(items.map(item => item.path)).size === items.length, 'Duplicate attachment path',
 );
+const primaryVideo = z.object({
+  url: z.string().refine(value => !value.trim() || isYouTubeReference(value), 'Use a valid YouTube video URL or ID').nullish(),
+  title: z.string().nullish(),
+  description: z.string().nullish(),
+  language: z.string().nullish(),
+  poster: z.string().refine(value => !value || isLocalVideoPoster(value), 'Use a local image under /images/').nullish(),
+  startAt: z.number().refine(isVideoStart, 'Use non-negative whole seconds').nullish(),
+}).nullish();
 const editorialFields = {
+  primaryVideo,
   attachments: publicationAttachments,
   editorialState: z.union([z.enum(publicationStates), z.literal('')]).nullish(),
   createdAt: editorialDate,

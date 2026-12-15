@@ -1,5 +1,6 @@
 import { z } from 'astro/zod';
 import { widgetRegistry, type FieldDefinition } from './registry';
+import { isLocalVideoPoster } from '../lib/youtube.mjs';
 
 // Registry fields are dynamic by design: the concrete Zod type is determined by
 // the field definition at runtime. Keep the generator itself loose while the
@@ -40,6 +41,10 @@ function fieldSchema(field: FieldDefinition): any {
       break;
   }
 
+  if (field.validate) schema = schema.superRefine((value: unknown, ctx: z.RefinementCtx) => {
+    const message = field.validate?.(value);
+    if (message) ctx.addIssue({ code: 'custom', message });
+  });
   if (field.defaultValue !== undefined) return schema.default(field.defaultValue as never);
   return field.required ? schema : schema.optional();
 }
@@ -49,4 +54,8 @@ const blockSchemas = widgetRegistry.map((widget) => z.object({
   ...Object.fromEntries(widget.fields.map((field) => [field.name, fieldSchema(field)])),
 }));
 
-export const pageBlockSchema = z.discriminatedUnion('_template', blockSchemas as any);
+export const pageBlockSchema = z.discriminatedUnion('_template', blockSchemas as any).superRefine((block: any, ctx) => {
+  if (block._template !== 'video' || !block.youtube) return;
+  if (block.poster && !isLocalVideoPoster(block.poster)) ctx.addIssue({ code: 'custom', path: ['poster'], message: 'YouTube requires a local raster image under /images/' });
+  if (block.src || block.vimeo) ctx.addIssue({ code: 'custom', path: ['youtube'], message: 'Select one video source only' });
+});

@@ -1,3 +1,5 @@
+import { isYouTubeReference, isVideoStart } from '../lib/youtube.mjs';
+
 export type WidgetCategory = 'Openers' | 'Content' | 'Proof' | 'Conversion' | 'Publishing';
 
 export type FieldKind =
@@ -29,6 +31,7 @@ export interface FieldDefinition {
   min?: number;
   max?: number;
   itemLabelField?: string;
+  validate?: (value: unknown) => string | undefined;
 }
 
 export interface WidgetDefinition {
@@ -301,7 +304,9 @@ export const widgetRegistry: WidgetDefinition[] = [
     fields: [
       ...sectionBase(),
       str('src', 'Self-hosted video URL'),
-      str('youtube', 'YouTube ID'),
+      str('youtube', 'YouTube URL or ID', { description: 'YouTube playback loads on click. Use a local raster poster for YouTube.', validate: value => value == null || value === '' || isYouTubeReference(value) ? undefined : 'Enter a valid HTTPS YouTube URL or ID.' }),
+      num('startAt', 'YouTube start time (seconds)', { min: 0, validate: value => value == null || isVideoStart(value) ? undefined : 'Enter non-negative whole seconds.' }),
+      str('videoLanguage', 'Video language'),
       str('vimeo', 'Vimeo ID'),
       image('poster', 'Poster image'),
       str('posterAlt', 'Poster alt text'),

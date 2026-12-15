@@ -26,6 +26,7 @@ export const en = {
   },
   projects: { overview: 'Overview', navigation: 'Project navigation', all: 'All projects', website: 'Website', platforms: 'Platforms', stack: 'Technologies' },
   releases: { releaseLatest: 'Latest release', releaseDownloads: 'Downloads', releaseChangelog: 'Changelog', releaseHistory: 'Release history', stable: 'Stable', preview: 'Prerelease', bytes: 'bytes' },
+  video: { title: 'YouTube video', load: 'Load YouTube player', privacy: 'Loading the player connects to YouTube. Playback does not start automatically.', watch: 'Watch on YouTube', language: 'Video language' },
   support: { heading: 'Support' },
   common: {
     readMore: 'Read more',
