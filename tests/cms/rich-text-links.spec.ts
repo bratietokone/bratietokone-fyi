@@ -41,8 +41,15 @@ test('ordinary rich-text links survive three independent edit, save and reopen c
       const display = page.locator('input[placeholder="Text to display"]:visible');
       await expect(url).toBeVisible();
       await expect(display).toBeVisible();
-      await url.fill(href);
-      await display.fill(label);
+      // Match the successful manual interaction: send actual keyboard
+      // events to Plate's floating link inputs rather than fill(), which
+      // replaces the value without the per-character keyboard lifecycle.
+      await url.click();
+      await url.press('Control+a');
+      await url.pressSequentially(href);
+      await display.click();
+      await display.press('Control+a');
+      await display.pressSequentially(label);
       await expect(url).toHaveValue(href);
       await expect(display).toHaveValue(label);
       await page.getByRole('button', { name: 'OK', exact: true }).filter({ visible: true }).click({ timeout: 15000 });
