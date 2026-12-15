@@ -91,3 +91,14 @@ export function hasYouTubeVideo(data) {
   return Boolean(data.primaryVideo?.url && isYouTubeReference(data.primaryVideo.url)) ||
     Boolean(data.blocks?.some(block => block._template === 'video' && block.enabled !== false && isYouTubeReference(block.youtube)));
 }
+
+
+// Deliberate, portable Markdown convention: a standalone link whose text
+// starts with "YouTube: ". Ordinary links are never promoted to players.
+/** @param {unknown} text @param {unknown} href */
+export function inlineYouTubeVideo(text, href) {
+  if (typeof text !== 'string' || typeof href !== 'string') return undefined;
+  const match = /^YouTube: (.+)$/u.exec(text.trim());
+  if (!match || !match[1].trim() || !isYouTubeReference(href)) return undefined;
+  return youtubeVideo({ url: href, title: match[1].trim() });
+}

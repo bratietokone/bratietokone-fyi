@@ -9,6 +9,11 @@ import { publicationFields } from './publication-fields';
 import { publicationAttachmentsField } from './publication-attachments';
 import { primaryVideoField } from './publication-video';
 
+const publicationBodyField = {
+  type: 'rich-text', name: 'body', label: 'Body', isBody: true,
+  description: 'To embed a YouTube video, add a separate paragraph containing only a link with the label "YouTube: Your video title" and a YouTube URL. Ordinary links stay links.',
+} as const;
+
 const seoFields = [
   { type: 'string', name: 'title', label: 'SEO title' },
   { type: 'string', name: 'description', label: 'SEO description', ui: { component: 'textarea' } },
@@ -193,7 +198,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         { type: 'string', name: 'category', label: 'Category' },
         { type: 'string', name: 'tags', label: 'Tags', list: true },
         { type: 'image', name: 'cover', label: 'Cover' },
-        { type: 'rich-text', name: 'body', label: 'Body', isBody: true },
+        publicationBodyField,
         blocksField,
       ] as any,
     },
@@ -215,7 +220,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
           { type: 'string', name: 'reference', label: 'Reference' },
           { type: 'string', name: 'url', label: 'External URL' },
         ] },
-        { type: 'rich-text', name: 'body', label: 'Body', isBody: true },
+        publicationBodyField,
         blocksField,
       ] as any,
     },

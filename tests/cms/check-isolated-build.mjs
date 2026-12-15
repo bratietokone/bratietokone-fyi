@@ -141,7 +141,7 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md'].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md'].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
@@ -365,6 +365,16 @@ try {
     assert.match(olderArticle, /class="[^"]*\bastro-code\b/);
     assert.match(olderArticle, /<table\b/);
     assert.match(olderArticle, /CMS added article note/);
+    const inlineArticle = await readFile(join(workspace.directory, 'dist/articles/cms-archived/index.html'), 'utf8');
+    assert.match(inlineArticle, /data-inline-video-template/);
+    assert.match(inlineArticle, /YouTube: CMS first inline video/);
+    assert.match(inlineArticle, /YouTube: CMS second inline video/);
+    assert.match(inlineArticle, /YouTube: CMS added inline video/);
+    assert.match(inlineArticle, /href="https:\/\/youtu\.be\/ExampleID12"/);
+    assert.doesNotMatch(inlineArticle, /<iframe\b/);
+    const inlineNews = await readFile(join(workspace.directory, 'dist/ru/news/cms-archived/index.html'), 'utf8');
+    assert.match(inlineNews, /YouTube: Запись трансляции/);
+    assert.doesNotMatch(inlineNews, /<iframe\b/);
     assert.match(olderArticle, /data-primary-video/);
     assert.match(olderArticle, /data-youtube-player/);
     assert.match(olderArticle, /CMS saved primary video/);

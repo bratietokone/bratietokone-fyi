@@ -131,6 +131,23 @@ for (const kind of ['articles', 'news']) {
     ].join('\n'));
   }
 }
+// Archived fixtures keep the active publication listing tests independent.
+const inlineArticlePath = 'src/content/articles/en/cms-archived.md';
+fixtures.set(inlineArticlePath, fixtures.get(inlineArticlePath) + [
+  '', 'CMS inline video introduction.', '',
+  '[YouTube: CMS first inline video](https://youtu.be/ExampleID05?t=12)', '',
+  'CMS inline video middle.', '',
+  '[YouTube: CMS second inline video](https://www.youtube.com/live/ExampleID06?t=1m5s)', '',
+  '[CMS ordinary YouTube link](https://youtu.be/ExampleID07)', '',
+  'See [YouTube: CMS mixed link](https://youtu.be/ExampleID08) for details.', '',
+  '[YouTube: CMS invalid host](https://example.invalid/watch?v=ExampleID09)', '',
+  '> [YouTube: CMS quoted link](https://youtu.be/ExampleID09)', '',
+  '```md', '[YouTube: CMS code example](https://youtu.be/ExampleID10)', '```', '',
+  'CMS inline video conclusion.', '',
+].join('\n'));
+const inlineNewsPath = 'src/content/news/ru/cms-archived.md';
+fixtures.set(inlineNewsPath, fixtures.get(inlineNewsPath) +
+  '\n[YouTube: Запись трансляции](https://youtu.be/ExampleID11)\n');
 // The news fixture has one preinstalled attachment; the article editor
 // scenario adds and removes links to the same reviewed public files.
 const newsPath = 'src/content/news/en/cms-detail.md';

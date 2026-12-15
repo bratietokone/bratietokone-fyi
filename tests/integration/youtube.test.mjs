@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseYouTube, isYouTubeReference, youtubeVideo, isLocalVideoPoster, hasYouTubeVideo } from '../../src/lib/youtube.mjs';
+import { parseYouTube, isYouTubeReference, youtubeVideo, isLocalVideoPoster, hasYouTubeVideo, inlineYouTubeVideo } from '../../src/lib/youtube.mjs';
 
 const id = 'ExampleID01';
 test('YouTube watch, short, live, Shorts, embed and legacy IDs normalize to one identity', () => {
@@ -44,4 +44,19 @@ test('video presence excludes absent or disabled blocks and supports primary vid
   assert.equal(hasYouTubeVideo({ primaryVideo: { url: id } }), true);
   assert.equal(hasYouTubeVideo({ blocks: [{ _template: 'video', youtube: id, enabled: false }] }), false);
   assert.equal(hasYouTubeVideo({ blocks: [{ _template: 'video', youtube: id }] }), true);
+});
+
+
+test('only explicit titled YouTube links opt into an inline player', () => {
+  const view = inlineYouTubeVideo('YouTube: Recording', 'https://youtu.be/ExampleID05?t=12');
+  assert.equal(view.title, 'Recording');
+  assert.equal(view.start, 12);
+  assert.equal(view.embed, 'https://www.youtube-nocookie.com/embed/ExampleID05?start=12&autoplay=0');
+  for (const [label, href] of [
+    ['Ordinary link', 'https://youtu.be/ExampleID05'],
+    ['YouTube:', 'https://youtu.be/ExampleID05'],
+    ['YouTube:  ', 'https://youtu.be/ExampleID05'],
+    ['YouTube: Recording', 'https://example.invalid/watch?v=ExampleID05'],
+    ['YouTube: Recording', 'javascript:alert(1)'],
+  ]) assert.equal(inlineYouTubeVideo(label, href), undefined);
 });

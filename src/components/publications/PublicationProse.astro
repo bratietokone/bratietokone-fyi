@@ -1,5 +1,6 @@
 ---
 import { t } from '../../i18n';
+import YouTubePlayer from '../video/YouTubePlayer.astro';
 import type { Locale } from '../../i18n/config';
 
 interface Props { locale: Locale }
@@ -10,11 +11,14 @@ const labels = t(locale).publications;
   data-copied-label={labels.codeCopied} data-failure-label={labels.copyFailed}
   class="block prose prose-slate dark:prose-invert mt-8 max-w-none break-words prose-a:text-link prose-headings:text-heading prose-headings:scroll-mt-24">
   <slot />
+  <template data-inline-video-template><YouTubePlayer locale={locale} prototype /></template>
 </publication-prose>
 
 <script>
+  import { enhanceInlineVideos } from '../../lib/inline-video-dom';
   class PublicationProse extends HTMLElement {
     connectedCallback() {
+      enhanceInlineVideos(this);
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') return;
       const copyLabel = this.dataset.copyLabel ?? '';
       const copiedLabel = this.dataset.copiedLabel ?? '';
