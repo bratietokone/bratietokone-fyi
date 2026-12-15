@@ -1,0 +1,55 @@
+---
+import type { Locale } from '../../i18n/config';
+import { t } from '../../i18n';
+import { widgetReleases, type ProjectReleaseView, type ReleaseWidgetKind } from '../../lib/releases/presentation';
+import WidgetWrapper from '../ui/WidgetWrapper.astro';
+
+interface Props {
+  kind: ReleaseWidgetKind;
+  locale: Locale;
+  view?: ProjectReleaseView;
+  block: { id?: string; title?: string; subtitle?: string; tagline?: string; isDark?: boolean };
+  spacingClasses?: string;
+}
+const { kind, locale, view, block, spacingClasses = '' } = Astro.props;
+const releases = widgetReleases(view, kind);
+const labels = t(locale).releases;
+const formatDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+const formatSize = new Intl.NumberFormat(locale);
+---
+{releases.length > 0 && (
+  <WidgetWrapper id={block.id} isDark={block.isDark} containerClass={spacingClasses}>
+    <div data-release-widget={kind} class="mx-auto max-w-3xl">
+      <header class="mb-6 text-center">
+        {block.tagline && <p class="text-sm font-medium text-muted">{block.tagline}</p>}
+        <h2 class="font-heading text-2xl font-bold text-heading">{block.title || labels[kind]}</h2>
+        {block.subtitle && <p class="mt-3 text-muted">{block.subtitle}</p>}
+      </header>
+      <ul class="grid gap-3">
+        {releases.map(release => (
+          <li data-release-tag={release.tag} class="min-w-0 rounded-lg border border-theme p-4">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <a href={release.url} class="break-all font-semibold text-link hover:underline">{release.tag}</a>
+              <span class="rounded-md border border-theme px-2 py-0.5 text-xs text-muted">{release.prerelease ? labels.preview : labels.stable}</span>
+              <time datetime={release.publishedAt} class="text-sm text-muted">{formatDate.format(new Date(release.publishedAt))}</time>
+            </div>
+            {release.title !== release.tag && <p class="mt-2 break-words text-heading">{release.title}</p>}
+            {kind === 'releaseChangelog' && (
+              <div data-release-notes class="mt-3 whitespace-pre-wrap break-words text-sm text-heading">{release.notes}</div>
+            )}
+            {kind === 'releaseDownloads' && (
+              <ul class="mt-3 grid gap-2">
+                {release.assets.map(asset => (
+                  <li class="flex flex-wrap items-baseline gap-x-3">
+                    <a href={asset.url} class="break-all text-link hover:underline">{asset.name}</a>
+                    <span class="text-xs text-muted">{formatSize.format(asset.size)} {labels.bytes}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </WidgetWrapper>
+)}

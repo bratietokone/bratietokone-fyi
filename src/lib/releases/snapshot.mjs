@@ -1,5 +1,9 @@
 // Public, deterministic release data. No author/uploader, counters, commit
 // references, credentials or fetch timestamps. Treat notes as plain text.
+/** @typedef {{id: number, name: string, size: number, url: string}} ReleaseAsset */
+/** @typedef {{id: number, tag: string, title: string, publishedAt: string, prerelease: boolean, notes: string, url: string, assets: ReleaseAsset[]}} ReleaseRecord */
+/** @typedef {{schemaVersion: 1, repository: string, releases: ReleaseRecord[]}} ReleaseSnapshot */
+
 const maxText = 250000;
 const maxReleases = 10000;
 const maxAssets = 10000;
@@ -65,6 +69,7 @@ function sortedAssets(assets) {
   unique(assets, 'name', 'asset name');
   return assets.sort((a, b) => a.id - b.id);
 }
+/** @returns {ReleaseAsset} */
 function normalizeAsset(value, repository, tag) {
   const item = object(value, 'asset');
   const id = positiveId(item.id, 'asset ID');
@@ -72,6 +77,7 @@ function normalizeAsset(value, repository, tag) {
   if (!Number.isSafeInteger(item.size) || item.size < 0) fail('asset size');
   return { id, name, size: item.size, url: publicLink(item.url, repository, '/releases/download/' + tag + '/' + name) };
 }
+/** @returns {ReleaseRecord} */
 function normalizeRelease(value, repository) {
   const item = object(value, 'release');
   const id = positiveId(item.id, 'release ID');
@@ -86,6 +92,11 @@ function normalizeRelease(value, repository) {
 }
 // Reconstruct an allowlisted snapshot instead of serializing API responses.
 // Canonical ordering makes changes independent of API page/asset ordering.
+/**
+ * @param {unknown} value
+ * @param {string} [expectedRepository]
+ * @returns {ReleaseSnapshot}
+ */
 export function validateSnapshot(value, expectedRepository) {
   const item = object(value, 'root');
   if (item.schemaVersion !== 1) fail('schema version');

@@ -1,12 +1,13 @@
 ---
 import WidgetRenderer from '../widgets/WidgetRenderer.astro';
+import type { ProjectReleaseView } from '../../lib/releases/presentation';
 import type { SupportSelection } from '../../lib/support';
 import type { Locale } from '../../i18n/config';
 import type { SectionSpacing } from '../../lib/section-spacing';
 
-interface Props { blocks: any[]; locale: Locale; pageSpacing?: SectionSpacing; supportSelection?: SupportSelection | null }
-const { blocks, locale, pageSpacing = 'default', supportSelection } = Astro.props;
+interface Props { blocks: any[]; locale: Locale; pageSpacing?: SectionSpacing; supportSelection?: SupportSelection | null; releaseView?: ProjectReleaseView }
+const { blocks, locale, pageSpacing = 'default', supportSelection, releaseView } = Astro.props;
 ---
 {blocks.filter((block) => block.enabled !== false).map((block) => (
-  <WidgetRenderer block={block} locale={locale} pageSpacing={pageSpacing} supportSelection={supportSelection} />
+  <WidgetRenderer block={block} locale={locale} pageSpacing={pageSpacing} supportSelection={supportSelection} releaseView={releaseView} />
 ))}

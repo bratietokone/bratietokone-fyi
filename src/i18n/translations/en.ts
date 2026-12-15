@@ -18,6 +18,7 @@ export const en = {
     service: 'View services',
   },
   projects: { overview: 'Overview', navigation: 'Project navigation', all: 'All projects', website: 'Website', platforms: 'Platforms', stack: 'Technologies' },
+  releases: { releaseLatest: 'Latest release', releaseDownloads: 'Downloads', releaseChangelog: 'Changelog', releaseHistory: 'Release history', stable: 'Stable', preview: 'Prerelease', bytes: 'bytes' },
   support: { heading: 'Support' },
   common: {
     readMore: 'Read more',

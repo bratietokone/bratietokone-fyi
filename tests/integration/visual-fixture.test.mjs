@@ -22,11 +22,12 @@ test('fixed visual data replaces editorial trees only in the export', async (t) 
     'src/content/pages/en/home.md', 'src/content/projects/en/record.md', 'src/content/project-pages/en/record.md',
     'src/content/services/en/record.md', 'src/content/articles/en/record.md',
     'src/content/news/en/record.md', 'src/content/settings/en.json',
-    'public/images/logo.png', 'src/config/theme/theme.json', 'src/config/support/support.json',
+    'public/images/logo.png', 'src/config/theme/theme.json', 'src/config/support/support.json', 'src/config/releases/.gitkeep',
   ]) {
     await put(path, 'live ' + path);
     await put(fixture + path, 'fixed ' + path);
   }
+  await put('src/config/releases/example/live.json', 'live snapshot');
   await put('src/content/articles/en/new-article.md', 'new live article');
   await put('src/content/project-pages/en/new-page.md', 'new live project page');
   await put('src/content/settings.collection.ts', 'schema must remain live');
@@ -52,5 +53,7 @@ test('fixed visual data replaces editorial trees only in the export', async (t) 
   assert.equal(await readFile(join(directory, 'src/content/articles/en/new-article.md'), 'utf8'), 'new live article');
   await assert.rejects(stat(join(workspace.directory, 'src/content/project-pages/en/new-page.md')), { code: 'ENOENT' });
   assert.equal(await readFile(join(directory, 'src/content/project-pages/en/new-page.md'), 'utf8'), 'new live project page');
+  await assert.rejects(stat(join(workspace.directory, 'src/config/releases/example/live.json')), { code: 'ENOENT' });
+  assert.equal(await readFile(join(directory, 'src/config/releases/example/live.json'), 'utf8'), 'live snapshot');
   assert.equal(git('status', '--porcelain').toString(), '');
 });

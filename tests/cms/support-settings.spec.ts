@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 import { moveBefore } from '../helpers/cms-sortable';
-import type { Locator } from '@playwright/test';
 
 const route = '/admin/index.html#/collections/edit/supportSettings/support';
 const file = 'src/config/support/support.json';
@@ -55,7 +54,6 @@ test('Author support settings add, edit, reorder, disable and remove platforms a
   }
   // Check real dev HTML after Tina saves, then check the actual browser DOM.
   // Never visit payment/profile URLs; the shared browser fixture blocks external traffic.
-  const linkUrls = (scope: Locator) => scope.locator('a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
   async function expectRendered(path: string, footer: string[], supportPage: string[], blocks: string[]) {
     const expected = { footer, page: supportPage, blocks };
     await expect.poll(async () => {
@@ -67,18 +65,24 @@ test('Author support settings add, edit, reorder, disable and remove platforms a
         return [placement, Array.from(markup.matchAll(/<a\b[^>]*\shref="([^"]+)"/g), match => match[1])];
       }));
     }).toEqual(expected);
-    await page.goto(path);
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(response?.ok(), 'Public page HTTP status').toBe(true);
     await expect(page.locator('main')).toBeVisible();
     for (const [placement, urls] of Object.entries(expected)) {
       const scope = page.locator('[data-support-placement="' + placement + '"]');
       await expect(scope).toHaveCount(urls.length ? 1 : 0);
-      expect(await linkUrls(scope)).toEqual(urls);
-      if (urls.length) {
-        await expect(scope).toBeVisible();
-        for (const link of await scope.locator('a').all()) {
-          await expect(link).toHaveAttribute('target', '_blank');
-          await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-        }
+      // Locator assertions re-resolve against the current document if an
+      // Astro HMR reload interrupts a DOM read. Keep exact count, ordering,
+      // URL and link safety checks rather than a one-shot evaluateAll.
+      const links = scope.locator('a');
+      await expect(links).toHaveCount(urls.length);
+      if (urls.length) await expect(scope).toBeVisible();
+      for (const [index, url] of urls.entries()) {
+        const link = links.nth(index);
+        await expect(link).toHaveAttribute('href', url);
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('target', '_blank');
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       }
     }
   }

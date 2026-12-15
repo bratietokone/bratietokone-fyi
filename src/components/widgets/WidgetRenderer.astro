@@ -1,9 +1,12 @@
 ---
+import type { ProjectReleaseView } from '../../lib/releases/presentation';
 import type { SupportSelection } from '../../lib/support';
 import type { Locale } from '../../i18n/config';
 import { resolveWidgetSource } from '../../widgets/source';
 import Publications from './Publications.astro';
 import Support from './Support.astro';
+import ReleaseWidget from './ReleaseWidget.astro';
+import { isReleaseWidget } from '../../lib/releases/presentation';
 import EmptyCollection from './EmptyCollection.astro';
 import TextContent from './TextContent.astro';
 import { resolveSectionSpacing, sectionSpacingClasses, type SectionSpacing } from '../../lib/section-spacing';
@@ -41,8 +44,8 @@ import Contact from '~/components/widgets/Contact.astro';
 import Newsletter from '~/components/widgets/Newsletter.astro';
 import StickyCTA from '~/components/widgets/StickyCTA.astro';
 
-interface Props { block: any; locale: Locale; pageSpacing?: SectionSpacing; supportSelection?: SupportSelection | null }
-const { block, locale, pageSpacing = 'default', supportSelection } = Astro.props;
+interface Props { block: any; locale: Locale; pageSpacing?: SectionSpacing; supportSelection?: SupportSelection | null; releaseView?: ProjectReleaseView }
+const { block, locale, pageSpacing = 'default', supportSelection, releaseView } = Astro.props;
 const resolvedSpacing = resolveSectionSpacing(pageSpacing, block.spacing);
 const spacingClasses = sectionSpacingClasses(resolvedSpacing);
 const isHero = block._template === 'hero';
@@ -182,6 +185,7 @@ if (spacingClasses && Component && !isHero && !['note', 'stickyCta'].includes(bl
 {block.enabled !== false && (
   block._template === 'publications' ? <Publications block={block} locale={locale} spacingClasses={spacingClasses} />
     : block._template === 'support' ? <Support block={block} locale={locale} spacingClasses={spacingClasses} supportSelection={supportSelection} />
+    : isReleaseWidget(block._template) ? <ReleaseWidget block={block} kind={block._template} locale={locale} view={releaseView} spacingClasses={spacingClasses} />
     : block._template === 'projects' && projectItems.length === 0 ? <EmptyCollection block={block} spacingClasses={spacingClasses} />
     : Component && isHero && resolvedSpacing !== 'default' ? (
       <div class="site-hero-spacing" data-spacing={resolvedSpacing}><Component {...props} /></div>

@@ -6,7 +6,7 @@ const fixtureRoot = 'tests/fixtures/visual';
 const directories = [
   'src/content/pages', 'src/content/projects', 'src/content/project-pages', 'src/content/services',
   'src/content/articles', 'src/content/news', 'src/content/settings',
-  'public/images',
+  'public/images', 'src/config/releases',
 ];
 const theme = 'src/config/theme/theme.json';
 const support = 'src/config/support/support.json';

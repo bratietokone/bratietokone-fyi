@@ -7,7 +7,7 @@ const file = 'src/content/projects/en/cms-mini.md';
 const ruFile = 'src/content/projects/ru/cms-russian-mini.md';
 const flags = ['syncEnabled', 'includePrereleases', 'showVersion', 'showHistory', 'showNotes', 'showDownloads'] as const;
 
-test('GitHub Releases project settings persist through Tina without changing the other locale', async ({ page }) => {
+test('GitHub Releases project settings persist through Tina without changing the other locale', async ({ page, request }) => {
   test.setTimeout(180000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -17,6 +17,13 @@ test('GitHub Releases project settings persist through Tina without changing the
   const rows = page.locator('[data-test="list-releaseSettings.assetFilters"] [aria-roledescription="sortable"]');
   const add = page.locator('[data-test="add-item-releaseSettings.assetFilters"]');
   const originalRu = await readFile(ruFile);
+  const originalSnapshot = await readFile('src/config/releases/example/cms-tool.json');
+  const overview = '/projects/cms-mini/';
+  const nested = overview + 'documentation/install/';
+  async function rendered(path: string) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    return response.ok() ? response.text() : '';
+  }
   async function open(path = enEditor) {
     await enterEditor(page, path, title);
     await page.getByRole('button', { name: /^GitHub Releases(?:\s|$)/ })
@@ -34,6 +41,7 @@ test('GitHub Releases project settings persist through Tina without changing the
     await open();
     await expect(repository).toHaveValue('');
     await expectFlags([]);
+    expect(await rendered(overview)).not.toContain('data-release-widget=');
     await repository.fill('Example/CMS-Tool');
     for (const name of flags) await flag(name).check();
     await saveDocument(page);
@@ -41,6 +49,8 @@ test('GitHub Releases project settings persist through Tina without changing the
     await open();
     await expect(repository).toHaveValue('Example/CMS-Tool');
     await expectFlags(flags);
+    await expect.poll(() => rendered(overview)).toContain('data-release-widget="releaseHistory"');
+    await expect.poll(() => rendered(nested)).toContain('data-release-tag="v0-old"');
   });
 
   await test.step('Add literal filename filters and reopen saved values', async () => {
@@ -65,6 +75,10 @@ test('GitHub Releases project settings persist through Tina without changing the
       await open();
     }
     await expectFlags(flags);
+    await expect.poll(async () => {
+      const html = await rendered(nested);
+      return html.includes('cms-tool.rpm') && html.includes('cms-tool-linux.tar.gz') && !html.includes('cms-tool.zip');
+    }).toBe(true);
   });
 
   await test.step('Synchronization and display options are independent', async () => {
@@ -73,6 +87,10 @@ test('GitHub Releases project settings persist through Tina without changing the
     await saveDocument(page);
     await open();
     await expectFlags(flags.filter(name => name !== 'syncEnabled' && name !== 'showHistory'));
+    await expect.poll(async () => {
+      const html = await rendered(overview);
+      return html.includes('data-release-widget="releaseLatest"') && !html.includes('data-release-widget="releaseHistory"');
+    }).toBe(true);
     await expect(repository).toHaveValue('Example/CMS-Tool');
     await expect(rows).toHaveCount(2);
     await flag('syncEnabled').check();
@@ -92,5 +110,33 @@ test('GitHub Releases project settings persist through Tina without changing the
     await expectFlags(flags.filter(name => name !== 'showHistory'));
     await expect(rows).toHaveCount(2);
   });
+  await test.step('Add a release block through Page Builder and verify actual browser rendering', async () => {
+    await enterEditor(page, enEditor, title);
+    const blocks = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
+    await expect(blocks).toHaveCount(6);
+    await page.locator('[data-test="add-item-blocks"]').click();
+    const picker = page.getByRole('dialog').filter({ has: page.getByPlaceholder('Filter...') });
+    await expect(picker).toBeVisible();
+    await picker.getByPlaceholder('Filter...').fill('Latest release');
+    await picker.getByRole('button', { name: 'Publishing — Latest release', exact: true }).click();
+    await expect(blocks).toHaveCount(7);
+    await blocks.nth(6).getByText('Publishing — Latest release', { exact: true }).click();
+    await page.locator('input[name="blocks.6.title"]').fill('CMS added release version');
+    await page.locator('input[name="blocks.6.enabled"]').check();
+    await saveDocument(page);
+    await expect.poll(() => rendered(overview)).toContain('CMS added release version');
+    await page.goto(overview, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'CMS added release version' })).toBeVisible();
+    await expect(page.locator('[data-release-widget="releaseLatest"]')).toHaveCount(2);
+    await expect(page.locator('[data-release-notes]').first()).toContainText('<script>release-probe</script>');
+    await expect(page.locator('[data-release-notes] script')).toHaveCount(0);
+    await expect(page.locator('[data-release-widget="releaseDownloads"] a[href$="/cms-tool.zip"]')).toHaveCount(0);
+    await page.goto('/ru/projects/cms-russian-mini/docs/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'Последняя версия' })).toBeVisible();
+    await expect(page.locator('[data-release-widget="releaseLatest"] [data-release-tag]')).toHaveCount(1);
+    await expect(page.locator('[data-release-tag="v1-stable"]')).toBeVisible();
+    await expect(page.locator('[data-release-widget="releaseDownloads"]')).toHaveCount(0);
+  });
+  expect(await readFile('src/config/releases/example/cms-tool.json')).toEqual(originalSnapshot);
   expect(errors, 'Uncaught editor errors').toEqual([]);
 });
