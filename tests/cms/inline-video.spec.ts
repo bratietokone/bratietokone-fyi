@@ -6,7 +6,7 @@ const route = '/admin/index.html#/collections/edit/articlesEn/cms-archived';
 const source = 'src/content/articles/en/cms-archived.md';
 const ruSource = 'src/content/news/ru/cms-archived.md';
 
-test('Inline Markdown videos preserve editor links and activate independently', async ({ page, context, request }) => {
+test('Inline Markdown videos preserve editor links and activate independently', async ({ page, request }) => {
   test.setTimeout(180000);
   const external: string[] = [];
   const errors: string[] = [];
@@ -52,29 +52,28 @@ test('Inline Markdown videos preserve editor links and activate independently', 
   await expect(players.nth(1).locator('iframe').contentFrame().getByText('Local inline fixture')).toBeVisible();
   expect(external).toEqual([firstEmbed, secondEmbed]);
 
-  // A real visual-editor paste of a rich link, not a direct Markdown
-  // mutation or mocked GraphQL save.
+  // Use Tina's link dialog, not clipboard HTML: its paste handler can
+  // intentionally preserve only text. Verify a real anchor before saving.
   await enterEditor(page, route, title);
   const editable = page.locator('[contenteditable="true"]').filter({ hasText: 'CMS inline video conclusion.' });
   await expect(editable).toHaveCount(1);
   await expect(editable).toBeVisible();
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await editable.click();
   await editable.press('Control+End');
   await editable.press('Enter');
-  await page.evaluate(async () => {
-    const html = '<a href="https://youtu.be/ExampleID12">YouTube: CMS added inline video</a>';
-    await navigator.clipboard.write([new ClipboardItem({
-      'text/html': new Blob([html], { type: 'text/html' }),
-      'text/plain': new Blob(['YouTube: CMS added inline video'], { type: 'text/plain' }),
-    })]);
-  });
-  await page.keyboard.press('Control+V');
-  await expect(editable.getByText('YouTube: CMS added inline video', { exact: true })).toBeVisible();
+  await editable.press('Control+k');
+  const urlInput = page.locator('input[placeholder="Paste link"]:visible');
+  const displayInput = page.locator('input[placeholder="Text to display"]:visible');
+  await expect(urlInput).toBeVisible();
+  await urlInput.fill('https://youtu.be/ExampleID12');
+  await displayInput.fill('YouTube: CMS added inline video');
+  await page.getByRole('button', { name: 'OK', exact: true }).filter({ visible: true }).click({ timeout: 15000 });
+  const addedLink = editable.getByRole('link', { name: 'YouTube: CMS added inline video', exact: true });
+  await expect(addedLink).toHaveAttribute('href', 'https://youtu.be/ExampleID12');
   await saveDocument(page);
   await expect.poll(() => readFile(source, 'utf8')).toContain('[YouTube: CMS added inline video](https://youtu.be/ExampleID12)');
   await enterEditor(page, route, title);
-  await expect(editable.getByText('YouTube: CMS added inline video', { exact: true })).toBeVisible();
+  await expect(addedLink).toHaveAttribute('href', 'https://youtu.be/ExampleID12');
   await expect.poll(async () => {
     const response = await request.get(path);
     return response.ok() ? response.text() : '';
