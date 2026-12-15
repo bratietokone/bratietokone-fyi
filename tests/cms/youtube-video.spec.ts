@@ -23,8 +23,14 @@ test('Primary and Page Builder YouTube videos load only on explicit visitor acti
   const input = (field: string) => page.locator('input[name="primaryVideo.' + field + '"]');
   async function openVideo() {
     await open();
-    await page.getByRole('button', { name: 'Primary video', exact: true })
-      .and(page.locator('button:not([tabindex="-1"])')).click();
+    // Tina includes the object's help text in the accessible name of
+    // its group button. Match the label prefix, as for project settings.
+    if (!(await input('url').isVisible())) {
+      const group = page.getByRole('button', { name: /^Primary video(?:\s|$)/ })
+        .and(page.locator('button:not([tabindex="-1"])'));
+      await expect(group).toBeVisible();
+      await group.click({ timeout: 15000 });
+    }
     await expect(input('url')).toBeVisible();
   }
   async function show(path: string) {
