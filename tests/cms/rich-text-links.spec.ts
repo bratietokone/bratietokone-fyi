@@ -31,9 +31,17 @@ test('ordinary rich-text links survive three independent edit, save and reopen c
       phase = word + ' select paragraph';
       const slot = editable.getByText(placeholder, { exact: true });
       await expect(slot).toBeVisible();
+      // Slate's DOM selection synchronization is asynchronous. A browser
+      // Range alone does not establish that Plate has accepted the selection.
+      // Tina's portaled floating toolbar is rendered only for a nonempty,
+      // expanded editor selection (see use-floating-toolbar-state/hook).
+      const selectionToolbar = page.locator('[role="toolbar"][class~="absolute"][class~="z-[10799]"]');
       await slot.click();
       await page.keyboard.press('Home');
+      await expect(selectionToolbar).toBeHidden();
       await page.keyboard.press('Shift+End');
+      await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
+      await expect(selectionToolbar, 'Plate must acknowledge the selected paragraph before opening the link dialog').toBeVisible();
       await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
       phase = word + ' insert link';
       await page.keyboard.press('Control+k');
@@ -41,6 +49,10 @@ test('ordinary rich-text links survive three independent edit, save and reopen c
       const display = page.locator('input[placeholder="Text to display"]:visible');
       await expect(url).toBeVisible();
       await expect(display).toBeVisible();
+      // On the failed trace the native range contained the entire paragraph
+      // but this field was empty. Never overwrite that evidence and then
+      // accidentally insert a link at a collapsed editor selection.
+      await expect(display, 'The link dialog must capture the original selected text').toHaveValue(placeholder);
       // Match the successful manual interaction: send actual keyboard
       // events to Plate's floating link inputs rather than fill(), which
       // replaces the value without the per-character keyboard lifecycle.
