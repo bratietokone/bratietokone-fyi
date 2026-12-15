@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Planning baseline: 2026-12-14. This is the proposed delivery sequence for the agreed author-blog direction. All implementation items below are pending; the existing verified technical baseline remains [architecture](architecture.md). Each phase is split into focused PRs as needed and requires exact-head CI and maintainer approval before merge.
+Planning baseline: 2026-12-14. This is the proposed delivery sequence for the agreed author-blog direction. Implementation proceeds in focused PRs; status of completed slices is recorded below; the existing verified technical baseline remains [architecture](architecture.md). Each phase is split into focused PRs as needed and requires exact-head CI and maintainer approval before merge.
 
 ## 0. Preserve the baseline
 
@@ -23,13 +23,13 @@ Planning baseline: 2026-12-14. This is the proposed delivery sequence for the ag
 
 ## 3. Release snapshots
 
-- [ ] Agree on trigger, snapshot ownership/format, permissions and correction/removal policy.
-- [ ] Add release-only acquisition, normalized stable/prerelease snapshots, optional assets/history/notes presentation and manual resync.
-- [ ] Test with local synthetic API fixtures (no live credentials), including no change, outage, invalid input, draft/pre-release and shared locale snapshot. Only meaningful release changes should produce update proposals. CI remains mandatory for actual updates.
+- [x] Agree on manual synchronization for the initial version, snapshot ownership/format and correction/removal policy. Automatic release-event updates deferred; no cross-repository tokens or workflow needed.
+- [x] Add release-only acquisition, normalized stable/prerelease snapshots, optional assets/history/notes presentation and manual resync.
+- [x] Test with local synthetic API fixtures (no live credentials), including no change, outage, invalid input, draft/pre-release and shared locale snapshot. Only meaningful release changes should produce update proposals. CI remains mandatory for actual updates.
 
 ## 4. Article, video and editorial model
 
-- [ ] Extend Articles/News state and metadata, compatibility for existing drafts and publication dates; decide scheduling trigger and archived visibility policies.
+- [ ] Extend Articles/News state and metadata, compatibility for existing drafts and publication dates. Archive remains direct-linkable and indexed, excluded from active lists and feeds. Search archive inclusion optional; scheduling deferred.
 - [ ] Add reusable validated click-to-load YouTube/stream block and article primary/inline placement, safe fallback and video filter metadata.
 - [ ] Add localized category/tag/series management and publication-to-project references. Derive related content in both directions from one source.
 - [ ] Test CMS round trips, rendering, state filtering, localization, no third-party requests before playback and safe external content handling.
@@ -55,6 +55,6 @@ Planning baseline: 2026-12-14. This is the proposed delivery sequence for the ag
 
 ## Open decisions
 
-Final text and slogan, support platform/account selection, exact taxonomy/series field semantics, release synchronization trigger and permissions, archived search/feed treatment, scheduled publishing mechanism, project navigation depth UX, legacy route migration and final visual branding. Decide these at the relevant phase before committing to a contract. The ordering is a planning choice, not a fixed deadline; keep each feature independently testable and avoid implementing unrelated speculative features.
+Final text and slogan, support platform/account selection, exact taxonomy/series field semantics, optional future release-event synchronization and permissions, search archive filter UX, optional future scheduling mechanism, project navigation depth UX, legacy route migration and final visual branding. Decide these at the relevant phase before committing to a contract. The ordering is a planning choice, not a fixed deadline; keep each feature independently testable and avoid implementing unrelated speculative features.
 
 See [vision](vision.md), [site structure](site-structure.md), [content model](content-model.md), [editorial workflow](editorial-workflow.md), [integrations](integrations.md) and [design system](design-system.md).

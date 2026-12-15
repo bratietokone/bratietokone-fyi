@@ -11,6 +11,8 @@ export const en = {
     news: 'News',
     published: 'Published',
     updated: 'Updated',
+    archived: 'Archived material',
+    archivedDescription: 'This material is retained for reference. Its information may be outdated.',
     back: 'Back to publications',
     related: 'Related item',
     external: 'Read more at the source',

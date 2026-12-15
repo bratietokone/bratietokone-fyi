@@ -5,6 +5,7 @@ import { IconPickerField } from './fields/IconPickerField';
 import { projectAppearanceField } from './project-appearance';
 import { projectSupportField } from './project-support';
 import { projectReleasesField } from './project-releases';
+import { publicationFields } from './publication-fields';
 
 const seoFields = [
   { type: 'string', name: 'title', label: 'SEO title' },
@@ -182,13 +183,11 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
       format: 'md',
       fields: [
         ...commonFields,
-        { type: 'datetime', name: 'publishedAt', label: 'Published at', required: true },
-        { type: 'datetime', name: 'updatedAt', label: 'Updated at' },
+        ...publicationFields,
         { type: 'string', name: 'author', label: 'Author' },
         { type: 'string', name: 'category', label: 'Category' },
         { type: 'string', name: 'tags', label: 'Tags', list: true },
         { type: 'image', name: 'cover', label: 'Cover' },
-        { type: 'boolean', name: 'featured', label: 'Featured' },
         { type: 'rich-text', name: 'body', label: 'Body', isBody: true },
       ] as any,
     },
@@ -199,7 +198,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
       format: 'md',
       fields: [
         ...commonFields,
-        { type: 'datetime', name: 'publishedAt', label: 'Published at', required: true },
+        ...publicationFields,
         { type: 'string', name: 'category', label: 'Category' },
         { type: 'string', name: 'tags', label: 'Tags', list: true },
         { type: 'image', name: 'image', label: 'Image' },
