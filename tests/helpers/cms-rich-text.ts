@@ -1,6 +1,53 @@
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { expect } from './cms-browser';
 
+// slate-react@0.114.2 applies native selectionchange through a 0ms debounce
+// and a 100ms throttle (Editable, onDOMSelectionChange). A visible floating
+// toolbar can describe an intermediate drag range, not the final range.
+// Observe the exact native selection through a quiet window longer than
+// the throttle; restart the observation on selectionchange or range change.
+// No editor mutations, fixed sleeps, or repeated input attempts.
+async function waitForSettledSelection(editable: Locator, expected: string) {
+  const state = await editable.evaluate((element, expectedText) => new Promise<{
+    settled: boolean; text: string; focused: boolean; changes: number;
+  }>(resolve => {
+    const quietWindowMs = 200;
+    const deadline = performance.now() + 5000;
+    let lastChange = performance.now();
+    let changes = 0;
+    let previous: { anchor: Node | null; focus: Node | null; start: number; end: number } | undefined;
+    const onChange = () => { lastChange = performance.now(); changes += 1; };
+    document.addEventListener('selectionchange', onChange);
+    const observe = () => {
+      const now = performance.now();
+      const selection = window.getSelection();
+      const focused = document.activeElement === element;
+      const text = selection?.toString() ?? '';
+      const inside = !!selection?.anchorNode && !!selection.focusNode &&
+        element.contains(selection.anchorNode) && element.contains(selection.focusNode);
+      const current = { anchor: selection?.anchorNode ?? null, focus: selection?.focusNode ?? null,
+        start: selection?.anchorOffset ?? -1, end: selection?.focusOffset ?? -1 };
+      if (!previous || current.anchor !== previous.anchor || current.focus !== previous.focus ||
+        current.start !== previous.start || current.end !== previous.end) {
+        lastChange = now;
+        previous = current;
+      }
+      const exact = focused && inside && text === expectedText &&
+        selection?.isCollapsed === (expectedText.length === 0);
+      if (!exact) lastChange = now;
+      const settled = exact && now - lastChange >= quietWindowMs;
+      if (settled || now >= deadline) {
+        document.removeEventListener('selectionchange', onChange);
+        resolve({ settled, text, focused, changes });
+      } else {
+        requestAnimationFrame(observe);
+      }
+    };
+    requestAnimationFrame(observe);
+  }), expected);
+  expect(state.settled, 'Native selection must stay exact and focused across Slate selectionchange throttle: ' + JSON.stringify(state)).toBe(true);
+}
+
 // Keep the real Tina editor interaction identical across publication tests.
 // This helper uses only visible UI and native keyboard events.
 export async function insertRichTextLink({ page, editable, placeholder, label, href, testInfo, diagnosticName, onPhase }: {
@@ -20,7 +67,7 @@ export async function insertRichTextLink({ page, editable, placeholder, label, h
   await slot.scrollIntoViewIfNeeded();
   await slot.click();
   await expect(editable).toBeFocused();
-  await expect.poll(() => page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(true);
+  await waitForSettledSelection(editable, '');
   await expect(selectionToolbar).toBeHidden();
   const bounds = await slot.evaluate((element, expected) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -51,7 +98,7 @@ export async function insertRichTextLink({ page, editable, placeholder, label, h
     await page.mouse.up();
   }
   try {
-    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
+    await waitForSettledSelection(editable, placeholder);
     await expect(selectionToolbar, 'Plate must acknowledge the selected paragraph before opening the link dialog').toBeVisible();
     await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(placeholder);
   } catch (error) {
