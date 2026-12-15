@@ -52,16 +52,20 @@ test('Inline Markdown videos preserve editor links and activate independently', 
   await expect(players.nth(1).locator('iframe').contentFrame().getByText('Local inline fixture')).toBeVisible();
   expect(external).toEqual([firstEmbed, secondEmbed]);
 
-  // Use Tina's link dialog, not clipboard HTML: its paste handler can
-  // intentionally preserve only text. Verify a real anchor before saving.
+  // Convert a separate, existing text paragraph into a link using
+  // Tina's native link dialog. Selecting text explicitly avoids depending
+  // on the rich-text editor's document-end and empty-block behavior.
   await enterEditor(page, route, title);
   const editable = page.locator('[contenteditable="true"]').filter({ hasText: 'CMS inline video conclusion.' });
   await expect(editable).toHaveCount(1);
   await expect(editable).toBeVisible();
-  await editable.click();
-  await editable.press('Control+End');
-  await editable.press('Enter');
-  await editable.press('Control+k');
+  const slot = editable.getByText('CMS video slot.', { exact: true });
+  await expect(slot).toBeVisible();
+  await slot.click();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+End');
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('CMS video slot.');
+  await page.keyboard.press('Control+k');
   const urlInput = page.locator('input[placeholder="Paste link"]:visible');
   const displayInput = page.locator('input[placeholder="Text to display"]:visible');
   await expect(urlInput).toBeVisible();
@@ -71,13 +75,20 @@ test('Inline Markdown videos preserve editor links and activate independently', 
   const addedLink = editable.getByRole('link', { name: 'YouTube: CMS added inline video', exact: true });
   await expect(addedLink).toHaveAttribute('href', 'https://youtu.be/ExampleID12');
   await saveDocument(page);
-  await expect.poll(() => readFile(source, 'utf8')).toContain('[YouTube: CMS added inline video](https://youtu.be/ExampleID12)');
+  // A URL substring alone is insufficient: a link next to other text
+  // in the same paragraph intentionally does not become a player.
+  const standaloneSource = /(?:^|\r?\n\r?\n)\[YouTube: CMS added inline video\]\(https:\/\/youtu\.be\/ExampleID12\)[ \t]*(?:\r?\n\r?\n|\r?\n?$)/;
+  await expect.poll(() => readFile(source, 'utf8'), { message: 'Tina must save the video as its own Markdown paragraph' }).toMatch(standaloneSource);
+  const saved = await readFile(source, 'utf8');
+  expect(saved).toContain('CMS inline video conclusion.');
+  expect(saved).not.toContain('CMS video slot.');
   await enterEditor(page, route, title);
   await expect(addedLink).toHaveAttribute('href', 'https://youtu.be/ExampleID12');
+  const standaloneHtml = /<p(?:\s[^>]*)?>\s*<a\b[^>]*\bhref="https:\/\/youtu\.be\/ExampleID12"[^>]*>\s*YouTube: CMS added inline video\s*<\/a>\s*<\/p>/;
   await expect.poll(async () => {
-    const response = await request.get(path);
+    const response = await request.get(path, { maxRedirects: 0 });
     return response.ok() ? response.text() : '';
-  }).toContain('YouTube: CMS added inline video');
+  }, { message: 'Astro must render the saved link as a standalone paragraph before client enhancement' }).toMatch(standaloneHtml);
   const before = external.length;
   await show(path);
   await expect(players).toHaveCount(3);

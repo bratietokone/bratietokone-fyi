@@ -369,7 +369,7 @@ try {
     assert.match(inlineArticle, /data-inline-video-template/);
     assert.match(inlineArticle, /YouTube: CMS first inline video/);
     assert.match(inlineArticle, /YouTube: CMS second inline video/);
-    assert.match(inlineArticle, /YouTube: CMS added inline video/);
+    assert.match(inlineArticle, /<p(?:\s[^>]*)?>\s*<a\b[^>]*\bhref="https:\/\/youtu\.be\/ExampleID12"[^>]*>\s*YouTube: CMS added inline video\s*<\/a>\s*<\/p>/);
     assert.match(inlineArticle, /href="https:\/\/youtu\.be\/ExampleID12"/);
     assert.doesNotMatch(inlineArticle, /<iframe\b/);
     const inlineNews = await readFile(join(workspace.directory, 'dist/ru/news/cms-archived/index.html'), 'utf8');

@@ -144,6 +144,7 @@ fixtures.set(inlineArticlePath, fixtures.get(inlineArticlePath) + [
   '> [YouTube: CMS quoted link](https://youtu.be/ExampleID09)', '',
   '```md', '[YouTube: CMS code example](https://youtu.be/ExampleID10)', '```', '',
   'CMS inline video conclusion.', '',
+  'CMS video slot.', '',
 ].join('\n'));
 const inlineNewsPath = 'src/content/news/ru/cms-archived.md';
 fixtures.set(inlineNewsPath, fixtures.get(inlineNewsPath) +
