@@ -12,6 +12,7 @@ export const ru = {
     published: 'Опубликовано',
     updated: 'Обновлено',
     contents: 'Содержание',
+    attachments: 'Прикреплённые файлы',
     copyCode: 'Копировать код',
     codeCopied: 'Скопировано',
     copyFailed: 'Не удалось скопировать код. Выделите и скопируйте текст вручную.',

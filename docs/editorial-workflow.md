@@ -31,7 +31,13 @@ Use Markdown as the main article content, with optional Page Builder blocks belo
 
 Articles have an optional Show table of contents switch (off by default); the generated outline uses the exact rendered H2–H4 heading IDs, with no duplicate slug generation and no client script required. Markdown tables, quotations and fenced code use Astro's existing Markdown pipeline. Code blocks in the publication body keep Astro's built-in syntax highlighting and offer a localized Copy code button when the Clipboard API is available. The button copies only code text and reports success or failure; unsupported browsers retain selectable code. No new runtime dependency or external service is needed. Supplemental blocks are outside the prose and outline.
 
-Public file attachments require a separately validated public-asset contract. Inline/primary video, attachment editing, taxonomy and relationships follow in separate slices.
+## Public file attachments
+
+Add reviewed files locally under `public/downloads/` (optionally in named subdirectories), then add their literal `/downloads/...` paths in the Attachments list in either Articles or News in Tina. The display label and description are optional; the filename and exact byte size are derived at build time. The list preserves editor order, shares files across translations without duplicating them, and renders after the Markdown body. Removing a reference does not delete the file. The editor manages references, not binary uploads; the existing image media manager is unchanged.
+
+Allowed suffixes: txt, md, csv, json, toml, yaml, yml, ini, conf, sh, py, rs, patch, diff, pdf, zip, tar.gz. Names are literal ASCII letters, digits, dots, underscores or hyphens; directory names do not contain dots. No external URL, traversal, percent encoding, hidden file, symlink, active HTML/SVG or executable binary extension. The prebuild check validates the entire downloads tree; a missing or non-regular referenced file on a generated publication fails rendering/build. Duplicate paths in one publication fail schema validation. Download links are ordinary same-origin links with the HTML download attribute.
+
+Everything under public/downloads is publicly served independently of publication state, including unreferenced files. Do not add confidential files, draft-only assets, unreviewed archives or secrets. Extension validation is not content or malware scanning. Review file contents, metadata, licensing and archive members before committing. For software release packages use the GitHub Releases integration instead of duplicating binaries. Run `npm run attachments:check` to validate the directory locally. Inline/primary video, taxonomy and relationships follow in separate slices.
 
 ## Languages
 
