@@ -354,3 +354,10 @@ The editor helper starts a fresh document before each explicit editor navigation
 ### Development content-write stability
 
 The Astro development server configures Vite's file watcher to wait for a stable file size (500 ms, polled every 50 ms) before emitting write events. This mitigates incomplete frontmatter reads during Tina's local file rewrites, which can otherwise leave the content store serving the preceding revision. This applies to normal local editing and the isolated browser suite, not the static build. The project appearance browser scenario checks actual rendered tokens after each save and reports observed tokens and HTTP status on failure. Schema validation, timeouts and strict static rebuild checks remain intact.
+
+
+## Rich-text link stability probe
+
+The standalone `rich-text-links.spec.ts` scenario exercises three consecutive ordinary link insertions through Tina's native Ctrl+K dialog, with selection, saving, reopening, persisted Markdown and public render checks. No YouTube renderer or live external requests are involved. It is part of the full required editor suite and records bounded per-phase diagnostics for unexpected browser exceptions. No exception filtering, retries or screenshot acceptance is used.
+
+For local diagnosis only, run `npm run test:cms:editor -- --link-probe` on a committed revision. It uses the same isolated workspace and pinned browser, runs only the link scenario, verifies the exact modified fixture and builds the saved content again. It cannot run with `--visual` or in CI, where the complete suite remains mandatory. Compare the same probe on the baseline and candidate dependency graphs; a passing candidate alone is not proof of a causal fix.

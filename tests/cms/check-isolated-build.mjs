@@ -15,6 +15,11 @@ import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../h
 
 const editor = process.argv.includes('--editor');
 const visual = process.argv.includes('--visual');
+const linkProbe = process.argv.includes('--link-probe');
+const linkProbePath = 'src/content/news/en/cms-archived.md';
+if (linkProbe && (!editor || visual || process.env.CI)) {
+  throw new Error('--link-probe is local-only, requires --editor and cannot be combined with --visual');
+}
 if (visual && !editor) throw new Error('--visual requires --editor; use npm run test:visual for standalone checks');
 if (visual) await clearVisualOutputs(repositoryRoot);
 let browserExecutable;
@@ -134,17 +139,32 @@ try {
     try {
       // Run the pinned Playwright package and test files in the exported source.
       await group.run(join(workspace.directory, 'node_modules', '.bin', 'playwright'),
-        ['test', '--config', 'playwright.cms.config.ts'],
+        ['test', '--config', 'playwright.cms.config.ts', ...(linkProbe ? ['rich-text-links.spec.ts'] : [])],
         { CMS_BROWSER_EXECUTABLE: browserExecutable });
     } finally {
       await stopServers();
     }
+    if (linkProbe) {
+      assert.equal(contentStatus(workspace.directory).trim(), 'M ' + linkProbePath);
+      await npm(['run', 'build']);
+      const html = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
+      for (const word of ['one', 'two', 'three']) {
+        assert.match(html, new RegExp('<a\\b[^>]*href="https://example\\.invalid/link-' + word + '"[^>]*>CMS saved link ' + word + '</a>'));
+      }
+      console.log('[cms] Focused rich-text probe and fresh static build verified');
+    }
+  }
+  if (editor && !linkProbe) {
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md'].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', linkProbePath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en].sort());
     await npm(['run', 'build']);
+    const linkProbeHtml = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
+    for (const word of ['one', 'two', 'three']) {
+      assert.match(linkProbeHtml, new RegExp('<a\\b[^>]*href="https://example\\.invalid/link-' + word + '"[^>]*>CMS saved link ' + word + '</a>'));
+    }
     // The saved release settings must survive the independent clean build;
     // no API acquisition is needed for either locale.
     const projectReleaseSource = await readFile(join(workspace.directory, 'src/content/projects/en/cms-mini.md'), 'utf8');
