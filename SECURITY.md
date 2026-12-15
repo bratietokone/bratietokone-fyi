@@ -14,6 +14,7 @@ Include a description, affected revision, reproduction steps and impact. Do not 
 - The production website is static; the local TinaCMS editor is not published.
 - Production publication requires the exact public artifact from a successful full CI run on `main`. Never introduce an independent path that bypasses validation.
 - A draft in this public Git repository is not confidential, even if excluded from the generated website.
+- Files under `public/downloads/` are published directly, regardless of editorial status or references. Review their contents, archive members, metadata and licenses before committing. The download path/type guard does not inspect malware or prove that a file is safe. Do not use this directory for private drafts, credentials or unreviewed files.
 
 The tracked-tree check is a small preventive guard, not a substitute for a dedicated secret scanner or a security audit. If a secret is committed, revoke or rotate it promptly; removing it from the latest revision is not sufficient.
 

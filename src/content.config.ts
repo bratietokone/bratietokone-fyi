@@ -6,6 +6,7 @@ import { pageBlockSchema } from './widgets/schema';
 import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 import { isSupportId, supportModes } from './lib/support';
 import { publicationStates, publicationDateIssues, type PublicationDates } from './lib/publication-state';
+import { isAttachmentPath } from './lib/attachment-path.mjs';
 import { isReleaseRepository, isAssetSuffix, maxAssetFilters, releaseFlags } from './lib/releases/project-settings';
 
 const seoSchema = z.object({
@@ -129,7 +130,15 @@ const services = defineCollection({
 // Tina may omit or clear optional datetime fields. Do not coerce null to
 // 1970-01-01. Public dates are required by the shared editorial rule below.
 const editorialDate = z.preprocess(value => value === '' || value === null ? undefined : value, z.coerce.date().optional());
+const publicationAttachments = z.array(z.object({
+  path: z.string().refine(isAttachmentPath, 'Use an allowed /downloads/ file path'),
+  label: z.string().nullish(),
+  description: z.string().nullish(),
+})).nullish().transform(value => value ?? []).refine(
+  items => new Set(items.map(item => item.path)).size === items.length, 'Duplicate attachment path',
+);
 const editorialFields = {
+  attachments: publicationAttachments,
   editorialState: z.union([z.enum(publicationStates), z.literal('')]).nullish(),
   createdAt: editorialDate,
   publishedAt: editorialDate,

@@ -1,0 +1,24 @@
+---
+import { t } from '../../i18n';
+import type { Locale } from '../../i18n/config';
+import type { ResolvedAttachment } from '../../lib/attachment-files.mjs';
+
+interface Props { locale: Locale; attachments: ResolvedAttachment[] }
+const { locale, attachments } = Astro.props;
+const labels = t(locale).publications;
+const bytes = new Intl.NumberFormat(locale, { style: 'unit', unit: 'byte', unitDisplay: 'short' });
+---
+{attachments.length > 0 && (
+  <section data-publication-attachments aria-label={labels.attachments} class="mt-8 rounded-xl border border-theme bg-surface p-5">
+    <h2 class="mb-3 text-lg font-semibold text-heading">{labels.attachments}</h2>
+    <ul class="space-y-3">
+      {attachments.map(file => (
+        <li class="break-words">
+          <a href={file.href} download={file.name} class="font-medium text-link hover:underline">{file.label}</a>
+          <div class="mt-1 text-xs text-muted">{file.name} · {bytes.format(file.size)}</div>
+          {file.description && <p class="mt-1 text-sm text-muted">{file.description}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

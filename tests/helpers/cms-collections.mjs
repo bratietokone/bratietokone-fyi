@@ -1,4 +1,4 @@
-import { realpath, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 
 export const collectionPagePaths = Object.freeze({
@@ -131,6 +131,14 @@ for (const kind of ['articles', 'news']) {
     ].join('\n'));
   }
 }
+// The news fixture has one preinstalled attachment; the article editor
+// scenario adds and removes links to the same reviewed public files.
+const newsPath = 'src/content/news/en/cms-detail.md';
+fixtures.set(newsPath, fixtures.get(newsPath).replace('\n---\n', '\nattachments:\n  - path: /downloads/cms-fixture/example.txt\n    label: CMS news attachment\n---\n'));
+const russianArticlePath = 'src/content/articles/ru/cms-created.md';
+fixtures.set(russianArticlePath, fixtures.get(russianArticlePath).replace('\n---\n', '\nattachments:\n  - path: /downloads/cms-fixture/example.txt\n    label: Пример файла\n---\n'));
+fixtures.set('public/downloads/cms-fixture/example.txt', 'Synthetic public attachment.\n');
+fixtures.set('public/downloads/cms-fixture/config.toml', 'enabled = true\n');
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 
 // Fixed paths, exclusive creation, no writes into the active checkout.
@@ -140,6 +148,7 @@ export async function installCmsCollectionFixtures(workspace) {
   if (directory !== await realpath(join(workspace.root, 'source'))) {
     throw new Error('Expected the exported CMS collection workspace');
   }
+  await mkdir(join(directory, 'public/downloads/cms-fixture'));
   for (const [path, content] of fixtures) {
     const destination = join(directory, path);
     if (await realpath(dirname(destination)) !== dirname(destination)) {

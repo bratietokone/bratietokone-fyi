@@ -12,6 +12,7 @@ export const en = {
     published: 'Published',
     updated: 'Updated',
     contents: 'Table of contents',
+    attachments: 'Attachments',
     copyCode: 'Copy code',
     codeCopied: 'Copied',
     copyFailed: 'Could not copy code. Select and copy the text manually.',
