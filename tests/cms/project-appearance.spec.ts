@@ -38,15 +38,22 @@ test('project accent palettes persist through Tina and apply to the entire mini-
     }, { message: 'Rendered project accent tokens at ' + path }).toEqual({
       status: 200, light: lightValue, dark: darkValue,
     });
-    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(response?.ok(), 'Project preview HTTP status at ' + path).toBe(true);
     await expect(page.locator('main')).toBeVisible();
     for (const [scheme, expected, background] of [
       ['light', lightValue, '#ffffff'], ['dark', darkValue, '#08090a'],
     ] as const) {
       await page.emulateMedia({ colorScheme: scheme });
+      // Vite may replace the development document during an HMR reload.
+      // Web-first locator assertions reacquire the current document instead
+      // of evaluating against a destroyed execution context. Scope the CSS
+      // assertion to the requested theme and preserve the exact token value.
       await expect(root).toHaveAttribute('data-theme', scheme);
-      await expect.poll(() => root.evaluate(el => getComputedStyle(el).getPropertyValue('--aw-color-primary').trim())).toBe(expected);
+      await expect(page.locator('html[data-theme="' + scheme + '"]'))
+        .toHaveCSS('--aw-color-primary', new RegExp('^\\s*' + expected + '\\s*$'));
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', background);
+      await expect(page).toHaveURL(new URL(path, 'http://127.0.0.1:4329').href);
     }
   }
 
