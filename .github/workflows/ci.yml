@@ -72,6 +72,15 @@ jobs:
       - name: Verify isolated Tina editor, fixed functional and visual regression
         id: isolated
         run: npm run test:cms:editor -- --visual
+      - name: Upload isolated synthetic editor failure diagnostics
+        if: ${{ failure() && steps.isolated.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: isolated-editor-failure-report
+          path: test-results/cms-ci-*/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload fixed-content visual regression differences and report
         if: ${{ failure() && steps.isolated.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -152,15 +152,16 @@ try {
   if (editor) {
     const stopServers = await startCmsServers(workspace, group);
     try {
-      // Keep diagnostic artifacts outside the disposable checkout only for
-      // the explicitly selected local probe. Never export real content.
+      // Preserve diagnostics outside the disposable checkout. All browser
+      // documents come from the isolated synthetic fixture, not real content.
       const probeArgs = [];
-      if (linkProbe) {
+      if (linkProbe || process.env.CI) {
         const reportRoot = join(repositoryRoot, 'test-results');
         await mkdir(reportRoot, { recursive: true });
-        const report = await mkdtemp(join(reportRoot, 'rich-text-probe-'));
-        console.log('[cms] Persistent synthetic link-probe trace: ' + report);
-        probeArgs.push('rich-text-links.spec.ts', ...(inlineProbe ? ['inline-video.spec.ts'] : []), '--trace', 'on', '--output', report);
+        const report = await mkdtemp(join(reportRoot, linkProbe ? 'rich-text-probe-' : 'cms-ci-'));
+        console.log('[cms] Persistent synthetic editor diagnostics: ' + report);
+        if (linkProbe) probeArgs.push('rich-text-links.spec.ts', ...(inlineProbe ? ['inline-video.spec.ts'] : []));
+        probeArgs.push('--trace', linkProbe ? 'on' : 'retain-on-failure', '--output', report);
       }
       // Run the pinned Playwright package and test files in the exported source.
       await group.run(join(workspace.directory, 'node_modules', '.bin', 'playwright'),
