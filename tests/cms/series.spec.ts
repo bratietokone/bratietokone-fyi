@@ -24,7 +24,8 @@ test('series creation, mixed references, manual order and public navigation pers
   const nav = page.locator('[data-publication-series="en/cms-series"]');
 
   async function addPublication(count: number, label: string) {
-    await add.click();
+    await expect(add).toBeVisible({ timeout: 15000 });
+    await add.click({ timeout: 15000 });
     await expect(rows).toHaveCount(count);
     if (!(await emptyRef.isVisible())) await rows.nth(count - 1).getByText('Publication', { exact: true }).click();
     await emptyRef.click();
@@ -32,7 +33,17 @@ test('series creation, mixed references, manual order and public navigation pers
     await expect(page.getByRole('option').filter({ hasText: 'CMS Russian article' })).toHaveCount(0);
     const option = page.getByRole('option').filter({ hasText: label });
     await expect(option).toHaveCount(1);
-    await option.click();
+    await option.click({ timeout: 15000 });
+    // Selecting a reference leaves Tina inside the nested list-item form.
+    // Return through its breadcrumb before adding the next publication.
+    // Observed in the failure trace from CI 50122555397.
+    const parent = page.getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('button', { name: 'Create New', exact: true });
+    await expect(parent).toBeVisible({ timeout: 15000 });
+    await parent.click({ timeout: 15000 });
+    await expect(title).toBeVisible();
+    await expect(add).toBeVisible();
+    await expect(rows).toHaveCount(count);
   }
 
   async function show(path: string, label: string) {
