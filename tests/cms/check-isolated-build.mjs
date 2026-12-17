@@ -8,7 +8,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
-import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths } from '../helpers/cms-collections.mjs';
+import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths } from '../helpers/cms-collections.mjs';
 import { installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
@@ -39,7 +39,7 @@ const protectedPaths = [...new Set([
   supportPath, ...supportPages, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-  russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths,
+  russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths,
 ])].map((path) => join(repositoryRoot, path));
 // The real site may already have Russian pages or even matching fixture slugs.
 // Capture their original bytes (or absence) instead of requiring them not to exist.
@@ -187,7 +187,7 @@ try {
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
         siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
-        'M ' + collectionPagePaths.en].sort());
+        'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path)].sort());
     await npm(['run', 'build']);
     const linkProbeHtml = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
     for (const word of ['one', 'two', 'three']) {
@@ -445,6 +445,18 @@ try {
     assert.doesNotMatch(ruReading, /data-article-toc|CMS added article note|data-primary-video/);
     assert.match(ruReading, /Прикреплённые файлы/);
     assert.match(ruReading, /Пример файла/);
+    for (const kind of ['articles', 'news']) {
+      const taxonomyHtml = await readFile(join(workspace.directory, 'dist', kind, 'cms-taxonomy/index.html'), 'utf8');
+      assert.match(taxonomyHtml, /CMS renamed category/);
+      assert.match(taxonomyHtml, /CMS renamed tag/);
+      assert.doesNotMatch(taxonomyHtml, /src\/content\/(?:categories|tags)\//);
+      const markdown = await readFile(join(workspace.directory, 'src/content', kind, 'en/cms-taxonomy.md'), 'utf8');
+      assert.match(markdown, /src\/content\/categories\/en\/cms-taxonomy-category\.md/);
+      assert.match(markdown, /src\/content\/tags\/en\/cms-taxonomy-tag\.md/);
+    }
+    assert.match(ruReading, /Инженерия/);
+    assert.match(ruReading, /Тест/);
+    assert.doesNotMatch(ruReading, /CMS renamed category|CMS renamed tag/);
     const newsDetail = await readFile(join(workspace.directory, 'dist/news/cms-created/index.html'), 'utf8');
     assert.match(newsDetail, /href="https:\/\/example\.invalid\/cms-news"/);
     const ruNewsDetail = await readFile(join(workspace.directory, 'dist/ru/news/cms-created/index.html'), 'utf8');

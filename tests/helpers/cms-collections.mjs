@@ -185,6 +185,24 @@ for (const [locale, category, tag] of [['en', 'Engineering', 'Test'], ['ru', 'И
   fixtures.set('src/content/tags/' + locale + '/test.md',
     ['---', 'title: ' + tag, 'translationKey: test', '---', ''].join('\n'));
 }
+// Dedicated archived taxonomy publications leave all active-listing and
+// rich-text scenarios independent of taxonomy editor changes.
+for (const kind of ['articles', 'news']) {
+  fixtures.set('src/content/' + kind + '/en/cms-taxonomy.md', [
+    '---', 'title: CMS taxonomy ' + kind, 'translationKey: cms-taxonomy',
+    'editorialState: archived', 'publishedAt: 2024-06-01T00:00:00.000Z',
+    ...(kind === 'articles' ? ['category: src/content/categories/en/engineering.md',
+      'tags:', '  - tag: src/content/tags/en/test.md'] : []),
+    '---', '', 'Synthetic taxonomy test publication.', '',
+  ].join('\n'));
+}
+export const taxonomyEditedPaths = Object.freeze([
+  'src/content/articles/en/cms-taxonomy.md', 'src/content/news/en/cms-taxonomy.md',
+]);
+export const taxonomyCreatedPaths = Object.freeze([
+  'src/content/categories/en/cms-taxonomy-category.md',
+  'src/content/tags/en/cms-taxonomy-tag.md',
+]);
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 
 // Fixed paths, exclusive creation, no writes into the active checkout.
