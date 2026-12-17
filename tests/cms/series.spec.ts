@@ -1,0 +1,100 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, enterEditor, saveDocument, waitForCreatedDocumentList } from '../helpers/cms-browser';
+import { moveBefore } from '../helpers/cms-sortable';
+
+const admin = '/admin/index.html#/collections/';
+const file = 'src/content/series/en/cms-series.md';
+const article = 'src/content/articles/en/cms-older.md';
+const news = 'src/content/news/en/cms-detail.md';
+const archived = 'src/content/articles/en/cms-archived.md';
+const ru = 'src/content/series/ru/cms-secondary.md';
+
+test('series creation, mixed references, manual order and public navigation persist', async ({ page, request }) => {
+  test.setTimeout(240000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const title = page.locator('input[name="title"]');
+  const filename = page.locator('input[name="filename"]');
+  const status = page.locator('select[name="status"]');
+  const add = page.locator('[data-test="add-item-items"]');
+  const rows = page.locator('[data-test="list-items"] [aria-roledescription="sortable"]');
+  const emptyRef = page.locator('button[role="combobox"]:visible').filter({ hasText: 'Choose an option...' });
+  const snapshots = await Promise.all([article, news, archived, ru].map(path => readFile(path)));
+  const open = () => enterEditor(page, admin + 'edit/seriesEn/cms-series', title);
+  const nav = page.locator('[data-publication-series="en/cms-series"]');
+
+  async function addPublication(count: number, label: string) {
+    await add.click();
+    await expect(rows).toHaveCount(count);
+    if (!(await emptyRef.isVisible())) await rows.nth(count - 1).getByText('Publication', { exact: true }).click();
+    await emptyRef.click();
+    await expect(page.getByPlaceholder('Search reference...')).toBeVisible();
+    await expect(page.getByRole('option').filter({ hasText: 'CMS Russian article' })).toHaveCount(0);
+    const option = page.getByRole('option').filter({ hasText: label });
+    await expect(option).toHaveCount(1);
+    await option.click();
+  }
+
+  async function show(path: string, label: string) {
+    await expect.poll(async () => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      return response.ok() && (await response.text()).includes(label);
+    }).toBe(true);
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(response?.ok()).toBe(true);
+    await expect(nav.getByRole('heading', { name: label })).toBeVisible();
+  }
+
+  await enterEditor(page, admin + 'new/seriesEn', title);
+  await title.fill('CMS reading series');
+  await page.locator('input[name="translationKey"]').fill('cms-series');
+  await page.locator('textarea[name="description"]').fill('Synthetic reading series.');
+  await status.selectOption('ongoing');
+  if (!(await filename.isEnabled())) await filename.locator('..').click();
+  await filename.fill('cms-series');
+  await addPublication(1, 'CMS older article');
+  await addPublication(2, 'CMS reference news');
+  await addPublication(3, 'CMS archived en articles');
+  await saveDocument(page);
+  await waitForCreatedDocumentList(page, 'seriesEn');
+  await expect.poll(() => readFile(file, 'utf8')).toContain(archived);
+
+  await show('/articles/cms-older/', 'CMS reading series');
+  await expect(nav.locator('[data-series-position]')).toHaveText('1 / 2');
+  await expect(nav.locator('[data-series-next]')).toHaveAttribute('href', '/news/cms-detail/');
+  await expect(nav.locator('[data-series-previous]')).toHaveCount(0);
+  await expect(page.locator('[data-publication-series]')).toHaveCount(2);
+
+  await open();
+  await expect(rows).toHaveCount(3);
+  await moveBefore(page, rows.filter({ hasText: 'news/en/cms-detail.md' }), rows.filter({ hasText: 'articles/en/cms-older.md' }));
+  await title.fill('CMS edited series');
+  await status.selectOption('completed');
+  await saveDocument(page);
+  await expect.poll(async () => {
+    const source = await readFile(file, 'utf8');
+    return source.indexOf(news) >= 0 && source.indexOf(news) < source.indexOf(article) && source.includes('status: completed');
+  }).toBe(true);
+  await open();
+  await expect(status).toHaveValue('completed');
+  await expect(rows.first()).toContainText('news/en/cms-detail.md');
+
+  await show('/articles/cms-older/', 'CMS edited series');
+  await expect(nav).toContainText('Completed');
+  await expect(nav.locator('[data-series-position]')).toHaveText('2 / 2');
+  await expect(nav.locator('[data-series-previous]')).toHaveAttribute('href', '/news/cms-detail/');
+  await expect(nav.locator('[data-series-next]')).toHaveCount(0);
+  await nav.locator('[data-series-previous]').click();
+  await expect(page).toHaveURL(/\/news\/cms-detail\/$/);
+  await expect(nav.locator('[data-series-next]')).toHaveAttribute('href', '/articles/cms-older/');
+
+  await page.goto('/articles/cms-archived/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-publication-archived]')).toBeVisible();
+  await expect(page.locator('[data-publication-series]')).toHaveCount(0);
+  await page.goto('/ru/articles/cms-created/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-publication-series="ru/cms-secondary"]')).toContainText('Русская серия');
+  await expect(page.locator('[data-series-previous]')).toHaveAttribute('href', '/ru/news/cms-created/');
+  await expect(nav).toHaveCount(0);
+  expect(await Promise.all([article, news, archived, ru].map(path => readFile(path)))).toEqual(snapshots);
+  expect(errors, 'Uncaught editor or page errors').toEqual([]);
+});

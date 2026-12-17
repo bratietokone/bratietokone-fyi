@@ -9,6 +9,7 @@ import { publicationFields } from './publication-fields';
 import { publicationAttachmentsField } from './publication-attachments';
 import { primaryVideoField } from './publication-video';
 import { taxonomyCollections, publicationTaxonomyFields } from './taxonomy';
+import { seriesCollection } from './series';
 
 const publicationBodyField = {
   type: 'rich-text', name: 'body', label: 'Body', isBody: true,
@@ -119,6 +120,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
   return [
     ...pageCollections,
     ...taxonomyCollections(locale, label),
+    seriesCollection(locale, label),
     {
       label: `Projects — ${label}`,
       name: `projects${suffix}`,
