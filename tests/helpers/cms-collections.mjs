@@ -106,12 +106,15 @@ fixtures.set('src/content/projects/en/cms-regular.md',
   record('projects', 'cms-regular', 'CMS regular project'));
 fixtures.set('src/content/articles/en/cms-older.md',
   record('articles', 'cms-older', 'CMS older article') + [
-    '', '[YouTube: CMS blog inline video](https://youtu.be/ExampleID05)', '',
     '', '### CMS nested heading', '', 'A technical example.', '', '## CMS second section', '',
     '```js', "const value = '<example>';",
     'console.log(value);', '```', '',
     '| Name | Value |', '| --- | --- |', '| Test | Example |', '',
   ].join('\n'));
+// Keep the inline-video feed fixture separate from the primary-video editor scenario.
+fixtures.set('src/content/articles/en/cms-blog-inline.md',
+  record('articles', 'cms-blog-inline', 'CMS blog inline article') +
+  '\n[YouTube: CMS blog inline video](https://youtu.be/ExampleID05)\n');
 // A published English news fixture independent of editor-created records.
 fixtures.set('src/content/news/en/cms-detail.md',
   record('news', 'cms-detail', 'CMS reference news', {

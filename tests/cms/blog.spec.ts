@@ -27,6 +27,7 @@ test('blog type and video filters combine and reset in place', async ({ page }) 
   const feed = page.locator('[data-blog-entries]');
   const olderArticle = feed.getByRole('link', { name: 'CMS older article' });
   const referenceNews = feed.getByRole('link', { name: 'CMS reference news' });
+  const inlineArticle = feed.getByRole('link', { name: 'CMS blog inline article' });
   const type = page.getByLabel('Publication type');
   const video = page.getByRole('checkbox', { name: 'With video only' });
   await expect(type).toBeVisible();
@@ -34,10 +35,11 @@ test('blog type and video filters combine and reset in place', async ({ page }) 
   await expect(olderArticle).toBeVisible();
   await expect(referenceNews).toBeVisible();
   await video.check();
-  await expect(olderArticle).toBeVisible();
+  await expect(olderArticle).toBeHidden();
+  await expect(inlineArticle).toBeVisible();
   await expect(referenceNews).toBeVisible(); // this fixture has a primary video
   await type.selectOption('news');
-  await expect(olderArticle).toBeHidden();
+  await expect(inlineArticle).toBeHidden();
   await expect(referenceNews).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(olderArticle).toBeVisible();
