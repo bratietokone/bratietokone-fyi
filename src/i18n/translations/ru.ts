@@ -5,6 +5,7 @@ export const ru = {
     services: 'Услуги',
     about: 'О проекте',
   },
+  blog: { title: 'Блог', description: 'Статьи и новости, сначала новые.', empty: 'Публикаций пока нет.' },
   publications: {
     relatedProjects: 'Связанные проекты',
     article: 'Статья',

@@ -4,7 +4,7 @@ export const dedicatedPageSlugs = new Set(['home', 'services', 'projects', 'publ
 // Reserve application route namespaces and generated/public root paths.
 // Locale prefixes are supplied by the caller, including disabled locales.
 const reservedPageSlugs = new Set([
-  'admin', '_astro', 'articles', 'news', 'images', 'licenses',
+  'admin', '_astro', 'articles', 'news', 'blog', 'images', 'licenses',
   '404', '404.html', 'robots.txt', 'favicon.ico', 'favicon-16x16.png',
   'favicon-32x32.png', 'apple-touch-icon.png', 'sitemap-index.xml',
 ]);

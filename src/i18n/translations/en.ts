@@ -5,6 +5,7 @@ export const en = {
     services: 'Services',
     about: 'About',
   },
+  blog: { title: 'Blog', description: 'Articles and news, newest first.', empty: 'No publications yet.' },
   publications: {
     relatedProjects: 'Related projects',
     article: 'Article',

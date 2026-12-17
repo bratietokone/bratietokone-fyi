@@ -26,6 +26,8 @@ Each project has a stable detail route such as /projects/example/ and optional n
 
 ## Blog
 
+The initial static feed is available at /blog/ and at the localized route when its locale is enabled. It lists active articles and news newest-first using their original publication dates and links to their existing detail routes. The existing managed /publications/ page, site menus and redirects are unchanged.
+
 One chronological list of articles and news, with a video-presence filter rather than an independent video collection. Keep existing article/news detail URLs where practical. Categories, tags, series and related project links are navigational views. Search and RSS must respect the current locale. Use stable routes and pagination or bounded lists as needed.
 
 ## Migration constraints

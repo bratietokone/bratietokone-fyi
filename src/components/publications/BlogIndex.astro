@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { t } from '../../i18n';
+import type { Locale } from '../../i18n/config';
+import { selectBlogEntries } from '../../lib/blog';
+import { publicationHref } from '../../lib/publications';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const labels = t(locale);
+const [articles, news] = await Promise.all([getCollection('articles'), getCollection('news')]);
+const entries = selectBlogEntries([...articles, ...news], locale);
+const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' });
+---
+<BaseLayout locale={locale} title={labels.blog.title} description={labels.blog.description}>
+  <section class="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16" aria-labelledby="blog-heading">
+    <h1 id="blog-heading" class="text-3xl font-bold tracking-tight text-heading md:text-5xl">{labels.blog.title}</h1>
+    <p class="mt-4 text-lg text-muted">{labels.blog.description}</p>
+    {entries.length === 0 ? <p class="mt-8 text-muted" data-blog-empty>{labels.blog.empty}</p> : (
+      <ol class="mt-8 divide-y divide-theme border-y border-theme" role="list" data-blog-entries>
+        {entries.map(entry => (
+          <li class="py-6" data-blog-kind={entry.collection}>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
+              <span class="font-medium">{entry.collection === 'articles' ? labels.publications.article : labels.publications.news}</span>
+              {entry.data.publishedAt && (
+                <time datetime={entry.data.publishedAt.toISOString()}>{formatDate.format(entry.data.publishedAt)}</time>
+              )}
+            </div>
+            <h2 class="mt-2 break-words text-xl font-semibold text-heading">
+              <a class="text-link hover:underline focus-visible:outline-2" href={publicationHref(locale, entry.collection, entry.id)}>{entry.data.title}</a>
+            </h2>
+            {entry.data.description && <p class="mt-2 break-words text-muted">{entry.data.description}</p>}
+          </li>
+        ))}
+      </ol>
+    )}
+  </section>
+</BaseLayout>
