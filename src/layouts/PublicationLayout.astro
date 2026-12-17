@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import { publicationState } from '../lib/publication-state';
+import { publicationTaxonomy } from '../lib/publication-taxonomy';
 import BaseLayout from './BaseLayout.astro';
 import PublicationProse from '../components/publications/PublicationProse.astro';
 import ArticleToc from '../components/publications/ArticleToc.astro';
@@ -17,6 +18,7 @@ interface Props { locale: Locale; entry: PublicationEntry }
 const { locale, entry } = Astro.props;
 const labels = t(locale).publications;
 const data = entry.data;
+const taxonomy = await publicationTaxonomy(entry);
 const attachments = await resolveAttachments(process.cwd(), data.attachments);
 const archived = publicationState(data) === 'archived';
 const article = entry.collection === 'articles' ? entry : undefined;
@@ -45,14 +47,14 @@ const targetLabel = target?.kind === 'external' ? labels.external : target?.kind
         {data.publishedAt && <span>{labels.published}: <time datetime={data.publishedAt.toISOString()}>{date.format(data.publishedAt)}</time></span>}
         {data.updatedAt && <span>{labels.updated}: <time datetime={data.updatedAt.toISOString()}>{date.format(data.updatedAt)}</time></span>}
         {article?.data.author && <span>{article.data.author}</span>}
-        {data.category && <span>{data.category}</span>}
+        {taxonomy.category && <span>{taxonomy.category.data.title}</span>}
       </div>
       {cover && <img src={cover} alt="" class="mt-8 h-auto w-full rounded-xl object-contain" loading="eager" />}
       {data.primaryVideo?.url?.trim() && <div class="mt-8" data-primary-video><YouTubePlayer locale={locale} video={data.primaryVideo} /></div>}
       {article?.data.showToc && rendered && <ArticleToc locale={locale} headings={rendered.headings} />}
       {Content && <PublicationProse locale={locale}><Content /></PublicationProse>}
       <PublicationAttachments locale={locale} attachments={attachments} />
-      {data.tags.length > 0 && <ul class="mt-8 flex flex-wrap gap-2" aria-label={labels.tags}>{data.tags.map((tag) => <li class="rounded-full border border-theme px-3 py-1 text-sm text-muted">{tag}</li>)}</ul>}
+      {taxonomy.tags.length > 0 && <ul class="mt-8 flex flex-wrap gap-2" aria-label={labels.tags}>{taxonomy.tags.map((tag) => <li class="rounded-full border border-theme px-3 py-1 text-sm text-muted">{tag.data.title}</li>)}</ul>}
       {target && <div class="mt-8 rounded-xl border border-theme bg-surface p-5"><a href={target.href} class="font-medium text-link hover:underline" data-news-target={target.kind}>{targetLabel}{target.title ? ': ' + target.title : ''}</a></div>}
     </article>
   </section>

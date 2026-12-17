@@ -18,7 +18,23 @@ Editorial states: draft (not publicly generated), published, archived (old URL r
 
 ## Taxonomy and series
 
-Categories and tags are editor-managed and localized, not hardcoded topic lists. Categories describe broad topics; tags are specific technologies/subjects. Series can mix articles and news (including articles with videos), with editor-defined ordering independent of publication date. Give series a localized description and listing route. Use stable references and handle rename/removal without stale links or accidental cross-locale fallback. Exact cardinality, slug policy and route names should be reviewed before implementation.
+Categories describe broad topics; tags identify specific technologies or subjects. Both are editor-managed, with independent locale documents rather than a hardcoded list. Articles and news may have zero or one category and zero or more distinct tags. Projects and services retain their existing unrelated category/tag fields.
+
+- Each term lives in `src/content/categories/<locale>/<slug>.md` or `src/content/tags/<locale>/<slug>.md`. The filename is a stable locale-local slug (lowercase ASCII letters, digits and hyphens; no subfolders). Title and optional description are localized. Categories additionally support an optional icon and integer order (default 0). A stable translationKey associates optional translations within the same term kind; neither translation nor publication assignment is mandatory.
+- Tina's native single-document reference stores the repository-relative category path. Tags use the native list of objects with one required tag reference per item, because the reference field itself does not support a list UI. The options are queried from the matching locale collection, not generated from a static topic list. The term's editable title is shown in the selector; the stored filename remains stable.
+- Example article frontmatter (synthetic):
+
+```yaml
+category: src/content/categories/en/engineering.md
+tags:
+  - tag: src/content/tags/en/rust.md
+  - tag: src/content/tags/en/linux.md
+```
+
+- Rename the **title**, not the filename or translation key. A label change then applies to all associated publications without rewriting them. Before deleting a term, remove its references from every article/news document, including archived material and drafts. The build rejects dangling, duplicate, malformed, wrong-kind or cross-locale references and duplicate normalized labels or translation keys within a locale/kind. There is no implicit fallback to another locale and no automatic relinking. Tina can save a document before cross-document validation; invalid edits are blocked by the build/CI, not silently repaired. The native list does not prevent duplicate choices at selection time.
+- Publication detail and generic collection-backed widget sources resolve labels from the same authoritative term index. No new public category/tag routes or filters are introduced by this foundation; route namespaces and links will be introduced with the unified Blog. The current article/news paths and visual baseline stay unchanged. No production topics are seeded.
+
+Series remain a separate future entity. A series can mix articles and news, with a manually ordered list of references independent of publication date, localized description and listing route. A publication may be in several series. Use stable references, no automatic cross-locale fallback or duplicated relationship storage.
 
 ## Shared support
 

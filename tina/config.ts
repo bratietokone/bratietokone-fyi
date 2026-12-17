@@ -8,6 +8,7 @@ import { projectReleasesField } from './project-releases';
 import { publicationFields } from './publication-fields';
 import { publicationAttachmentsField } from './publication-attachments';
 import { primaryVideoField } from './publication-video';
+import { taxonomyCollections, publicationTaxonomyFields } from './taxonomy';
 
 const publicationBodyField = {
   type: 'rich-text', name: 'body', label: 'Body', isBody: true,
@@ -117,6 +118,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
 
   return [
     ...pageCollections,
+    ...taxonomyCollections(locale, label),
     {
       label: `Projects — ${label}`,
       name: `projects${suffix}`,
@@ -195,8 +197,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         primaryVideoField,
         { type: 'boolean', name: 'showToc', label: 'Show table of contents', description: 'Generate an outline from the Markdown headings (H2–H4).' },
         { type: 'string', name: 'author', label: 'Author' },
-        { type: 'string', name: 'category', label: 'Category' },
-        { type: 'string', name: 'tags', label: 'Tags', list: true },
+        ...publicationTaxonomyFields(locale),
         { type: 'image', name: 'cover', label: 'Cover' },
         publicationBodyField,
         blocksField,
@@ -212,8 +213,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         ...publicationFields,
         publicationAttachmentsField,
         primaryVideoField,
-        { type: 'string', name: 'category', label: 'Category' },
-        { type: 'string', name: 'tags', label: 'Tags', list: true },
+        ...publicationTaxonomyFields(locale),
         { type: 'image', name: 'image', label: 'Image' },
         { type: 'object', name: 'target', label: 'Target', fields: [
           { type: 'string', name: 'type', label: 'Type', options: ['article', 'project', 'service', 'external', 'none'] },
