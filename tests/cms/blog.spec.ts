@@ -62,3 +62,34 @@ test.describe('blog without JavaScript', () => {
     await expect(page.locator('[data-blog-entries]').getByRole('link', { name: 'CMS reference news' })).toBeVisible();
   });
 });
+
+test.describe('blog topics without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('topic feeds stay in their locale and exclude hidden publications', async ({ page, request }) => {
+    await page.goto('/blog/');
+    const topics = page.getByRole('navigation', { name: 'Browse blog topics' });
+    await expect(topics.getByRole('link', { name: 'Engineering' })).toHaveAttribute('href', '/blog/category/engineering/');
+    await expect(topics.getByRole('link', { name: 'CMS hidden topic' })).toHaveCount(0);
+    expect((await request.get('/blog/category/cms-hidden-topic/')).status()).toBe(404);
+
+    await topics.getByRole('link', { name: 'Engineering' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Engineering' })).toBeVisible();
+    await expect(topics.getByRole('link', { name: 'Engineering' })).toHaveAttribute('aria-current', 'page');
+    const feed = page.locator('[data-blog-entries]');
+    await expect(feed.getByRole('link', { name: 'CMS older article' })).toBeVisible();
+    await expect(feed).not.toContainText(/CMS reference news|CMS taxonomy|archived|draft|CMS Russian/);
+    await topics.getByRole('link', { name: 'Test', exact: true }).click();
+    await expect(page).toHaveURL(/\/blog\/tag\/test\/$/);
+    await expect(feed.getByRole('link', { name: 'CMS older article' })).toBeVisible();
+    await topics.getByRole('link', { name: 'All publications' }).click();
+    await expect(feed.getByRole('link', { name: 'CMS reference news' })).toBeVisible();
+
+    await page.goto('/ru/blog/tag/test/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Тест' })).toBeVisible();
+    await expect(feed.getByRole('link', { name: 'CMS Russian article' })).toHaveAttribute('href', '/ru/articles/cms-created/');
+    await expect(feed).not.toContainText('CMS older article');
+    const ruTopics = page.getByRole('navigation', { name: 'Темы блога' });
+    await expect(ruTopics.getByRole('link', { name: 'Инженерия' })).toHaveAttribute('href', '/ru/blog/category/engineering/');
+    await expect(ruTopics.getByRole('link', { name: 'Все публикации' })).toHaveAttribute('href', '/ru/blog/');
+  });
+});

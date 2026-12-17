@@ -1,0 +1,14 @@
+---
+import BlogIndex from '../../../../components/publications/BlogIndex.astro';
+import { getSecondaryLocales } from '../../../../i18n/config';
+import { getBlogTopicPaths } from '../../../../lib/blog-topics';
+
+export async function getStaticPaths() {
+  return (await Promise.all(getSecondaryLocales().map(async locale =>
+    (await getBlogTopicPaths(locale)).map(path => ({ ...path, params: { locale, ...path.params } }))
+  ))).flat();
+}
+
+const { locale, selection } = Astro.props;
+---
+<BlogIndex locale={locale} selection={selection} />
