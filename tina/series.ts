@@ -9,7 +9,18 @@ export function seriesCollection(locale: 'en' | 'ru', label: string): Collection
     label: 'Series — ' + label,
     path: 'src/content/series/' + locale,
     format: 'md',
-    ui: { allowedActions: { createNestedFolder: false } },
+    ui: {
+      allowedActions: { createNestedFolder: false },
+      // The title can contain Cyrillic and punctuation. Native Tina defaults
+      // preserve uppercase and reset manually edited filenames after returning
+      // from nested forms. Generate a valid, stable name from the required key.
+      filename: {
+        slugify: (values: Record<string, unknown>) =>
+          typeof values.translationKey === 'string' && isTaxonomyKey(values.translationKey) ? values.translationKey : '',
+        readonly: true,
+        description: 'Generated from the stable translation key when creating the series.',
+      },
+    },
     fields: [
       { type: 'string', name: 'title', label: 'Title', isTitle: true, required: true,
         description: 'Keep the document filename stable when changing the title.' },

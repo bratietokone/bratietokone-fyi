@@ -44,6 +44,7 @@ test('series creation, mixed references, manual order and public navigation pers
     await expect(title).toBeVisible();
     await expect(add).toBeVisible();
     await expect(rows).toHaveCount(count);
+    await expect(filename).toHaveValue('cms-series');
   }
 
   async function show(path: string, label: string) {
@@ -61,14 +62,29 @@ test('series creation, mixed references, manual order and public navigation pers
   await page.locator('input[name="translationKey"]').fill('cms-series');
   await page.locator('textarea[name="description"]').fill('Synthetic reading series.');
   await status.selectOption('ongoing');
-  if (!(await filename.isEnabled())) await filename.locator('..').click();
-  await filename.fill('cms-series');
+  await expect(filename).toBeDisabled();
+  await expect(filename).toHaveValue('cms-series');
   await addPublication(1, 'CMS older article');
   await addPublication(2, 'CMS reference news');
   await addPublication(3, 'CMS archived en articles');
-  await saveDocument(page);
+  await expect(filename).toHaveValue('cms-series');
+  const [creation] = await Promise.all([
+    page.waitForRequest(request => {
+      if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/graphql') return false;
+      try { return /\bcreateDocument\b/.test(request.postDataJSON().query ?? ''); } catch { return false; }
+    }, { timeout: 30000 }),
+    saveDocument(page),
+  ]);
+  const variables = creation.postDataJSON().variables;
+  expect(variables.collection).toBe('seriesEn');
+  expect(variables.relativePath.replace(/^\//, '')).toBe('cms-series.md');
+  expect(variables.params.seriesEn.items).toEqual([article, news, archived].map(publication => ({ publication })));
   await waitForCreatedDocumentList(page, 'seriesEn');
-  await expect.poll(() => readFile(file, 'utf8')).toContain(archived);
+  // The write and list navigation can complete independently.
+  await expect.poll(() => readFile(file, 'utf8').catch(error => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  })).toContain(archived);
 
   await show('/articles/cms-older/', 'CMS reading series');
   await expect(nav.locator('[data-series-position]')).toHaveText('1 / 2');
