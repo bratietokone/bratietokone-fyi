@@ -64,6 +64,9 @@ test('series creation, mixed references, manual order and public navigation pers
   await status.selectOption('ongoing');
   await expect(filename).toBeDisabled();
   await expect(filename).toHaveValue('cms-series');
+  // CSS pointer blocking alone still leaves the field keyboard-focusable.
+  await filename.evaluate((input: HTMLInputElement) => input.focus());
+  await expect(filename).not.toBeFocused();
   await addPublication(1, 'CMS older article');
   await addPublication(2, 'CMS reference news');
   await addPublication(3, 'CMS archived en articles');
