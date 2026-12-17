@@ -20,7 +20,8 @@ test('publication detail routes render localized data, SEO and safe news targets
       expect(new URL(canonical!).pathname).toBe(path);
       await expect(main.locator('a[href="' + prefix + '/publications/"]')).toBeVisible();
       if (kind === 'articles' && lang === 'ru') {
-        await expect(main.getByRole('list', { name: 'Теги' })).toContainText('Test');
+        await expect(main.getByRole('list', { name: 'Теги' })).toContainText('Тест');
+        await expect(main).toContainText('Инженерия');
       }
       if (kind === 'news') {
         const target = main.locator('[data-news-target]');

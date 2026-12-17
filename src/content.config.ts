@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { settings } from './content/settings.collection';
+import { categories, tags, publicationTaxonomyFields } from './content/taxonomy.collection';
 import { pageBlockSchema } from './widgets/schema';
 import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 import { isSupportId, supportModes } from './lib/support';
@@ -168,8 +169,7 @@ const articles = defineCollection({
     showToc: z.boolean().default(false),
     blocks: z.array(pageBlockSchema).default([]),
     author: z.string().optional(),
-    category: z.string().optional(),
-    tags: z.array(z.string()).default([]),
+    ...publicationTaxonomyFields,
     cover: z.string().optional(),
     featured: z.boolean().default(false),
   }).superRefine(validatePublicationDates),
@@ -181,8 +181,7 @@ const news = defineCollection({
     ...commonFields,
     ...editorialFields,
     featured: z.boolean().default(false),
-    category: z.string().optional(),
-    tags: z.array(z.string()).default([]),
+    ...publicationTaxonomyFields,
     image: z.string().optional(),
     blocks: z.array(pageBlockSchema).default([]),
     target: z.object({
@@ -193,4 +192,4 @@ const news = defineCollection({
   }).superRefine(validatePublicationDates),
 });
 
-export const collections = { settings, pages, projects, projectPages, services, articles, news };
+export const collections = { settings, pages, projects, projectPages, services, articles, news, categories, tags };

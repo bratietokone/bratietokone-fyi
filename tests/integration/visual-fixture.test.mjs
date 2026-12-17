@@ -21,7 +21,7 @@ test('fixed visual data replaces editorial trees only in the export', async (t) 
   for (const path of [
     'src/content/pages/en/home.md', 'src/content/projects/en/record.md', 'src/content/project-pages/en/record.md',
     'src/content/services/en/record.md', 'src/content/articles/en/record.md',
-    'src/content/news/en/record.md', 'src/content/settings/en.json',
+    'src/content/news/en/record.md', 'src/content/categories/en/record.md', 'src/content/tags/en/record.md', 'src/content/settings/en.json',
     'public/images/logo.png', 'public/downloads/.gitkeep', 'src/config/theme/theme.json', 'src/config/support/support.json', 'src/config/releases/.gitkeep',
   ]) {
     await put(path, 'live ' + path);
@@ -30,6 +30,8 @@ test('fixed visual data replaces editorial trees only in the export', async (t) 
   await put('src/config/releases/example/live.json', 'live snapshot');
   await put('public/downloads/live.txt', 'live attachment');
   await put('src/content/articles/en/new-article.md', 'new live article');
+  await put('src/content/categories/en/live.md', 'live category');
+  await put('src/content/tags/ru/live.md', 'live tag');
   await put('src/content/project-pages/en/new-page.md', 'new live project page');
   await put('src/content/settings.collection.ts', 'schema must remain live');
   await put('src/i18n/config.ts', "const config = { ru: { label: 'Русский', prefix: 'ru', enabled: true } };");
@@ -58,5 +60,10 @@ test('fixed visual data replaces editorial trees only in the export', async (t) 
   assert.equal(await readFile(join(directory, 'src/config/releases/example/live.json'), 'utf8'), 'live snapshot');
   await assert.rejects(stat(join(workspace.directory, 'public/downloads/live.txt')), { code: 'ENOENT' });
   assert.equal(await readFile(join(directory, 'public/downloads/live.txt'), 'utf8'), 'live attachment');
+  for (const [kind, locale] of [['categories', 'en'], ['tags', 'ru']]) {
+    const path = 'src/content/' + kind + '/' + locale + '/live.md';
+    await assert.rejects(stat(join(workspace.directory, path)), { code: 'ENOENT' });
+    assert.match(await readFile(join(directory, path), 'utf8'), /^live /);
+  }
   assert.equal(git('status', '--porcelain').toString(), '');
 });

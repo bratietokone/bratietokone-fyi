@@ -68,7 +68,7 @@ function page(locale) {
   ].join('\n');
 }
 
-function record(type, slug, title, { draft = false, featured = false, date = '2024-06-01T00:00:00.000Z', externalTarget } = {}) {
+function record(type, slug, title, { draft = false, featured = false, date = '2024-06-01T00:00:00.000Z', externalTarget, locale = 'en' } = {}) {
   const lines = [
     '---',
     'title: ' + title,
@@ -87,7 +87,7 @@ function record(type, slug, title, { draft = false, featured = false, date = '20
     lines.push('target:', '  type: external', '  url: ' + externalTarget);
   }
   if (type === 'articles') {
-    lines.push('author: CMS test author', 'category: Engineering', 'tags:', '  - Test', 'seo:', '  title: ' + title + ' SEO', '  description: Synthetic article SEO description');
+    lines.push('author: CMS test author', 'category: src/content/categories/' + locale + '/engineering.md', 'tags:', '  - tag: src/content/tags/' + locale + '/test.md', 'seo:', '  title: ' + title + ' SEO', '  description: Synthetic article SEO description');
   }
   return [...lines, '---', '', ...(type === 'articles' ? ['## CMS article body', '', 'Synthetic **formatted** article text.', ''] : [])].join('\n');
 }
@@ -100,7 +100,7 @@ for (const type of types) {
   fixtures.set('src/content/' + type + '/en/cms-excluded-draft.md',
     record(type, 'cms-excluded-draft', 'CMS excluded draft ' + singular[type], { draft: true, featured: true, date: '2024-06-30T00:00:00.000Z' }));
   fixtures.set('src/content/' + type + '/ru/cms-created.md',
-    record(type, 'cms-created', 'CMS Russian ' + singular[type], { featured: true }));
+    record(type, 'cms-created', 'CMS Russian ' + singular[type], { featured: true, locale: 'ru' }));
 }
 fixtures.set('src/content/projects/en/cms-regular.md',
   record('projects', 'cms-regular', 'CMS regular project'));
@@ -178,6 +178,13 @@ const russianArticlePath = 'src/content/articles/ru/cms-created.md';
 fixtures.set(russianArticlePath, fixtures.get(russianArticlePath).replace('\n---\n', '\nattachments:\n  - path: /downloads/cms-fixture/example.txt\n    label: Пример файла\n---\n'));
 fixtures.set('public/downloads/cms-fixture/example.txt', 'Synthetic public attachment.\n');
 fixtures.set('public/downloads/cms-fixture/config.toml', 'enabled = true\n');
+// Synthetic taxonomy, deliberately different labels in each locale.
+for (const [locale, category, tag] of [['en', 'Engineering', 'Test'], ['ru', 'Инженерия', 'Тест']]) {
+  fixtures.set('src/content/categories/' + locale + '/engineering.md',
+    ['---', 'title: ' + category, 'translationKey: engineering', 'description: Synthetic category.', 'order: 10', '---', ''].join('\n'));
+  fixtures.set('src/content/tags/' + locale + '/test.md',
+    ['---', 'title: ' + tag, 'translationKey: test', '---', ''].join('\n'));
+}
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 
 // Fixed paths, exclusive creation, no writes into the active checkout.
