@@ -106,6 +106,7 @@ fixtures.set('src/content/projects/en/cms-regular.md',
   record('projects', 'cms-regular', 'CMS regular project'));
 fixtures.set('src/content/articles/en/cms-older.md',
   record('articles', 'cms-older', 'CMS older article') + [
+    '', '[YouTube: CMS blog inline video](https://youtu.be/ExampleID05)', '',
     '', '### CMS nested heading', '', 'A technical example.', '', '## CMS second section', '',
     '```js', "const value = '<example>';",
     'console.log(value);', '```', '',
@@ -117,6 +118,8 @@ fixtures.set('src/content/news/en/cms-detail.md',
     date: '2024-05-01T00:00:00.000Z', externalTarget: 'https://example.invalid/cms-reference-news',
   }).replace('\n---\n', '\nblocks:\n  - _template: note\n    enabled: true\n    title: CMS news note\n    noteDescription: CMS news supplemental content\n---\n') +
   '\nCMS news Markdown body.\n');
+const quotedNewsPath = 'src/content/news/ru/cms-created.md';
+fixtures.set(quotedNewsPath, fixtures.get(quotedNewsPath) + '\n> [YouTube: Quoted reference](https://youtu.be/ExampleID05)\n');
 for (const kind of ['articles', 'news']) {
   for (const locale of ['en', 'ru']) {
     fixtures.set('src/content/' + kind + '/' + locale + '/cms-archived.md', [
