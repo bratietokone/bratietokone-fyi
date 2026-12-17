@@ -17,6 +17,7 @@ const editor = process.argv.includes('--editor');
 const visual = process.argv.includes('--visual');
 const inlineProbe = process.argv.includes('--inline-video-probe');
 const linkProbe = process.argv.includes('--link-probe') || inlineProbe;
+const relatedProjectNewsPath = 'src/content/news/en/cms-detail.md';
 const linkProbePath = 'src/content/news/en/cms-archived.md';
 const inlineProbePath = 'src/content/articles/en/cms-archived.md';
 if (linkProbe && (!editor || visual || process.env.CI)) {
@@ -39,7 +40,7 @@ const protectedPaths = [...new Set([
   supportPath, ...supportPages, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-  russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
+  relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
 ])].map((path) => join(repositoryRoot, path));
 // The real site may already have Russian pages or even matching fixture slugs.
 // Capture their original bytes (or absence) instead of requiring them not to exist.
@@ -185,7 +186,7 @@ try {
   if (editor && !linkProbe) {
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
     await npm(['run', 'build']);
@@ -193,6 +194,10 @@ try {
     for (const word of ['one', 'two', 'three']) {
       assert.match(linkProbeHtml, new RegExp('<a\\b[^>]*href="https://example\\.invalid/link-' + word + '"[^>]*>CMS saved link ' + word + '</a>'));
     }
+    const relatedProjectPage = await readFile(join(workspace.directory, 'dist/projects/cms-mini/index.html'), 'utf8');
+    const relatedNewsPage = await readFile(join(workspace.directory, 'dist/news/cms-detail/index.html'), 'utf8');
+    assert.match(relatedProjectPage, /data-related="publications"[\s\S]*href="\/news\/cms-detail\/"/);
+    assert.match(relatedNewsPage, /data-related="projects"[\s\S]*href="\/projects\/cms-mini\/"/);
     // The saved release settings must survive the independent clean build;
     // no API acquisition is needed for either locale.
     const projectReleaseSource = await readFile(join(workspace.directory, 'src/content/projects/en/cms-mini.md'), 'utf8');

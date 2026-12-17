@@ -10,6 +10,7 @@ import { publicationAttachmentsField } from './publication-attachments';
 import { primaryVideoField } from './publication-video';
 import { taxonomyCollections, publicationTaxonomyFields } from './taxonomy';
 import { seriesCollection } from './series';
+import { publicationProjectsField } from './publication-projects';
 import { lockGeneratedFilename } from './fields/lock-generated-filename';
 
 const publicationBodyField = {
@@ -201,6 +202,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         { type: 'boolean', name: 'showToc', label: 'Show table of contents', description: 'Generate an outline from the Markdown headings (H2–H4).' },
         { type: 'string', name: 'author', label: 'Author' },
         ...publicationTaxonomyFields(locale),
+        publicationProjectsField(locale),
         { type: 'image', name: 'cover', label: 'Cover' },
         publicationBodyField,
         blocksField,
@@ -217,6 +219,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
         publicationAttachmentsField,
         primaryVideoField,
         ...publicationTaxonomyFields(locale),
+        publicationProjectsField(locale),
         { type: 'image', name: 'image', label: 'Image' },
         { type: 'object', name: 'target', label: 'Target', fields: [
           { type: 'string', name: 'type', label: 'Type', options: ['article', 'project', 'service', 'external', 'none'] },

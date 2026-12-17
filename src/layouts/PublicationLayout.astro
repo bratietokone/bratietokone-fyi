@@ -5,6 +5,9 @@ import { publicationTaxonomy } from '../lib/publication-taxonomy';
 import BaseLayout from './BaseLayout.astro';
 import PublicationProse from '../components/publications/PublicationProse.astro';
 import ArticleToc from '../components/publications/ArticleToc.astro';
+import { relatedProjects } from '../lib/publication-projects';
+import { projectHref } from '../lib/projects';
+import RelatedLinks from '../components/publications/RelatedLinks.astro';
 import SeriesNavigation from '../components/publications/SeriesNavigation.astro';
 import YouTubePlayer from '../components/video/YouTubePlayer.astro';
 import PublicationAttachments from '../components/publications/PublicationAttachments.astro';
@@ -21,6 +24,10 @@ const labels = t(locale).publications;
 const data = entry.data;
 const taxonomy = await publicationTaxonomy(entry);
 const attachments = await resolveAttachments(process.cwd(), data.attachments);
+const projectLinks = (await relatedProjects(entry)).flatMap(project => {
+  const href = projectHref(locale, project);
+  return href ? [{ title: project.data.title, href }] : [];
+});
 const archived = publicationState(data) === 'archived';
 const article = entry.collection === 'articles' ? entry : undefined;
 const news = entry.collection === 'news' ? entry : undefined;
@@ -56,6 +63,7 @@ const targetLabel = target?.kind === 'external' ? labels.external : target?.kind
       {Content && <PublicationProse locale={locale}><Content /></PublicationProse>}
       <PublicationAttachments locale={locale} attachments={attachments} />
       <SeriesNavigation entry={entry} locale={locale} />
+      <RelatedLinks kind="projects" title={labels.relatedProjects} links={projectLinks} />
       {taxonomy.tags.length > 0 && <ul class="mt-8 flex flex-wrap gap-2" aria-label={labels.tags}>{taxonomy.tags.map((tag) => <li class="rounded-full border border-theme px-3 py-1 text-sm text-muted">{tag.data.title}</li>)}</ul>}
       {target && <div class="mt-8 rounded-xl border border-theme bg-surface p-5"><a href={target.href} class="font-medium text-link hover:underline" data-news-target={target.kind}>{targetLabel}{target.title ? ': ' + target.title : ''}</a></div>}
     </article>

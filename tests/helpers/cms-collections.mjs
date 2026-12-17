@@ -123,7 +123,9 @@ for (const kind of ['articles', 'news']) {
       '---', 'title: CMS archived ' + locale + ' ' + kind,
       'translationKey: cms-archived', 'editorialState: archived', 'featured: true',
       'createdAt: 2024-01-01T00:00:00.000Z', 'publishedAt: 2024-06-29T00:00:00.000Z',
-      'updatedAt: 2024-07-01T00:00:00.000Z', '---', '',
+      'updatedAt: 2024-07-01T00:00:00.000Z',
+      ...(locale === 'en' && kind === 'news' ? ['relatedProjects:', '  - project: src/content/projects/en/cms-mini.md'] : []),
+      '---', '',
     ].join('\n'));
     fixtures.set('src/content/' + kind + '/' + locale + '/cms-undated-draft.md', [
       '---', 'title: CMS undated draft ' + locale + ' ' + kind,
