@@ -1,0 +1,79 @@
+---
+import { t } from '../../i18n';
+import type { Locale } from '../../i18n/config';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { blog, publications } = t(locale);
+---
+<blog-filters>
+  <div class="mt-8 flex flex-wrap items-end gap-x-6 gap-y-4 pb-4" hidden data-blog-controls>
+    <label class="flex flex-col gap-1 text-sm font-medium text-heading">
+      {blog.type}
+      <select class="rounded-md border border-theme bg-surface px-3 py-2 text-heading focus-visible:outline-2" data-blog-type>
+        <option value="">{blog.all}</option>
+        <option value="articles">{publications.article}</option>
+        <option value="news">{publications.news}</option>
+      </select>
+    </label>
+    <label class="inline-flex min-h-10 items-center gap-2 text-sm text-heading">
+      <input type="checkbox" class="size-4" data-blog-video-only />
+      {blog.videoOnly}
+    </label>
+    <button class="min-h-10 text-sm text-link hover:underline focus-visible:outline-2" type="button" data-blog-reset>{blog.reset}</button>
+  </div>
+  <p class="mt-4 text-muted" role="status" hidden data-blog-no-matches>{blog.noMatches}</p>
+  <slot />
+</blog-filters>
+
+<style>
+  blog-filters { display: block; }
+  [data-blog-controls][hidden] { display: none; }
+</style>
+
+<script>
+  class BlogFilters extends HTMLElement {
+    listeners?: AbortController;
+
+    connectedCallback() {
+      if (this.listeners) return;
+      const controls = this.querySelector<HTMLElement>('[data-blog-controls]');
+      const kind = this.querySelector<HTMLSelectElement>('[data-blog-type]');
+      const video = this.querySelector<HTMLInputElement>('[data-blog-video-only]');
+      const reset = this.querySelector<HTMLButtonElement>('[data-blog-reset]');
+      const list = this.querySelector<HTMLOListElement>('[data-blog-entries]');
+      const empty = this.querySelector<HTMLElement>('[data-blog-no-matches]');
+      const entries = Array.from(this.querySelectorAll<HTMLElement>('[data-blog-kind]'));
+      if (!controls || !kind || !video || !reset || !list || !empty || !entries.length) return;
+
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      const apply = () => {
+        let any = false;
+        for (const entry of entries) {
+          const visible = (!kind.value || kind.value === entry.dataset.blogKind) &&
+            (!video.checked || entry.hasAttribute('data-blog-video'));
+          entry.hidden = !visible;
+          any ||= visible;
+        }
+        list.hidden = !any;
+        empty.hidden = any;
+      };
+      controls.addEventListener('change', apply, { signal });
+      reset.addEventListener('click', () => {
+        kind.value = '';
+        video.checked = false;
+        apply();
+      }, { signal });
+      apply();
+      controls.hidden = false;
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+      this.listeners = undefined;
+    }
+  }
+
+  if (!customElements.get('blog-filters')) customElements.define('blog-filters', BlogFilters);
+</script>

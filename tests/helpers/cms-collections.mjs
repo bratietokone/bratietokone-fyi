@@ -111,12 +111,18 @@ fixtures.set('src/content/articles/en/cms-older.md',
     'console.log(value);', '```', '',
     '| Name | Value |', '| --- | --- |', '| Test | Example |', '',
   ].join('\n'));
+// Keep the inline-video feed fixture separate from the primary-video editor scenario.
+fixtures.set('src/content/articles/en/cms-blog-inline.md',
+  record('articles', 'cms-blog-inline', 'CMS blog inline article') +
+  '\n[YouTube: CMS blog inline video](https://youtu.be/ExampleID05)\n');
 // A published English news fixture independent of editor-created records.
 fixtures.set('src/content/news/en/cms-detail.md',
   record('news', 'cms-detail', 'CMS reference news', {
     date: '2024-05-01T00:00:00.000Z', externalTarget: 'https://example.invalid/cms-reference-news',
   }).replace('\n---\n', '\nblocks:\n  - _template: note\n    enabled: true\n    title: CMS news note\n    noteDescription: CMS news supplemental content\n---\n') +
   '\nCMS news Markdown body.\n');
+const quotedNewsPath = 'src/content/news/ru/cms-created.md';
+fixtures.set(quotedNewsPath, fixtures.get(quotedNewsPath) + '\n> [YouTube: Quoted reference](https://youtu.be/ExampleID05)\n');
 for (const kind of ['articles', 'news']) {
   for (const locale of ['en', 'ru']) {
     fixtures.set('src/content/' + kind + '/' + locale + '/cms-archived.md', [

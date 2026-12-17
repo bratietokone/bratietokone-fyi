@@ -1,5 +1,7 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
+import BlogFilters from './BlogFilters.astro';
+import { inlineVideoMetadata, publicationHasVideo } from '../../lib/publication-video.mjs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t } from '../../i18n';
 import type { Locale } from '../../i18n/config';
@@ -10,7 +12,11 @@ interface Props { locale: Locale }
 const { locale } = Astro.props;
 const labels = t(locale);
 const [articles, news] = await Promise.all([getCollection('articles'), getCollection('news')]);
-const entries = selectBlogEntries([...articles, ...news], locale);
+const entries = await Promise.all(selectBlogEntries([...articles, ...news], locale).map(async entry => {
+  const hasVideo = publicationHasVideo(entry.data) || Boolean(entry.body?.trim() &&
+    publicationHasVideo(entry.data, (await render(entry)).remarkPluginFrontmatter[inlineVideoMetadata]));
+  return { entry, hasVideo };
+}));
 const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 <BaseLayout locale={locale} title={labels.blog.title} description={labels.blog.description}>
@@ -18,9 +24,10 @@ const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', 
     <h1 id="blog-heading" class="text-3xl font-bold tracking-tight text-heading md:text-5xl">{labels.blog.title}</h1>
     <p class="mt-4 text-lg text-muted">{labels.blog.description}</p>
     {entries.length === 0 ? <p class="mt-8 text-muted" data-blog-empty>{labels.blog.empty}</p> : (
+      <BlogFilters locale={locale}>
       <ol class="mt-8 divide-y divide-theme border-y border-theme" role="list" data-blog-entries>
-        {entries.map(entry => (
-          <li class="py-6" data-blog-kind={entry.collection}>
+        {entries.map(({ entry, hasVideo }) => (
+          <li class="py-6" data-blog-kind={entry.collection} data-blog-video={hasVideo ? '' : undefined}>
             <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
               <span class="font-medium">{entry.collection === 'articles' ? labels.publications.article : labels.publications.news}</span>
               {entry.data.publishedAt && (
@@ -34,6 +41,7 @@ const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', 
           </li>
         ))}
       </ol>
+      </BlogFilters>
     )}
   </section>
 </BaseLayout>

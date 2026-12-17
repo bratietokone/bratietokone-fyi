@@ -2,18 +2,21 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
 import tina from '@tinacms/astro/integration';
 import { tinaAdminDevRedirect } from '@tinacms/astro/vite';
 import { astrowindCompatConfig } from './src/integrations/astrowind-compat.mjs';
+import { publicationVideoPlugin } from './src/lib/publication-video.mjs';
 
 const astrowindSource = fileURLToPath(new URL('./vendor/astrowind/src', import.meta.url));
 
 export default defineConfig({
   site: process.env.SITE_URL ?? 'https://bratietokone.fyi',
   output: 'static',
+  markdown: { processor: satteri({ hastPlugins: [publicationVideoPlugin] }) },
   prefetch: {
     prefetchAll: true,
     defaultStrategy: 'viewport',
