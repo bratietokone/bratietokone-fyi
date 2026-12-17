@@ -1,0 +1,11 @@
+---
+import BlogIndex from '../../../components/publications/BlogIndex.astro';
+import { getSecondaryLocales } from '../../../i18n/config';
+
+export function getStaticPaths() {
+  return getSecondaryLocales().map((locale) => ({ params: { locale }, props: { locale } }));
+}
+
+const { locale } = Astro.props;
+---
+<BlogIndex locale={locale} />

@@ -42,7 +42,7 @@
     "test:visual:public": "VISUAL_PUBLIC_CAPTURE=1 playwright test --config playwright.visual.config.ts --update-snapshots=all",
     "test:visual:workspace": "node --test tests/integration/visual-fixture.test.mjs",
     "test:cms:workspace": "node --test tests/integration/cms-workspace.test.mjs",
-    "test:routes": "node --test tests/integration/page-routes.test.mjs tests/integration/project-routes.test.mjs tests/integration/publication-state.test.mjs tests/integration/article-outline.test.mjs tests/integration/attachments.test.mjs tests/integration/youtube.test.mjs tests/integration/taxonomy.test.mjs tests/integration/series.test.mjs tests/integration/project-relations.test.mjs",
+    "test:routes": "node --test tests/integration/page-routes.test.mjs tests/integration/project-routes.test.mjs tests/integration/publication-state.test.mjs tests/integration/article-outline.test.mjs tests/integration/attachments.test.mjs tests/integration/youtube.test.mjs tests/integration/taxonomy.test.mjs tests/integration/series.test.mjs tests/integration/project-relations.test.mjs tests/integration/blog.test.mjs",
     "test:audit": "node --test tests/integration/npm-audit.test.mjs",
     "audit:dependencies": "node scripts/audit-dependencies.mjs",
     "test:cms:isolated": "node tests/cms/check-isolated-build.mjs",

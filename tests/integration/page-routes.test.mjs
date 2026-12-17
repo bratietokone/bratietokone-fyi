@@ -32,7 +32,7 @@ test('ordinary page routes exclude dedicated pages, drafts and other locales', (
 });
 
 test('reserved application namespaces, disabled locale prefixes and asset paths fail explicitly', () => {
-  for (const slug of ['admin', '_astro', 'articles', 'news', 'ru', 'RU', 'images', 'licenses',
+  for (const slug of ['admin', '_astro', 'articles', 'news', 'blog', 'ru', 'RU', 'images', 'licenses',
     'favicon.ico', 'sitemap-index.xml', 'sitemap-2.xml', '404']) {
     assert.throws(() => catchAllPageSlug('en/' + slug, prefixes), /Reserved page route/);
   }
