@@ -1,5 +1,8 @@
 ---
 import { render } from 'astro:content';
+import { relatedPublications } from '../lib/publication-projects';
+import { publicationHref } from '../lib/publications';
+import RelatedLinks from '../components/publications/RelatedLinks.astro';
 import { getProjectReleaseView } from '../lib/releases/site-snapshots';
 import BaseLayout from './BaseLayout.astro';
 import BlockRenderer from '../components/blocks/BlockRenderer.astro';
@@ -16,6 +19,9 @@ const entry = page ?? project;
 const data = entry.data;
 const root = project.data;
 const labels = t(locale).projects;
+const publicationLinks = page ? [] : (await relatedPublications(project)).map(publication => ({
+  title: publication.data.title, href: publicationHref(locale, publication.collection, publication.id),
+}));
 const overview = projectSlug(project.id);
 const { Content } = await render(entry);
 const links = [
@@ -54,4 +60,7 @@ const links = [
     {entry.body?.trim() && <div class="prose prose-slate dark:prose-invert max-w-3xl break-words prose-a:text-link prose-headings:text-heading"><Content /></div>}
   </div>
   <BlockRenderer blocks={data.blocks} locale={locale} supportSelection={root.support} releaseView={getProjectReleaseView(root.releaseSettings)} />
+  {publicationLinks.length > 0 && <div class="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
+    <RelatedLinks kind="publications" title={labels.relatedPublications} links={publicationLinks} />
+  </div>}
 </BaseLayout>

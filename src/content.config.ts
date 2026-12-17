@@ -8,6 +8,7 @@ import { pageBlockSchema } from './widgets/schema';
 import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 import { isSupportId, supportModes } from './lib/support';
 import { publicationStates, publicationDateIssues, type PublicationDates } from './lib/publication-state';
+import { isRelatedProjectRef } from './lib/project-relations.mjs';
 import { isAttachmentPath } from './lib/attachment-path.mjs';
 import { isYouTubeReference, isLocalVideoPoster, isVideoStart } from './lib/youtube.mjs';
 import { isReleaseRepository, isAssetSuffix, maxAssetFilters, releaseFlags } from './lib/releases/project-settings';
@@ -47,6 +48,10 @@ const pages = defineCollection({
     blocks: z.array(pageBlockSchema).default([]),
   }),
 });
+
+const relatedProjects = z.array(z.object({
+  project: z.string().refine(isRelatedProjectRef, 'Expected a repository-relative project document path'),
+})).default([]);
 
 const projectAccentColor = z.string().refine(value => value === '' || isHexAccent(value), 'Use a six-digit HEX colour or leave blank to inherit').nullish();
 const projectAccentChoice = z.object({
@@ -171,6 +176,7 @@ const articles = defineCollection({
     blocks: z.array(pageBlockSchema).default([]),
     author: z.string().optional(),
     ...publicationTaxonomyFields,
+    relatedProjects,
     cover: z.string().optional(),
     featured: z.boolean().default(false),
   }).superRefine(validatePublicationDates),
@@ -183,6 +189,7 @@ const news = defineCollection({
     ...editorialFields,
     featured: z.boolean().default(false),
     ...publicationTaxonomyFields,
+    relatedProjects,
     image: z.string().optional(),
     blocks: z.array(pageBlockSchema).default([]),
     target: z.object({
