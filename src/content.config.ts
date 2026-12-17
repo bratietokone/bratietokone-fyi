@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { settings } from './content/settings.collection';
 import { categories, tags, publicationTaxonomyFields } from './content/taxonomy.collection';
+import { series } from './content/series.collection';
 import { pageBlockSchema } from './widgets/schema';
 import { isHexAccent, projectAccentPresets } from './lib/theme-accents';
 import { isSupportId, supportModes } from './lib/support';
@@ -192,4 +193,4 @@ const news = defineCollection({
   }).superRefine(validatePublicationDates),
 });
 
-export const collections = { settings, pages, projects, projectPages, services, articles, news, categories, tags };
+export const collections = { settings, pages, projects, projectPages, services, articles, news, categories, tags, series };

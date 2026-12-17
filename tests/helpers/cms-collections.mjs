@@ -203,6 +203,19 @@ export const taxonomyCreatedPaths = Object.freeze([
   'src/content/categories/en/cms-taxonomy-category.md',
   'src/content/tags/en/cms-taxonomy-tag.md',
 ]);
+// Stable published fixtures already used by other editor scenarios. Series
+// membership is stored only here; changing series never mutates publications.
+for (const [locale, title, members] of [
+  ['en', 'CMS secondary series', ['articles/en/cms-older.md', 'news/en/cms-detail.md']],
+  ['ru', 'Русская серия', ['news/ru/cms-created.md', 'articles/ru/cms-created.md']],
+]) {
+  fixtures.set('src/content/series/' + locale + '/cms-secondary.md', [
+    '---', 'title: ' + title, 'translationKey: cms-secondary', 'status: ongoing', 'items:',
+    ...members.map(member => '  - publication: src/content/' + member),
+    '---', '',
+  ].join('\n'));
+}
+export const seriesCreatedPath = 'src/content/series/en/cms-series.md';
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 
 // Fixed paths, exclusive creation, no writes into the active checkout.

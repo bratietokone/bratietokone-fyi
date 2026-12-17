@@ -24,6 +24,7 @@ export const ru = {
     project: 'К проекту',
     service: 'К услугам',
   },
+  series: { heading: 'Серия', ongoing: 'Продолжается', completed: 'Завершена', previous: 'Предыдущий материал', next: 'Следующий материал' },
   projects: { overview: 'Обзор', navigation: 'Навигация проекта', all: 'Все проекты', website: 'Сайт', platforms: 'Платформы', stack: 'Технологии' },
   releases: { releaseLatest: 'Последняя версия', releaseDownloads: 'Загрузки', releaseChangelog: 'Список изменений', releaseHistory: 'История релизов', stable: 'Стабильная', preview: 'Предварительная', bytes: 'байт' },
   video: { title: 'Видео YouTube', load: 'Загрузить плеер YouTube', privacy: 'При загрузке плеера устанавливается соединение с YouTube. Воспроизведение не начинается автоматически.', watch: 'Смотреть на YouTube', language: 'Язык видео' },

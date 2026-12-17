@@ -4,6 +4,7 @@ import { isLocaleEnabled, type Locale } from '../i18n/config';
 import { localePath } from '../i18n/paths';
 import { projectHref } from './projects';
 import { validatePublicationTaxonomy } from './publication-taxonomy';
+import { getSeriesIndex } from './publication-series';
 
 export type PublicationKind = 'articles' | 'news';
 export type PublicationEntry = CollectionEntry<'articles'> | CollectionEntry<'news'>;
@@ -17,7 +18,7 @@ export function publicationHref(locale: Locale, kind: PublicationKind, id: strin
 }
 
 export async function publicationPaths(kind: PublicationKind, locales: Locale[]) {
-  await validatePublicationTaxonomy();
+  await Promise.all([validatePublicationTaxonomy(), getSeriesIndex()]);
   const paths = [];
   for (const locale of locales) {
     if (!isLocaleEnabled(locale)) continue;

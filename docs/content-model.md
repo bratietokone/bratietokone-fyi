@@ -34,7 +34,16 @@ tags:
 - Rename the **title**, not the filename or translation key. A label change then applies to all associated publications without rewriting them. Before deleting a term, remove its references from every article/news document, including archived material and drafts. The build rejects dangling, duplicate, malformed, wrong-kind or cross-locale references and duplicate normalized labels or translation keys within a locale/kind. There is no implicit fallback to another locale and no automatic relinking. Tina can save a document before cross-document validation; invalid edits are blocked by the build/CI, not silently repaired. The native list does not prevent duplicate choices at selection time.
 - Publication detail and generic collection-backed widget sources resolve labels from the same authoritative term index. No new public category/tag routes or filters are introduced by this foundation; route namespaces and links will be introduced with the unified Blog. The current article/news paths and visual baseline stay unchanged. No production topics are seeded.
 
-Series remain a separate future entity. A series can mix articles and news, with a manually ordered list of references independent of publication date, localized description and listing route. A publication may be in several series. Use stable references, no automatic cross-locale fallback or duplicated relationship storage.
+Series are independent localized documents in `src/content/series/<locale>/<slug>.md`, with title, stable translation key, description, optional cover and status (ongoing/completed). When creating a series in Tina, the filename is generated from its required ASCII translation key and is read-only in the creation form. This avoids title-based invalid filenames (including Cyrillic titles) and accidental filename resets while editing nested items. Keep the key and existing filename stable afterwards; independently localized member lists remain supported. The ordered `items` list contains native Tina references to articles or news in the same locale:
+
+```yaml
+status: ongoing
+items:
+  - publication: src/content/articles/en/setup.md
+  - publication: src/content/news/en/update.md
+```
+
+The series is the sole owner of membership and order. The same publication can belong to multiple series; reverse membership is derived. Use the actual repository-relative publication file path, not its normalized Astro URL. Drafts and archived publications remain in the editor's sequence but are skipped in public navigation; archived publication pages do not show series navigation. The public position and previous/next links are calculated after filtering hidden items. Empty series have no public members. Missing, duplicate or cross-language references fail the build even for hidden publications and disabled locales. Remove references before deleting or renaming publication files; title changes do not break references. Tina does not yet prevent invalid saves before build validation. Series detail routes and the series listing/filter will be added with the Blog; this PR renders contextual previous/next navigation only.
 
 ## Shared support
 

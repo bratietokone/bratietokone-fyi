@@ -1,0 +1,29 @@
+---
+import { publicationHref, type PublicationEntry } from '../../lib/publications';
+import { publicationSeries } from '../../lib/publication-series';
+import { t } from '../../i18n';
+import type { Locale } from '../../i18n/config';
+
+interface Props { entry: PublicationEntry; locale: Locale }
+const { entry, locale } = Astro.props;
+const groups = await publicationSeries(entry);
+const labels = t(locale).series;
+---
+{groups.map(({ series, position, total, previous, next }) => (
+  <nav data-publication-series={series.id} aria-label={labels.heading + ': ' + series.data.title}
+    class="mt-8 rounded-xl border border-theme bg-surface p-5">
+    <div class="text-sm text-muted">{labels.heading} · {series.data.status === 'completed' ? labels.completed : labels.ongoing}</div>
+    <h2 class="mt-1 break-words text-lg font-semibold text-heading">{series.data.title}</h2>
+    <p class="mt-1 text-sm text-muted" data-series-position>{position} / {total}</p>
+    {(previous || next) && <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      {previous && <a class="min-w-0 break-words text-link hover:underline" data-series-previous
+        href={publicationHref(locale, previous.collection, previous.id)}>
+        <span class="block text-xs text-muted">{labels.previous}</span>{previous.data.title}
+      </a>}
+      {next && <a class="min-w-0 break-words text-link hover:underline sm:col-start-2" data-series-next
+        href={publicationHref(locale, next.collection, next.id)}>
+        <span class="block text-xs text-muted">{labels.next}</span>{next.data.title}
+      </a>}
+    </div>}
+  </nav>
+))}

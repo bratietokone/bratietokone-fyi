@@ -5,7 +5,7 @@ import { dirname, join, relative, isAbsolute, sep } from 'node:path';
 const fixtureRoot = 'tests/fixtures/visual';
 const directories = [
   'src/content/pages', 'src/content/projects', 'src/content/project-pages', 'src/content/services',
-  'src/content/articles', 'src/content/news', 'src/content/categories', 'src/content/tags', 'src/content/settings',
+  'src/content/articles', 'src/content/news', 'src/content/categories', 'src/content/tags', 'src/content/series', 'src/content/settings',
   'public/images', 'public/downloads', 'src/config/releases',
 ];
 const theme = 'src/config/theme/theme.json';

@@ -28,7 +28,7 @@ export function taxonomyCollections(locale: 'en' | 'ru', label: string): Collect
 
 // A native reference uses live collection data rather than build-time options.
 // The option shows the localized title as well as the stable searchable slug.
-function optionComponent(props: {title?: string}, sys: {filename: string}) {
+export function referenceOption(props: {title?: string}, sys: {filename: string}) {
   return createElement('span', null, (props.title || sys.filename) + ' (' + sys.filename + ')');
 }
 
@@ -37,7 +37,7 @@ export function publicationTaxonomyFields(locale: 'en' | 'ru') {
   return [
     { type: 'reference', name: 'category', label: 'Category', collections: ['categories' + suffix],
       description: 'Optional. Choose a category in this language.',
-      ui: { optionComponent } },
+      ui: { optionComponent: referenceOption } },
     { type: 'object', name: 'tags', label: 'Tags', list: true,
       description: 'Select existing tags in this language; each tag may occur only once.',
       ui: { itemProps: (item: {tag?: string} | undefined) => ({
@@ -45,7 +45,7 @@ export function publicationTaxonomyFields(locale: 'en' | 'ru') {
       }) },
       fields: [
         { type: 'reference', name: 'tag', label: 'Tag', required: true, collections: ['tags' + suffix],
-          ui: { optionComponent } },
+          ui: { optionComponent: referenceOption } },
       ] },
   ];
 }

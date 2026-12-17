@@ -9,6 +9,8 @@ import { publicationFields } from './publication-fields';
 import { publicationAttachmentsField } from './publication-attachments';
 import { primaryVideoField } from './publication-video';
 import { taxonomyCollections, publicationTaxonomyFields } from './taxonomy';
+import { seriesCollection } from './series';
+import { lockGeneratedFilename } from './fields/lock-generated-filename';
 
 const publicationBodyField = {
   type: 'rich-text', name: 'body', label: 'Body', isBody: true,
@@ -119,6 +121,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
   return [
     ...pageCollections,
     ...taxonomyCollections(locale, label),
+    seriesCollection(locale, label),
     {
       label: `Projects — ${label}`,
       name: `projects${suffix}`,
@@ -228,6 +231,7 @@ function localizedCollections(locale: 'en' | 'ru', label: string): Collection[] 
 }
 
 export default defineConfig({
+  cmsCallback: lockGeneratedFilename,
   branch: process.env.GITHUB_BRANCH || process.env.HEAD || 'main',
   clientId: process.env.PUBLIC_TINA_CLIENT_ID || '',
   token: process.env.TINA_TOKEN || '',
