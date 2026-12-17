@@ -1,24 +1,21 @@
 import { isTaxonomyKey, taxonomyDocumentId } from './taxonomy.mjs';
+import { publicationVisible } from './publication-state.ts';
 
 export const seriesStates = ['ongoing', 'completed'];
 
 /** @typedef {{id:string, data:{title:string, translationKey:string, description?:string, cover?:string|null, status:string, items:readonly {publication:string}[]}}} Series */
-/** @typedef {{id:string, collection:'articles'|'news', filePath?:string, data:{title:string, draft?:boolean, editorialState?:string|null}}} Publication */
+/** @typedef {{id:string, collection:'articles'|'news', filePath?:string, data:({title:string} & import('./publication-state.ts').PublicationStateFields)}} Publication */
 
 /** @param {Publication} entry */
 export function seriesPublicationRef(entry) {
   const path = entry.filePath;
-  const match = typeof path === 'string' ? /^src\/content\/(articles|news)\/(en|ru)\/(.+)\.(md|mdx)$/.exec(path) : null;
+  if (typeof path !== 'string') throw new Error('Missing publication file reference: ' + entry.id);
+  const match = /^src\/content\/(articles|news)\/(en|ru)\/(.+)\.(md|mdx)$/.exec(path);
   if (!match || match[1] !== entry.collection || match[2] !== entry.id.split('/')[0] ||
       match[3].split('/').some(part => !part || part === '.' || part === '..' || part.includes('\\'))) {
     throw new Error('Invalid publication file reference: ' + entry.id);
   }
   return path;
-}
-
-/** @param {Publication} entry */
-function active(entry) {
-  return entry.data.draft !== true && (!entry.data.editorialState || entry.data.editorialState === 'published');
 }
 
 /** @param {readonly Series[]} series @param {readonly Publication[]} publications */
@@ -55,7 +52,7 @@ export function buildSeriesIndex(series, publications) {
       refs.add(ref);
       // Validate every member first; hidden items remain in the editor but
       // never leak into public series navigation.
-      if (active(publication)) members.push(publication);
+      if (publicationVisible(publication.data)) members.push(publication);
     }
     groups.push({ series: entry, publications: members });
   }
@@ -64,7 +61,7 @@ export function buildSeriesIndex(series, publications) {
 
 /** @param {ReturnType<typeof buildSeriesIndex>} index @param {Publication} entry */
 export function seriesMemberships(index, entry) {
-  if (!active(entry)) return [];
+  if (!publicationVisible(entry.data)) return [];
   const ref = seriesPublicationRef(entry);
   return index.flatMap(group => {
     const position = group.publications.findIndex(member => seriesPublicationRef(member) === ref);
