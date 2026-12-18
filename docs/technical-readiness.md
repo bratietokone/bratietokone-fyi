@@ -102,6 +102,14 @@ transitions and date retention; Node tests cover the date/visibility rules.
 The same guarded browser flow covers an ordinary published Page Builder page.
 It verifies the restored translation key and original route, both rendered blocks,
 and byte-for-byte recovery in the browser fixture and the post-edit static build.
+A separate synthetic mini-site demonstrates that deleting an owner leaves its
+dependent files intact and the existing orphan guard blocks rendering until
+restored. Deleting its nested page removes that route and navigation entry,
+without changing the owner or intermediate page. Rename the nested page title
+through Tina without renaming its file or changing its owner, translation key
+or URL. Restore the original snapshot and verify parent navigation, the nested
+route and exact bytes after a fresh build. This does not change filename or
+redirect policy.
 This path is representative, not a bulk recovery test or a substitute for the
 stage 10 recovery runbook. Do not use a whole-tree restore on working edits.
 

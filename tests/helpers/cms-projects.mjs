@@ -33,6 +33,24 @@ child('en', 'cms-draft-deep', 'cms-mini', 'private/deep', 'CMS draft descendant'
 child('en', 'cms-draft-owner-child', 'cms-draft-mini', 'docs', 'CMS hidden owner child');
 child('ru', 'cms-russian-docs', 'cms-russian-mini', 'docs', 'Русская документация', ['blocks:', '  - _template: support', '    enabled: true', '    placement: blocks', '  - _template: releaseLatest', '    enabled: true', '  - _template: releaseDownloads', '    enabled: true', '  - _template: releaseChangelog', '    enabled: true', '  - _template: releaseHistory', '    enabled: true']);
 
+export const projectRecovery = {
+  slug: 'cms-recovery-mini',
+  title: 'CMS recovery mini-site',
+  file: 'src/content/projects/en/cms-recovery-mini.md',
+  url: '/projects/cms-recovery-mini/',
+  parentFile: 'src/content/project-pages/en/cms-recovery-docs.md',
+  child: {
+    slug: 'cms-recovery-install',
+    title: 'CMS recovery installation',
+    file: 'src/content/project-pages/en/cms-recovery-install.md',
+    url: '/projects/cms-recovery-mini/docs/install/',
+    path: 'docs/install',
+  },
+};
+project('en', projectRecovery.slug, projectRecovery.title);
+child('en', 'cms-recovery-docs', projectRecovery.slug, 'docs', 'CMS recovery documentation');
+child('en', projectRecovery.child.slug, projectRecovery.slug, projectRecovery.child.path, projectRecovery.child.title);
+
 fixtures.set('src/content/pages/en/cms-project-catalog.md', [
   '---', 'title: CMS isolated project catalog', 'translationKey: cms-project-catalog',
   'draft: false', 'blocks:', '  - _template: projects', '    enabled: true',
