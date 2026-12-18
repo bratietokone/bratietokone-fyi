@@ -113,6 +113,14 @@ redirect policy.
 This path is representative, not a bulk recovery test or a substitute for the
 stage 10 recovery runbook. Do not use a whole-tree restore on working edits.
 
+**Filename slice:** Tina's collection menu refuses an occupied filename
+without changing either file. Rename the disposable nested project document
+through Tina, then rename it back. Check the actual filename transition,
+unchanged Markdown content apart from Tina’s added blank lines after YAML,
+the translation key, owner, explicit path and existing navigation link. Restore
+the fixture bytes and rebuild to verify the original mini-site routes. This does not claim that renaming a route-bearing project
+or publication filename preserves its URL.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
