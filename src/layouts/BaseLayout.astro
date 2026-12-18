@@ -93,6 +93,7 @@ const announcement = settings.announcement;
     <meta property="og:type" content={ogType} />
     {image && <meta property="og:image" content={new URL(image, site.url).toString()} />}
     <title>{fullTitle}</title>
+    <slot name="head" />
   </head>
   <body class:list={['bg-page text-page antialiased', overlayHeader && 'header-overlay']}>
     {announcement.enabled && <Announcement badge={announcement.badge} text={announcement.text} href={announcement.href || undefined} showStars={announcement.showStars} />}
