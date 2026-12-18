@@ -119,3 +119,46 @@ test.describe('blog series without JavaScript', () => {
     await expect(page.getByRole('link', { name: 'Все публикации' })).toHaveAttribute('href', '/ru/blog/');
   });
 });
+
+test('blog advertises a parseable RSS feed for the current locale only', async ({ page, request }) => {
+  for (const [prefix, language, label] of [['', 'en', 'RSS feed'], ['/ru', 'ru', 'RSS-лента']]) {
+    const path = prefix + '/blog/rss.xml';
+    await page.goto(prefix + '/blog/');
+    await expect(page.locator('head link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', path);
+    await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', path);
+    const response = await request.get(path);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()['content-type']).toMatch(/application\/rss\+xml/);
+    const parsed = await page.evaluate(xml => {
+      const feed = new DOMParser().parseFromString(xml, 'application/xml');
+      return {
+        error: feed.querySelector('parsererror')?.textContent,
+        language: feed.querySelector('rss channel > language')?.textContent,
+        items: [...feed.querySelectorAll('item')].map(item => ({
+          title: item.querySelector('title')?.textContent,
+          link: item.querySelector('link')?.textContent,
+          guid: item.querySelector('guid')?.textContent,
+          date: Date.parse(item.querySelector('pubDate')?.textContent ?? ''),
+        })),
+      };
+    }, await response.text());
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.language).toBe(language);
+    expect(parsed.items.map(item => item.date)).toEqual(parsed.items.map(item => item.date).sort((a, b) => b - a));
+    for (const item of parsed.items) {
+      expect(item.link).toMatch(new RegExp('^https://bratietokone\\.fyi' + prefix + '/(articles|news)/'));
+      expect(item.guid).toBe(item.link);
+      expect(item.title).not.toMatch(/CMS.*(archive|draft|taxonomy)/i);
+      expect((await request.get(new URL(item.link!).pathname)).ok()).toBe(true);
+    }
+    const titles = parsed.items.map(item => item.title);
+    if (language === 'en') {
+      expect(titles).toContain('CMS reference news');
+      expect(titles).toContain('CMS older article');
+      expect(titles).not.toContain('CMS Russian article');
+    } else {
+      expect(titles).toContain('CMS Russian article');
+      expect(titles).not.toContain('CMS older article');
+    }
+  }
+});

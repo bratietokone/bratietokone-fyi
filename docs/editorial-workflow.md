@@ -21,7 +21,7 @@ A new release snapshot does not imply a blog post; author decides whether to wri
 
 ## Editorial states and dates
 
-Articles and news share Draft, Published and Archived. Drafts have no generated route and do not enter any public listing. Published material is active. Archived material retains its direct route, canonical metadata and sitemap eligibility, with a localized archive notice, but is absent from ordinary listings, featured blocks and automatic related items. Future RSS excludes archives; search may offer an explicit archive option. Explicit editorial links to old material can remain valid. Archiving and restoring are manual.
+Articles and news share Draft, Published and Archived. Drafts have no generated route and do not enter any public listing. Published material is active. Archived material retains its direct route, canonical metadata and sitemap eligibility, with a localized archive notice, but is absent from ordinary listings, featured blocks and automatic related items. RSS excludes archives; search may offer an explicit archive option. Explicit editorial links to old material can remain valid. Archiving and restoring are manual.
 
 Tina exposes Editorial status, Created at, Published at, Updated at and Featured for both collections. Existing documents without editorialState retain legacy draft behavior. The old Draft checkbox is a safety lock: when checked, a document remains hidden regardless of the new status. Clear it when moving an old draft to Published or Archived. No existing files are migrated automatically.
 
