@@ -125,7 +125,7 @@ async function waitForReady(label, group, owned, probe, timeout = 120000) {
   throw new Error(label + ' readiness timed out: ' + last);
 }
 
-export async function startCmsServers(workspace, group) {
+export async function startCmsServers(workspace, group, { title = 'CMS fixture page', description } = {}) {
   await assertCmsPortsFree();
   const bin = (name) => join(workspace.directory, 'node_modules', '.bin', name);
   const tina = group.start(bin('tinacms'), [
@@ -138,11 +138,12 @@ export async function startCmsServers(workspace, group) {
       const response = await fetch(tinaOrigin + '/graphql', {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(3000),
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: '{ pagesEn(relativePath: "cms-test-page.md") { title } }' }),
+        body: JSON.stringify({ query: '{ pagesEn(relativePath: "cms-test-page.md") { title description } }' }),
       });
       if (!response.ok) return false;
       const body = await response.json();
-      return !body.errors?.length && body.data?.pagesEn?.title === 'CMS fixture page';
+      return !body.errors?.length && body.data?.pagesEn?.title === title &&
+        (description === undefined || body.data.pagesEn.description === description);
     });
 
     astro = group.start(bin('astro'), [
@@ -156,6 +157,7 @@ export async function startCmsServers(workspace, group) {
       if (!page.ok || !admin.ok) return false;
       const [html, adminHtml] = await Promise.all([page.text(), admin.text()]);
       return html.includes('CMS fixture baseline heading') &&
+        (description === undefined || (html.includes(title) && html.includes(description))) &&
         adminHtml.includes('localhost:' + cmsPorts.tina);
     });
     group.assertRunning(tina);

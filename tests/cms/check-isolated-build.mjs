@@ -194,6 +194,21 @@ try {
     }
   }
   if (editor && !linkProbe) {
+    // At this point both original processes are stopped. Start fresh instances
+    // and require both the restarted Tina index and Astro output to reflect
+    // the saved document, not the initial fixture or stale in-memory state.
+    const savedFile = join(workspace.directory, fixturePath);
+    const savedBytes = await readFile(savedFile);
+    const stopRestartedServers = await startCmsServers(workspace, group, {
+      title: 'CMS browser saved title',
+      description: 'CMS browser saved description',
+    });
+    try {
+      assert.deepEqual(await readFile(savedFile), savedBytes, 'Restart rewrote the saved page');
+      console.log('[cms] Saved page verified after a fresh Tina and Astro process start');
+    } finally {
+      await stopRestartedServers();
+    }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
         siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
