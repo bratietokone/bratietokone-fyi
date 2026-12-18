@@ -1,6 +1,8 @@
 ---
 import { render } from 'astro:content';
 import BlogFilters from './BlogFilters.astro';
+import { normalizeSearch } from '../../lib/blog-search.mjs';
+import { searchTextMetadata } from '../../lib/publication-search-text.mjs';
 import { inlineVideoMetadata, publicationHasVideo } from '../../lib/publication-video.mjs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t } from '../../i18n';
@@ -20,9 +22,12 @@ if (selection && !topic) throw new Error('Missing active blog topic: ' + selecti
 const title = topic?.title ?? labels.blog.title;
 const description = topic ? topic.description : labels.blog.description;
 const entries = await Promise.all((topic?.entries ?? blog.entries).map(async entry => {
-  const hasVideo = publicationHasVideo(entry.data) || Boolean(entry.body?.trim() &&
-    publicationHasVideo(entry.data, (await render(entry)).remarkPluginFrontmatter[inlineVideoMetadata]));
-  return { entry, hasVideo };
+  const metadata = entry.body?.trim() ? (await render(entry)).remarkPluginFrontmatter : undefined;
+  const hasVideo = publicationHasVideo(entry.data, metadata?.[inlineVideoMetadata]);
+  const body: unknown = metadata?.[searchTextMetadata];
+  const search = normalizeSearch([entry.data.title, entry.data.description,
+    ...(blog.topicTitles.get(entry) ?? []), typeof body === 'string' ? body : ''].join(' '));
+  return { entry, hasVideo, search };
 }));
 const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' });
 ---
@@ -68,8 +73,8 @@ const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', 
     {entries.length === 0 ? <p class="mt-8 text-muted" data-blog-empty>{labels.blog.empty}</p> : (
       <BlogFilters locale={locale}>
       <ol class="mt-8 divide-y divide-theme border-y border-theme" role="list" data-blog-entries>
-        {entries.map(({ entry, hasVideo }) => (
-          <li class="py-6" data-blog-kind={entry.collection} data-blog-video={hasVideo ? '' : undefined}>
+        {entries.map(({ entry, hasVideo, search }) => (
+          <li class="py-6" data-blog-kind={entry.collection} data-blog-search={search} data-blog-video={hasVideo ? '' : undefined}>
             <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
               <span class="font-medium">{entry.collection === 'articles' ? labels.publications.article : labels.publications.news}</span>
               {entry.data.publishedAt && (

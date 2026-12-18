@@ -8,6 +8,11 @@ const { blog, publications } = t(locale);
 ---
 <blog-filters>
   <div class="mt-8 flex flex-wrap items-end gap-x-6 gap-y-4 pb-4" hidden data-blog-controls>
+    <label class="flex w-full min-w-0 max-w-sm flex-col gap-1 text-sm font-medium text-heading">
+      {blog.search}
+      <input class="min-w-0 rounded-md border border-theme bg-surface px-3 py-2 text-heading focus-visible:outline-2"
+        type="search" maxlength="160" autocomplete="off" data-blog-query />
+    </label>
     <label class="flex flex-col gap-1 text-sm font-medium text-heading">
       {blog.type}
       <select class="rounded-md border border-theme bg-surface px-3 py-2 text-heading focus-visible:outline-2" data-blog-type>
@@ -32,27 +37,32 @@ const { blog, publications } = t(locale);
 </style>
 
 <script>
+  import { blogSearchTerms, matchesBlogSearch } from '../../lib/blog-search.mjs';
+
   class BlogFilters extends HTMLElement {
     listeners?: AbortController;
 
     connectedCallback() {
       if (this.listeners) return;
       const controls = this.querySelector<HTMLElement>('[data-blog-controls]');
+      const query = this.querySelector<HTMLInputElement>('[data-blog-query]');
       const kind = this.querySelector<HTMLSelectElement>('[data-blog-type]');
       const video = this.querySelector<HTMLInputElement>('[data-blog-video-only]');
       const reset = this.querySelector<HTMLButtonElement>('[data-blog-reset]');
       const list = this.querySelector<HTMLOListElement>('[data-blog-entries]');
       const empty = this.querySelector<HTMLElement>('[data-blog-no-matches]');
       const entries = Array.from(this.querySelectorAll<HTMLElement>('[data-blog-kind]'));
-      if (!controls || !kind || !video || !reset || !list || !empty || !entries.length) return;
+      if (!controls || !query || !kind || !video || !reset || !list || !empty || !entries.length) return;
 
       this.listeners = new AbortController();
       const { signal } = this.listeners;
       const apply = () => {
+        const terms = blogSearchTerms(query.value);
         let any = false;
         for (const entry of entries) {
           const visible = (!kind.value || kind.value === entry.dataset.blogKind) &&
-            (!video.checked || entry.hasAttribute('data-blog-video'));
+            (!video.checked || entry.hasAttribute('data-blog-video')) &&
+            matchesBlogSearch(entry.dataset.blogSearch ?? '', terms);
           entry.hidden = !visible;
           any ||= visible;
         }
@@ -60,7 +70,9 @@ const { blog, publications } = t(locale);
         empty.hidden = any;
       };
       controls.addEventListener('change', apply, { signal });
+      query.addEventListener('input', apply, { signal });
       reset.addEventListener('click', () => {
+        query.value = '';
         kind.value = '';
         video.checked = false;
         apply();

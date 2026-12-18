@@ -38,15 +38,17 @@ export async function getBlog(locale: Locale) {
     }
     topic.entries.push(entry);
   }
+  const topicTitles = new Map<PublicationEntry, string[]>();
   for (const entry of entries) {
     const { category, tags } = resolveTaxonomy(taxonomy, entry);
+    topicTitles.set(entry, [...(category ? [category.data.title] : []), ...tags.map(tag => tag.data.title)]);
     if (category) add('category', category, entry);
     for (const tag of tags) add('tag', tag, entry);
   }
   const collator = new Intl.Collator(locale);
   const topics = blogTopicKinds.flatMap(kind => [...groups[kind].values()].sort((a, b) =>
     a.order - b.order || collator.compare(a.title, b.title) || a.slug.localeCompare(b.slug, 'en')));
-  return { entries, topics };
+  return { entries, topics, topicTitles };
 }
 
 export async function getBlogTopicPaths(locale: Locale) {
