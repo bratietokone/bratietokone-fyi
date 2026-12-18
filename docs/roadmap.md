@@ -38,7 +38,7 @@ Planning baseline: 2026-12-14. This is the proposed delivery sequence for the ag
 
 - [x] Build the chronological blog with type/video filters, categories, tags and series while retaining existing article/news URLs.
 - [x] Add static local search and localized RSS with correct public visibility; verify links, empty states, visibility and locale separation in isolated fixtures.
-- [ ] Decide what happens to `/publications/` before exposing Blog in the global navigation.
+- [x] Add Blog to the English header. Keep `/publications/` as a working standalone page without redirecting it.
 - [ ] Review accessibility with launch content and determine whether real publication volume warrants pagination. No separate video collection.
 
 ## 6. Site composition and content
@@ -58,7 +58,7 @@ Planning baseline: 2026-12-14. This is the proposed delivery sequence for the ag
 
 The synthetic homepage composition in [testing](testing.md#author-blog-homepage-composition) exercises the proposed section order without editing the live home document. It is not approval of copy, visual design or publication. For the first release:
 
-1. Confirm the menu and the legacy Publications path, then agree on the English homepage, About and launch content. The repository has no production project/article/news entries yet. Keep Russian disabled until its required pages and navigation are approved.
+1. Agree on the English homepage, About and launch content. The English header links to Blog; the old Publications page remains available at its original URL. The repository has no production project/article/news entries yet. Keep Russian disabled until its required pages and navigation are approved.
 2. Either leave support off or confirm the platform links and placement; the support registry is currently empty. Review the populated desktop and mobile layouts in both themes before approving visual changes.
 3. Validate the final sanitized artifact, check the production environment and rollback path, and obtain explicit approval before enabling deployment. The local Tina editor is not part of the production artifact.
 
