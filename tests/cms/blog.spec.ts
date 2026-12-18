@@ -58,6 +58,7 @@ test.describe('blog without JavaScript', () => {
   test('the complete static list is still available', async ({ page }) => {
     await page.goto('/blog/');
     await expect(page.getByLabel('Publication type')).toBeHidden();
+    await expect(page.getByRole('searchbox')).toBeHidden();
     await expect(page.locator('[data-blog-entries]').getByRole('link', { name: 'CMS older article' })).toBeVisible();
     await expect(page.locator('[data-blog-entries]').getByRole('link', { name: 'CMS reference news' })).toBeVisible();
   });
@@ -161,4 +162,31 @@ test('blog advertises a parseable RSS feed for the current locale only', async (
       expect(titles).not.toContain('CMS older article');
     }
   }
+});
+
+test('blog search matches body text and topics, combines with filters and stays in the current locale', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/blog/');
+  const search = page.getByRole('searchbox', { name: 'Search publications' });
+  const feed = page.locator('[data-blog-entries]');
+  const olderArticle = feed.getByRole('link', { name: 'CMS older article' });
+  const referenceNews = feed.getByRole('link', { name: 'CMS reference news' });
+  const type = page.getByLabel('Publication type');
+  await search.fill('  EXAMPLE engineering technical ');
+  await expect(olderArticle).toBeVisible();
+  await expect(referenceNews).toBeHidden();
+  await type.selectOption('news');
+  await expect(page.getByRole('status')).toHaveText('No publications match these filters.');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(search).toHaveValue('');
+  await expect(referenceNews).toBeVisible();
+  await search.fill('CMS archived');
+  await expect(feed).toBeHidden();
+
+  await page.goto('/ru/blog/');
+  const ruSearch = page.getByRole('searchbox', { name: 'Поиск публикаций' });
+  await ruSearch.fill('ИНЖЕНЕРИЯ');
+  await expect(feed.getByRole('link', { name: 'CMS Russian article' })).toBeVisible();
+  await ruSearch.fill('CMS older');
+  await expect(page.getByRole('status')).toHaveText('Нет публикаций с такими фильтрами.');
 });
