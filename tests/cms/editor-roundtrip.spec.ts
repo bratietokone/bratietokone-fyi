@@ -1,3 +1,4 @@
+import type { Request, Route } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 
@@ -19,7 +20,16 @@ test('local editor lists the synthetic English page', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('edit and save the synthetic page through Tina and reopen it', async ({ page, request }) => {
+function isFixtureSave(request: Request) {
+  const url = new URL(request.url());
+  if (!['localhost', '127.0.0.1'].includes(url.hostname) || url.port !== '4401' ||
+    url.pathname !== '/graphql' || request.method() !== 'POST') return false;
+  const body = request.postDataJSON();
+  return /\bmutation\b[\s\S]*\bupdateDocument\b/.test(body?.query ?? '') &&
+    body?.variables?.collection === 'pagesEn' && body?.variables?.relativePath === 'cms-test-page.md';
+}
+
+test('retry an interrupted save and reopen the saved synthetic page', async ({ page, request }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const title = page.locator('input[name="title"]');
@@ -30,10 +40,43 @@ test('edit and save the synthetic page through Tina and reopen it', async ({ pag
   await expect(description).toHaveValue('Synthetic document for isolated CMS tests.');
   await expect(save).toBeDisabled();
 
-  // Save title alone, then edit another field after a fresh editor load.
-  // The untouched description and content must survive the first save.
+  await test.step('Interrupt only the fixture mutation before it reaches Tina', async () => {
+    const original = await readFile(file);
+    expect(original.toString()).toContain(initialTitle);
+    const interruptedTitle = 'CMS title from the interrupted save';
+    await title.fill(interruptedTitle);
+    await expect(save).toBeEnabled();
+
+    const graphQL = (url: URL) => url.pathname === '/graphql';
+    const interrupt = (route: Route) => isFixtureSave(route.request()) ? route.abort('failed') : route.fallback();
+    await page.route(graphQL, interrupt);
+    try {
+      const [failure] = await Promise.all([
+        page.waitForEvent('requestfailed', { predicate: isFixtureSave, timeout: 15000 }),
+        save.click(),
+      ]);
+      expect(failure.failure()?.errorText).toBe('net::ERR_FAILED');
+      const failureDialog = page.getByRole('heading', { name: 'Save Failed', exact: true });
+      await expect(failureDialog).toBeVisible();
+      await expect(page.getByText('Tina caught an error while updating the page:', { exact: true })).toBeVisible();
+      await page.locator('#modal-root').getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(failureDialog).toBeHidden();
+      await expect(page.getByText('Document updated!', { exact: true })).toBeHidden();
+      await expect(title).toHaveValue(interruptedTitle);
+      expect(await readFile(file)).toEqual(original);
+      const preview = await request.get('/cms-test-page/', { maxRedirects: 0 });
+      expect(preview.status()).toBe(200);
+      const html = await preview.text();
+      expect(html).toContain(initialTitle);
+      expect(html).not.toContain(interruptedTitle);
+    } finally {
+      await page.unroute(graphQL, interrupt);
+    }
+  });
+
+  // Tina currently disables an unchanged resubmission after a submit error.
+  // The pending input survives, and a field edit re-enables Save.
   await title.fill(savedTitle);
-  await expect(save).toBeEnabled();
   await saveDocument(page);
   await expect.poll(async () => readFile(file, 'utf8')).toMatch(/^title:\s*['"]?CMS browser saved title['"]?\s*$/m);
 

@@ -82,6 +82,15 @@ re-read the values through fresh Tina GraphQL and Astro instances, and assert th
 restart did not rewrite the saved bytes. The existing final static rebuild still
 verifies the edited page. This is representative and does not close stage 2.
 
+**Interrupted save slice:** abort only the first synthetic page update in the
+browser before it reaches local Tina. Require a visible failure, no success
+notification, intact unsaved input and identical file bytes; Astro still serves
+the original title. The pinned editor disables an unchanged retry after this
+error. Close the failure dialog, edit the unsaved title and save again. Verify the successful write,
+second edit, reopen, server restart and fresh static build. This covers
+a request that never reached the backend, not a crash during a disk write or a
+lost response after commit.
+
 **Mixed Markdown slice:** a separate archived synthetic article keeps ordinary
 feed/search and link/video fixtures independent. Paste plain text from the browser
 clipboard, undo and redo the paste, and save. In a fresh editor session, edit the
