@@ -1,0 +1,14 @@
+---
+import SeriesPage from '../../../../components/publications/SeriesPage.astro';
+import { getSecondaryLocales } from '../../../../i18n/config';
+import { getSeriesPaths } from '../../../../lib/publication-series';
+
+export async function getStaticPaths() {
+  return (await Promise.all(getSecondaryLocales().map(async locale =>
+    (await getSeriesPaths(locale)).map(path => ({ ...path, params: { locale, ...path.params } }))
+  ))).flat();
+}
+
+const { locale, group } = Astro.props;
+---
+<SeriesPage {locale} {group} />

@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { t } from '../../i18n';
+import type { Locale } from '../../i18n/config';
+import { localePath } from '../../i18n/paths';
+import { publicationHref } from '../../lib/publications';
+import type { getSeriesIndex } from '../../lib/publication-series';
+
+interface Props {
+  locale: Locale;
+  group: Awaited<ReturnType<typeof getSeriesIndex>>[number];
+}
+const { locale, group } = Astro.props;
+const { series, publications } = group;
+const { title, description, cover, status } = series.data;
+const labels = t(locale);
+---
+<BaseLayout locale={locale} {title} {description} image={cover ?? undefined}>
+  <section class="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16" aria-labelledby="series-title">
+    <a class="text-sm font-medium text-link hover:underline focus-visible:outline-2" href={localePath(locale, '/blog/')}>
+      {labels.blog.allPublications}
+    </a>
+    <p class="mt-6 text-sm text-muted">{labels.series.heading} · {status === 'completed' ? labels.series.completed : labels.series.ongoing}</p>
+    <h1 id="series-title" class="mt-2 break-words text-3xl font-bold tracking-tight text-heading md:text-5xl">{title}</h1>
+    {description && <p class="mt-4 break-words text-lg text-muted">{description}</p>}
+    {cover && <img src={cover} alt="" class="mt-8 h-auto w-full rounded-xl object-contain" />}
+    <ol class="mt-8 list-decimal space-y-3 ps-6" data-series-publications>
+      {publications.map(entry => (
+        <li class="ps-1">
+          <a class="break-words font-medium text-link hover:underline focus-visible:outline-2"
+            href={publicationHref(locale, entry.collection, entry.id)}>{entry.data.title}</a>
+          <span class="ms-2 text-sm text-muted">{entry.collection === 'articles' ? labels.publications.article : labels.publications.news}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+</BaseLayout>

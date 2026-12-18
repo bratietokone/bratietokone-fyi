@@ -231,6 +231,12 @@ for (const [locale, title, members] of [
     '---', '',
   ].join('\n'));
 }
+fixtures.set('src/content/series/en/cms-hidden-series.md', [
+  '---', 'title: CMS hidden series', 'translationKey: cms-hidden-series', 'status: completed', 'items:',
+  '  - publication: src/content/articles/en/cms-undated-draft.md',
+  '  - publication: src/content/news/en/cms-archived.md',
+  '---', '',
+].join('\n'));
 export const seriesCreatedPath = 'src/content/series/en/cms-series.md';
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 
