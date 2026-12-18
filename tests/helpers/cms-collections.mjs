@@ -147,6 +147,19 @@ for (const kind of ['articles', 'news']) {
     ].join('\n'));
   }
 }
+// A standalone archived article with no incoming references can be deleted
+// and restored without affecting other fixture routes or publication lists.
+export const recoveryArticlePath = 'src/content/articles/en/cms-recovery-probe.md';
+fixtures.set(recoveryArticlePath, [
+  '---',
+  'title: CMS recovery probe article',
+  'description: Synthetic document for deletion and restoration.',
+  'translationKey: cms-recovery-probe',
+  'editorialState: archived',
+  'publishedAt: 2024-06-01T00:00:00.000Z',
+  '---', '',
+  'CMS recovery body must survive intact.', '',
+].join('\n'));
 // A separate archived article keeps search, feeds and existing editor fixtures stable.
 export const mixedMarkdownPath = 'src/content/articles/en/cms-mixed-markdown.md';
 fixtures.set(mixedMarkdownPath, [
