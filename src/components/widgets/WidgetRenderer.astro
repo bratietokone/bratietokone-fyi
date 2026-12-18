@@ -1,6 +1,7 @@
 ---
 import type { ProjectReleaseView } from '../../lib/releases/presentation';
 import type { SupportSelection } from '../../lib/support';
+import { t } from '../../i18n';
 import type { Locale } from '../../i18n/config';
 import { resolveWidgetSource } from '../../widgets/source';
 import Publications from './Publications.astro';
@@ -56,7 +57,9 @@ const actions = (block.actions ?? []).map(action).filter(Boolean);
 const image = (src?: string, alt = '', aspect?: string) => src ? { src, alt, ...(aspect ? { aspect } : {}) } : undefined;
 const itemImage = (item: any) => image(item?.image, item?.imageAlt ?? '');
 const simpleItems = (items: any[] = []) => items.map((item) => ({ title: item.title, description: item.description, icon: item.icon, href: item.href, image: itemImage(item) }));
-const sourceItems = await resolveWidgetSource(block.source, locale);
+const topicFeatures = block._template === 'features' && ['blogCategories', 'blogTags'].includes(block.source?.type);
+const sourceItems = block.enabled === false ? [] : await resolveWidgetSource(block.source, locale);
+const safeTopicDescription = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const featureItems = block.source?.type && block.source.type !== 'manual' ? sourceItems : (block.featureItems ?? []);
 const projectItems = block.source?.type && block.source.type !== 'manual' ? sourceItems : (block.projectItems ?? []);
 
@@ -84,10 +87,22 @@ switch (block._template) {
     Component = Countdown;
     props = { ...base, date: block.date, labels: block.countdownLabels, expiredText: block.expiredText, callToAction: action(block.callToAction) };
     break;
-  case 'features':
+  case 'features': {
+    if (topicFeatures && featureItems.length === 0) break;
+    const items = topicFeatures ? featureItems.map((item: { title: string; description: string; href: string }) => ({
+      ...item,
+      // AstroWind's feature descriptions use raw HTML rendering. Topic
+      // summaries are editable plain text, so escape them at this boundary.
+      description: safeTopicDescription(item.description),
+      ...(block.preset === 'grid' || block.preset === 'compact'
+        ? { callToAction: { text: t(locale).blog.openTopic, href: item.href,
+            'aria-label': t(locale).blog.openTopic + ': ' + item.title } }
+        : {}),
+    })) : simpleItems(featureItems);
     Component = block.preset === 'grid' ? Features : block.preset === 'compact' ? Features3 : Features2;
-    props = { ...base, columns: block.columns, defaultIcon: block.defaultIcon, items: simpleItems(featureItems), image: image(block.image, block.imageAlt ?? ''), isBeforeContent: block.contentPosition === 'before', isAfterContent: block.contentPosition === 'after' };
+    props = { ...base, columns: block.columns, defaultIcon: block.defaultIcon, items, image: image(block.image, block.imageAlt ?? ''), isBeforeContent: block.contentPosition === 'before', isAfterContent: block.contentPosition === 'after' };
     break;
+  }
   case 'featureTabs':
     Component = FeatureTabs;
     props = { ...base, orientation: block.orientation, isReversed: block.isReversed, items: (block.tabItems ?? []).map((item: any) => ({ title: item.title, description: item.description, icon: item.icon, image: image(item.image, item.imageAlt ?? '') })) };

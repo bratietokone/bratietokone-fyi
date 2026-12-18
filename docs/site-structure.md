@@ -18,7 +18,7 @@ English has no prefix and remains default. Russian is currently disabled; enable
 
 ## Home
 
-Editable Page Builder blocks: hero, featured projects, recent publications, topic/category navigation and optional support. Provide manual selection and collection-backed sources where appropriate, ordering, item limits, visibility and presets. Allow pinned editorial choices; do not require editing home to show new content. Hide empty dynamic sections or use a deliberate localized empty state. A standalone latest-video feed is unnecessary. Exact copy and visual arrangement remain editable.
+Editable Page Builder blocks: hero, featured projects, recent publications, topic/category navigation and optional support. Provide manual selection and collection-backed sources where appropriate, ordering, item limits, visibility and presets. Allow pinned editorial choices; do not require editing home to show new content. Hide empty dynamic sections or use a deliberate localized empty state. A standalone latest-video feed is unnecessary. The Features block offers collection sources for active blog categories or tags, preserves the configured limit, and hides when the selected topic source is empty. Editors can still use manual items to pin specific links. Exact copy and visual arrangement remain editable.
 
 ## Projects
 

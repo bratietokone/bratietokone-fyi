@@ -90,15 +90,17 @@ const actionFields: FieldDefinition[] = [
   select('target', 'Open', [['_self', 'Same tab'], ['_blank', 'New tab']], { defaultValue: '_self' }),
 ];
 
-const sourceFields: FieldDefinition[] = [
+const sourceFields = (blogTopics = false): FieldDefinition[] => [
   select('type', 'Source', [
     ['manual', 'Manual items'],
     ['services', 'Services collection'],
     ['projects', 'Projects collection'],
     ['articles', 'Articles collection'],
     ['news', 'News collection'],
+    ...(blogTopics ? [['blogCategories', 'Blog categories'], ['blogTags', 'Blog tags']] as [string, string][] : []),
   ], { defaultValue: 'manual' }),
-  bool('featuredOnly', 'Featured only', { defaultValue: false }),
+  bool('featuredOnly', 'Featured only', { defaultValue: false,
+    ...(blogTopics ? { description: 'Applies to content entries, not blog categories or tags.' } : {}) }),
   num('limit', 'Limit', { defaultValue: 6, min: 1, max: 24 }),
 ];
 
@@ -187,7 +189,7 @@ export const widgetRegistry: WidgetDefinition[] = [
       image('image', 'Section image'),
       str('imageAlt', 'Image alt text'),
       select('contentPosition', 'Image/content position', [['normal', 'Normal'], ['before', 'Image before content'], ['after', 'Image after content']], { defaultValue: 'normal' }),
-      object('source', 'Data source', sourceFields),
+      object('source', 'Data source', sourceFields(true)),
       list('featureItems', 'Features', simpleItemFields, { defaultValue: [], itemLabelField: 'title' }),
     ],
   },
@@ -289,7 +291,7 @@ export const widgetRegistry: WidgetDefinition[] = [
     fields: [
       ...sectionBase(),
       num('columns', 'Columns', { defaultValue: 3, min: 1, max: 4 }),
-      object('source', 'Data source', sourceFields),
+      object('source', 'Data source', sourceFields()),
       text('emptyMessage', 'Message when no projects are available'),
       object('callToAction', 'Call to action', actionFields),
       list('projectItems', 'Projects', [str('title', 'Title'), text('description', 'Description'), image('image', 'Image'), str('imageAlt', 'Image alt text'), stringList('tags', 'Tags', { defaultValue: [] }), str('href', 'URL'), str('linkText', 'Link text'), str('result', 'Result')], { defaultValue: [], itemLabelField: 'title' }),
