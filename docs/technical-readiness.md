@@ -37,8 +37,12 @@ isolated workspace (7), fixed fixture isolation (1) and audit policy fixtures
 
 - **Site origin:** the sitemap used Astro's configured `SITE_URL`, while
   default canonicals, relative Open Graph images and RSS used a fixed production
-  URL. Resolve those metadata URLs from the Astro context, with the same
-  configured fallback. Keep explicit canonical overrides and public paths.
+  URL. Resolve those metadata URLs from a shared configured site value
+  (`SITE_URL` or the production default), not the request origin. The first PR run
+  (50280947674) exposed a stale RSS test expectation: the isolated editor sets
+  its public site URL to loopback. The bilingual browser test now asserts that
+  exact configured origin, locale path and GUID. Explicit canonical overrides
+  and public paths are unchanged.
   The public suite compares canonical, sitemap and RSS hosts; the existing
   isolated build exercises a non-production origin without an extra build.
 - **Routes and relationships:** page and mini-site route validation, publication
