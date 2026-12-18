@@ -193,6 +193,14 @@ for (const [locale, category, tag] of [['en', 'Engineering', 'Test'], ['ru', 'И
   fixtures.set('src/content/tags/' + locale + '/test.md',
     ['---', 'title: ' + tag, 'translationKey: test', '---', ''].join('\n'));
 }
+// This topic must not get a public feed from an archived or draft entry.
+fixtures.set('src/content/categories/en/cms-hidden-topic.md',
+  '---\ntitle: CMS hidden topic\ntranslationKey: cms-hidden-topic\n---\n');
+for (const slug of ['cms-archived', 'cms-undated-draft']) {
+  const hiddenNews = 'src/content/news/en/' + slug + '.md';
+  fixtures.set(hiddenNews, fixtures.get(hiddenNews).replace('\n---\n',
+    '\ncategory: src/content/categories/en/cms-hidden-topic.md\n---\n'));
+}
 // Dedicated archived taxonomy publications leave all active-listing and
 // rich-text scenarios independent of taxonomy editor changes.
 for (const kind of ['articles', 'news']) {

@@ -1,28 +1,54 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import BlogFilters from './BlogFilters.astro';
 import { inlineVideoMetadata, publicationHasVideo } from '../../lib/publication-video.mjs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t } from '../../i18n';
 import type { Locale } from '../../i18n/config';
-import { selectBlogEntries } from '../../lib/blog';
+import { blogTopicHref, blogTopicKinds, getBlog, type BlogTopicKind } from '../../lib/blog-topics';
+import { localePath } from '../../i18n/paths';
 import { publicationHref } from '../../lib/publications';
 
-interface Props { locale: Locale }
-const { locale } = Astro.props;
+interface Props { locale: Locale; selection?: { kind: BlogTopicKind; slug: string } }
+const { locale, selection } = Astro.props;
 const labels = t(locale);
-const [articles, news] = await Promise.all([getCollection('articles'), getCollection('news')]);
-const entries = await Promise.all(selectBlogEntries([...articles, ...news], locale).map(async entry => {
+const blog = await getBlog(locale);
+const topic = blog.topics.find(item => item.kind === selection?.kind && item.slug === selection.slug);
+if (selection && !topic) throw new Error('Missing active blog topic: ' + selection.slug);
+const title = topic?.title ?? labels.blog.title;
+const description = topic ? topic.description : labels.blog.description;
+const entries = await Promise.all((topic?.entries ?? blog.entries).map(async entry => {
   const hasVideo = publicationHasVideo(entry.data) || Boolean(entry.body?.trim() &&
     publicationHasVideo(entry.data, (await render(entry)).remarkPluginFrontmatter[inlineVideoMetadata]));
   return { entry, hasVideo };
 }));
 const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' });
 ---
-<BaseLayout locale={locale} title={labels.blog.title} description={labels.blog.description}>
+<BaseLayout locale={locale} {title} {description}>
   <section class="mx-auto max-w-3xl px-4 py-12 sm:px-6 md:py-16" aria-labelledby="blog-heading">
-    <h1 id="blog-heading" class="text-3xl font-bold tracking-tight text-heading md:text-5xl">{labels.blog.title}</h1>
-    <p class="mt-4 text-lg text-muted">{labels.blog.description}</p>
+    <h1 id="blog-heading" class="text-3xl font-bold tracking-tight text-heading md:text-5xl">{title}</h1>
+    {description && <p class="mt-4 text-lg text-muted">{description}</p>}
+    {blog.topics.length > 0 && (
+      <nav class="mt-8 space-y-3" aria-label={labels.blog.topics}>
+        {topic && <a class="text-link hover:underline focus-visible:outline-2" href={localePath(locale, '/blog/')}>{labels.blog.allPublications}</a>}
+        {blogTopicKinds.map(kind => {
+          const topics = blog.topics.filter(item => item.kind === kind);
+          return topics.length > 0 && (
+            <div class="flex flex-wrap items-baseline gap-2">
+              <span class="text-sm font-medium text-muted">{kind === 'category' ? labels.blog.categories : labels.blog.tags}</span>
+              <ul class="flex min-w-0 flex-wrap gap-2" role="list">
+                {topics.map(item => (
+                  <li class="min-w-0">
+                    <a class="inline-block max-w-full break-words rounded-full border border-theme px-3 py-1 text-sm text-link hover:underline focus-visible:outline-2 aria-[current=page]:font-bold"
+                      href={blogTopicHref(locale, kind, item.slug)} aria-current={item === topic ? 'page' : undefined}>{item.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </nav>
+    )}
     {entries.length === 0 ? <p class="mt-8 text-muted" data-blog-empty>{labels.blog.empty}</p> : (
       <BlogFilters locale={locale}>
       <ol class="mt-8 divide-y divide-theme border-y border-theme" role="list" data-blog-entries>

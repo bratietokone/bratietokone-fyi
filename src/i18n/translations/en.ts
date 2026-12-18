@@ -5,7 +5,7 @@ export const en = {
     services: 'Services',
     about: 'About',
   },
-  blog: { title: 'Blog', description: 'Articles and news, newest first.', empty: 'No publications yet.', type: 'Publication type', all: 'All', videoOnly: 'With video only', reset: 'Clear filters', noMatches: 'No publications match these filters.' },
+  blog: { topics: 'Browse blog topics', allPublications: 'All publications', categories: 'Categories', tags: 'Tags', title: 'Blog', description: 'Articles and news, newest first.', empty: 'No publications yet.', type: 'Publication type', all: 'All', videoOnly: 'With video only', reset: 'Clear filters', noMatches: 'No publications match these filters.' },
   publications: {
     relatedProjects: 'Related projects',
     article: 'Article',
