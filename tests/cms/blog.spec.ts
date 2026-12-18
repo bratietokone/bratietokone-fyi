@@ -93,3 +93,29 @@ test.describe('blog topics without JavaScript', () => {
     await expect(ruTopics.getByRole('link', { name: 'Все публикации' })).toHaveAttribute('href', '/ru/blog/');
   });
 });
+
+test.describe('blog series without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('series keep editorial order and link between the blog and publications', async ({ page, request }) => {
+    await page.goto('/blog/');
+    const enSeries = page.getByRole('navigation', { name: 'Series', exact: true });
+    await expect(enSeries.getByRole('link', { name: 'CMS hidden series' })).toHaveCount(0);
+    expect((await request.get('/blog/series/cms-hidden-series/')).status()).toBe(404);
+    await enSeries.getByRole('link', { name: 'CMS secondary series' }).click();
+    await expect(page.getByRole('heading', { name: 'CMS secondary series', level: 1 })).toBeVisible();
+    const members = page.locator('[data-series-publications]').getByRole('link');
+    await expect(members).toHaveText(['CMS older article', 'CMS reference news']);
+    await members.first().click();
+    await page.getByRole('navigation', { name: 'Series: CMS secondary series' })
+      .getByRole('link', { name: 'CMS secondary series' }).click();
+    await expect(page).toHaveURL(/\/blog\/series\/cms-secondary\/$/);
+
+    await page.goto('/ru/blog/');
+    const ruSeries = page.getByRole('navigation', { name: 'Серии', exact: true });
+    await expect(ruSeries.getByRole('link', { name: 'CMS secondary series' })).toHaveCount(0);
+    await ruSeries.getByRole('link', { name: 'Русская серия' }).click();
+    await expect(page).toHaveURL(/\/ru\/blog\/series\/cms-secondary\/$/);
+    await expect(members).toHaveText(['CMS Russian news', 'CMS Russian article']);
+    await expect(page.getByRole('link', { name: 'Все публикации' })).toHaveAttribute('href', '/ru/blog/');
+  });
+});

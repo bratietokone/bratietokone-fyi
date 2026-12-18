@@ -8,11 +8,12 @@ import type { Locale } from '../../i18n/config';
 import { blogTopicHref, blogTopicKinds, getBlog, type BlogTopicKind } from '../../lib/blog-topics';
 import { localePath } from '../../i18n/paths';
 import { publicationHref } from '../../lib/publications';
+import { seriesHref, visibleSeries } from '../../lib/publication-series';
 
 interface Props { locale: Locale; selection?: { kind: BlogTopicKind; slug: string } }
 const { locale, selection } = Astro.props;
 const labels = t(locale);
-const blog = await getBlog(locale);
+const [blog, series] = await Promise.all([getBlog(locale), selection ? [] : visibleSeries(locale)]);
 const topic = blog.topics.find(item => item.kind === selection?.kind && item.slug === selection.slug);
 if (selection && !topic) throw new Error('Missing active blog topic: ' + selection.slug);
 const title = topic?.title ?? labels.blog.title;
@@ -47,6 +48,17 @@ const formatDate = new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-US', 
             </div>
           );
         })}
+      </nav>
+    )}
+    {series.length > 0 && (
+      <nav class="mt-8 space-y-2" aria-label={labels.blog.series}>
+        <p class="text-sm font-medium text-muted">{labels.blog.series}</p>
+        <ul class="flex flex-wrap gap-2" role="list">
+          {series.map(group => <li class="min-w-0">
+            <a class="inline-block max-w-full break-words rounded-full border border-theme px-3 py-1 text-sm text-link hover:underline focus-visible:outline-2"
+              href={seriesHref(locale, group.series.id)}>{group.series.data.title}</a>
+          </li>)}
+        </ul>
       </nav>
     )}
     {entries.length === 0 ? <p class="mt-8 text-muted" data-blog-empty>{labels.blog.empty}</p> : (

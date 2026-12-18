@@ -1,0 +1,12 @@
+---
+import SeriesPage from '../../../components/publications/SeriesPage.astro';
+import { localeConfig } from '../../../i18n/config';
+import { getSeriesPaths } from '../../../lib/publication-series';
+
+export function getStaticPaths() {
+  return getSeriesPaths(localeConfig.defaultLocale);
+}
+
+const { locale, group } = Astro.props;
+---
+<SeriesPage {locale} {group} />
