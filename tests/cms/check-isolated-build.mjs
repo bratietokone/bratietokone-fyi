@@ -8,7 +8,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
-import { mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
+import { recoveryArticlePath, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
@@ -316,6 +316,12 @@ try {
     assert.match(savedHtml, /CMS browser saved title/);
     assert.match(savedHtml, /CMS browser saved description/);
     assert.match(savedHtml, /CMS fixture baseline heading/);
+    const restoredArticle = await readFile(join(workspace.directory, 'dist/articles/cms-recovery-probe/index.html'), 'utf8');
+    assert.match(restoredArticle, /CMS recovery probe article/);
+    assert.match(restoredArticle, /CMS recovery body must survive intact/);
+    assert.match(restoredArticle, /data-publication-archived/);
+    assert.deepEqual(await readFile(join(workspace.directory, recoveryArticlePath)),
+      execFileSync('git', ['show', 'HEAD:' + recoveryArticlePath], { cwd: workspace.directory, env: workspace.env }));
     const mixedHtml = await readFile(join(workspace.directory, 'dist/articles/cms-mixed-markdown/index.html'), 'utf8');
     assert.match(mixedHtml, /<h2\b[^>]*>CMS mixed-format heading<\/h2>/);
     assert.match(mixedHtml, /<strong>bold sample<\/strong>/);

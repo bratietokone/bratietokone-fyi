@@ -91,6 +91,16 @@ and the subsequent static output. This is a preservation test; inserting each
 block from the toolbar, clipboard, undo/redo and failure recovery remain
 separate scenarios.
 
+**Recovery slice:** cancel a delete in Tina and verify the archived fixture
+remains intact. Confirm a second delete in Tina; its file disappears and the
+preview returns 404. Restore only that tracked fixture from the disposable Git
+baseline, require identical bytes, re-open it in Tina and verify archive status
+and body in a fresh build. The restored document also shows required-title
+feedback when cleared, without changing its saved bytes. Existing collection tests cover archive/draft/publish
+transitions and date retention; Node tests cover the date/visibility rules.
+This path is representative, not a bulk recovery test or a substitute for the
+stage 10 recovery runbook. Do not use a whole-tree restore on working edits.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
