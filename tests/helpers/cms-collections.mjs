@@ -160,6 +160,24 @@ fixtures.set(recoveryArticlePath, [
   '---', '',
   'CMS recovery body must survive intact.', '',
 ].join('\n'));
+export const recoveryPagePath = 'src/content/pages/en/cms-page-recovery.md';
+fixtures.set(recoveryPagePath, [
+  '---',
+  'title: CMS recovery probe page',
+  'description: Synthetic standalone Page Builder document.',
+  'translationKey: cms-page-recovery',
+  'draft: false',
+  'blocks:',
+  '  - _template: hero',
+  '    enabled: true',
+  '    preset: text',
+  '    title: CMS restored page hero',
+  '  - _template: content',
+  '    enabled: true',
+  '    title: CMS restored page section',
+  '    content: CMS restored page body.',
+  '---', '',
+].join('\n'));
 // A separate archived article keeps search, feeds and existing editor fixtures stable.
 export const mixedMarkdownPath = 'src/content/articles/en/cms-mixed-markdown.md';
 fixtures.set(mixedMarkdownPath, [

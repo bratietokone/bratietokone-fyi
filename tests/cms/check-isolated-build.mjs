@@ -8,7 +8,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
-import { recoveryArticlePath, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
+import { recoveryArticlePath, recoveryPagePath, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
@@ -320,8 +320,14 @@ try {
     assert.match(restoredArticle, /CMS recovery probe article/);
     assert.match(restoredArticle, /CMS recovery body must survive intact/);
     assert.match(restoredArticle, /data-publication-archived/);
-    assert.deepEqual(await readFile(join(workspace.directory, recoveryArticlePath)),
-      execFileSync('git', ['show', 'HEAD:' + recoveryArticlePath], { cwd: workspace.directory, env: workspace.env }));
+    const restoredPage = await readFile(join(workspace.directory, 'dist/cms-page-recovery/index.html'), 'utf8');
+    assert.match(restoredPage, /CMS restored page hero/);
+    assert.match(restoredPage, /CMS restored page section/);
+    assert.match(restoredPage, /CMS restored page body\./);
+    for (const path of [recoveryArticlePath, recoveryPagePath]) {
+      assert.deepEqual(await readFile(join(workspace.directory, path)),
+        execFileSync('git', ['show', 'HEAD:' + path], { cwd: workspace.directory, env: workspace.env }));
+    }
     const mixedHtml = await readFile(join(workspace.directory, 'dist/articles/cms-mixed-markdown/index.html'), 'utf8');
     assert.match(mixedHtml, /<h2\b[^>]*>CMS mixed-format heading<\/h2>/);
     assert.match(mixedHtml, /<strong>bold sample<\/strong>/);

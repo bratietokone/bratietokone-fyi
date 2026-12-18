@@ -98,6 +98,9 @@ baseline, require identical bytes, re-open it in Tina and verify archive status
 and body in a fresh build. The restored document also shows required-title
 feedback when cleared, without changing its saved bytes. Existing collection tests cover archive/draft/publish
 transitions and date retention; Node tests cover the date/visibility rules.
+The same guarded browser flow covers an ordinary published Page Builder page.
+It verifies the restored translation key and original route, both rendered blocks,
+and byte-for-byte recovery in the browser fixture and the post-edit static build.
 This path is representative, not a bulk recovery test or a substitute for the
 stage 10 recovery runbook. Do not use a whole-tree restore on working edits.
 
