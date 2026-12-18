@@ -30,22 +30,32 @@ test('edit and save the synthetic page through Tina and reopen it', async ({ pag
   await expect(description).toHaveValue('Synthetic document for isolated CMS tests.');
   await expect(save).toBeDisabled();
 
+  // Save title alone, then edit another field after a fresh editor load.
+  // The untouched description and content must survive the first save.
   await title.fill(savedTitle);
+  await expect(save).toBeEnabled();
+  await saveDocument(page);
+  await expect.poll(async () => readFile(file, 'utf8')).toMatch(/^title:\s*['"]?CMS browser saved title['"]?\s*$/m);
+
+  await enterEditor(page, editRoute, title);
+  await expect(title).toHaveValue(savedTitle);
+  await expect(description).toHaveValue('Synthetic document for isolated CMS tests.');
+  await expect(save).toBeDisabled();
   await description.fill(savedDescription);
   await expect(save).toBeEnabled();
-
   await saveDocument(page);
 
-  // Read the actual Markdown written by the editor; do not mock persistence.
-  await expect.poll(async () => readFile(file, 'utf8')).toMatch(/^title:\s*['"]?CMS browser saved title['"]?\s*$/m);
+  await expect.poll(async () => readFile(file, 'utf8')).toContain(savedDescription);
   const markdown = await readFile(file, 'utf8');
-  expect(markdown).toContain(savedDescription);
+  expect(markdown).toContain(savedTitle);
+  expect(markdown).toMatch(/^translationKey:\s*['"]?cms-test-page['"]?\s*$/m);
   expect(markdown).toContain('CMS fixture baseline heading');
+  expect(markdown).toContain('This fixture is never published.');
 
-  await page.goto(editRoute, { waitUntil: 'domcontentloaded' });
-  await page.reload({ waitUntil: 'domcontentloaded' });
+  await enterEditor(page, editRoute, title);
   await expect(title).toHaveValue(savedTitle);
   await expect(description).toHaveValue(savedDescription);
+  await expect(save).toBeDisabled();
 
   // The actual Astro dev server must consume the saved file.
   await expect.poll(async () => {

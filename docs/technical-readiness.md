@@ -63,6 +63,25 @@ isolated workspace (7), fixed fixture isolation (1) and audit policy fixtures
   pin. The CI gate sanitizes output before any conditional artifact publication;
   privileged environment configuration and recovery remain separate checks.
 
+## Stage 2 editor lifecycle checklist
+
+Use existing required browser scenarios as evidence for the operations they
+actually perform; a successful build alone does not establish editor coverage.
+
+| Documents | Browser coverage already present | Still to exercise |
+| --- | --- | --- |
+| Ordinary pages and site settings | Open and save a page, re-open saved values, edit theme/layout/logo settings; create and publish a localized page. | Delete and recover a disposable page; compare untouched fields, invalid inputs, and restart/re-index behavior beyond the representative page. |
+| Projects, nested pages and services | Create/edit project and nested routes; visibility, project settings, release/support options and representative collection flows. | Rename/delete/recover, references to affected documents and invalid paths; distinguish services from project mini-sites. |
+| Articles, news and related data | Create/publish content; edit links, inline video, attachments, taxonomy/series and related projects. | Test mixed rich-text content across repeated native edits, invalid or interrupted saves, archive changes, deletion and recovery. |
+| Support and shared settings | Registry item add/edit/reorder/disable/remove, locale separation. | Verify recovery and rejection of invalid input without corrupting existing settings. |
+
+**First persistence slice:** the synthetic English page is edited in two independent
+sessions through Tina. Check metadata, unchanged identity and Page Builder content
+in the actual saved Markdown. Use live Astro rendering, stop both editor processes,
+re-read the values through fresh Tina GraphQL and Astro instances, and assert the
+restart did not rewrite the saved bytes. The existing final static rebuild still
+verifies the edited page. This is representative and does not close stage 2.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
