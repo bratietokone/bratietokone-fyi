@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n/config';
+import { blogTopicHref, getBlog } from '../lib/blog-topics';
 import { publicationHref } from '../lib/publications';
 import { getTaxonomyIndex } from '../lib/publication-taxonomy';
 import { resolveTaxonomy } from '../lib/taxonomy.mjs';
@@ -8,6 +9,15 @@ import { getArticles, getNews, getProjects, getServices } from '../lib/content';
 export async function resolveWidgetSource(source: any, locale: Locale): Promise<any[]> {
   if (!source || source.type === 'manual') return [];
   const limit = Math.max(1, Math.min(source.limit ?? 6, 24));
+  if (source.type === 'blogCategories' || source.type === 'blogTags') {
+    const kind = source.type === 'blogCategories' ? 'category' : 'tag';
+    const { topics } = await getBlog(locale);
+    return topics.filter(topic => topic.kind === kind).slice(0, limit).map(topic => ({
+      title: topic.title,
+      description: topic.description,
+      href: blogTopicHref(locale, kind, topic.slug),
+    }));
+  }
   let entries: any[] = [];
 
   if (source.type === 'services') entries = await getServices(locale);

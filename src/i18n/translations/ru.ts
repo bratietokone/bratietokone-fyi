@@ -5,7 +5,7 @@ export const ru = {
     services: 'Услуги',
     about: 'О проекте',
   },
-  blog: { search: 'Поиск публикаций', rss: 'RSS-лента', series: 'Серии', topics: 'Темы блога', allPublications: 'Все публикации', categories: 'Категории', tags: 'Теги', title: 'Блог', description: 'Статьи и новости, сначала новые.', empty: 'Публикаций пока нет.', type: 'Тип публикации', all: 'Все', videoOnly: 'Только с видео', reset: 'Сбросить фильтры', noMatches: 'Нет публикаций с такими фильтрами.' },
+  blog: { openTopic: 'Открыть тему', search: 'Поиск публикаций', rss: 'RSS-лента', series: 'Серии', topics: 'Темы блога', allPublications: 'Все публикации', categories: 'Категории', tags: 'Теги', title: 'Блог', description: 'Статьи и новости, сначала новые.', empty: 'Публикаций пока нет.', type: 'Тип публикации', all: 'Все', videoOnly: 'Только с видео', reset: 'Сбросить фильтры', noMatches: 'Нет публикаций с такими фильтрами.' },
   publications: {
     relatedProjects: 'Связанные проекты',
     article: 'Статья',
