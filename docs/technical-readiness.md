@@ -1,0 +1,57 @@
+# Technical Hardening & Readiness
+
+**Stage 0 baseline (2026-12-18):** main at `ab0bdd6bfb404b3409fc472cd7c75fb2499f24c5`.
+[Main CI](https://github.com/bratietokone/bratietokone-fyi/actions/runs/50261222354)
+completed with `validate: success`, `deploy: skipped`. Dependabot PR #7
+(Node types major update) was the only open PR at inventory time; it is not
+approved by this baseline or covered by current main's checks.
+
+The goal is a reliable local editorial workflow in TinaCMS, not new public content.
+Use disposable synthetic workspaces and keep the Astro/Tina/Widget Registry/AstroWind
+boundaries. Do not edit actual editorial content, About, taxonomy, branding or visual
+baselines; keep Services, the existing `/publications/` URL and the English navigation
+contract. Russian stays disabled on main, and production deployment stays off.
+Do not weaken mandatory checks or replace approved screenshots.
+
+## Coverage inventory
+
+“Covered” means the current suite asserts the listed scenario, not that every
+variant or failure mode was exercised. The latest full baseline CI applies to
+the baseline above. Local inventory checks passed: tracked tree, routes (37),
+isolated workspace (7), fixed fixture isolation (1) and audit policy fixtures
+(15). The local policy-fixture check is not a fresh registry advisory audit.
+
+| Area | Implemented and exercised | Unverified or pending before handoff |
+| --- | --- | --- |
+| CMS and rich text | `editor-roundtrip`, `rich-text-links` and `inline-video` cover save/reopen, three native link edit cycles, persisted Markdown and rebuilt output. Collection sources cover draft-to-published changes. | Map create, repeated save, reopen after restart, rename, delete, recover and invalid input for every type. Cover formatting, lists, tables, code, images, paste and undo/redo; verify unchanged fields and dependencies. |
+| Page Builder and AstroWind | Registry drives Astro validation and Tina templates; CI accounts for upstream widgets. `page-builder`, `widget-settings` and source tests cover representative edit/reorder/disable/delete, presets, spacing and collection sources. The synthetic home passes EN/RU composition tests. | Generate a matrix from registry block/field/preset/source definitions; assert each block and variant, including empty/long values, themes and responsive layout. Keep the approved baseline immutable. |
+| Routes and relationships | Route guard tests, project nested pages, article/news lifecycle, local taxonomy and ordered series, project/publication relations, Blog/search/RSS. Existing Publications route and no redirect are browser-tested. | Audit source identities before loader deduplication where feasible; verify fragments, dependent edits, deleted/renamed/archived targets and diagnostics. Agree before defining new URL or redirect policy. |
+| Media and downloads | Attachment path/type and missing file checks; Tina references round-trip and download without deleting shared files; YouTube loads on activation. | Tina media upload, reuse, replace, delete, large/odd-ratio images and missing-image behavior; inspect adaptive/lazy rendering and document validation limits. No automatic cleanup. |
+| Localization and indexing | Bilingual CMS fixture, independent locale settings and navigation, localized Blog/search/RSS, metadata tests; actual published output checks disabled Russian root. | Check missing/draft/archived translations and locale isolation across all content types, metadata, hreflang, sitemap, robots, feeds and search. Confirm enabling a prepared locale needs no code change without enabling it on main. |
+| Support and releases | Shared support registry, visibility and ordering, project overrides through Tina; manually synced release snapshots tested against offline API fixtures. | Include empty, populated and long labels in final visual checks; verify failure handling without live credentials. No automatic release sync. |
+| Browser, accessibility and performance | Pinned Chromium checks actual public output and fixed synthetic functional/visual regression; current desktop/mobile baseline and light/dark coverage. | Add Firefox/WebKit and selected 340–1920px cases on a separate extended run; check keyboard/focus, contrast/semantics and overflow. Measure static build time, peak memory, output size, editor/search and asset behavior against 20/100/50, 50/500/200 and 100/1000/500 synthetic project/article/news datasets. |
+| Security and release isolation | Tracked-tree guard, CI lockfile advisory policy, disposable editor, sanitization and opt-in deploy gate. Existing high-severity exceptions expire on 2027-02-01 UTC. | Verify advisory access, dependency and Node/types compatibility, allowlist scope, history hygiene, workflow permissions, media boundaries and archive contents for a public artifact. Never extend exceptions or test production without approval. |
+| Recovery and operations | Fixture workspace lifecycle protects source files; CI installs locked dependencies and exercises the editor and sanitized build. | Rehearse Git recovery for content/assets, bad or interrupted saves, conflicts, clean install and update without content loss. Document backup/recovery. Validate the deployable artifact locally/CI without publishing; VPS, opt-in and production rollback are separate. |
+
+## Execution order and acceptance
+
+- [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
+- [ ] **1. Architecture:** audit subsystems and shared contracts against runtime and editor behavior. Record confirmed issues, severity and reproduced evidence; fix root causes, not speculative abstractions.
+- [ ] **2. Tina stability:** expand isolated lifecycle and rich-text tests; verify saved file and fresh static build. Record failures before fixes and rerun the same scenarios.
+- [ ] **3. Page Builder:** maintain registry-driven block coverage, independent of production documents.
+- [ ] **4. Integrity:** test route, identity, relationship and link failures with explicit, actionable outcomes.
+- [ ] **5. Media:** verify supported editor flows, download boundaries and image rendering; document limitations without deleting assets.
+- [ ] **6. Localization:** exercise both locales in isolation and disabled Russian on main.
+- [ ] **7. Browser/visual:** validate populated fixtures on the stated browser and viewport matrix, preserving approved PNGs and mandatory Chromium CI.
+- [ ] **8. SEO, accessibility and performance:** automate applicable WCAG 2.2 AA checks, review what requires keyboard/manual checks, and record dataset, environment and measurements.
+- [ ] **9. Security:** review dependencies, public output and CI boundaries; ask before accepting risks, new exceptions or scope changes. If privileged settings cannot be read, record what could and could not be verified.
+- [ ] **10. Data recovery:** rehearse restoration in a disposable workspace and record operator steps.
+- [ ] **11. Final stabilization:** verify clean install and update, repeat complete test suites, resolve blockers, and deliver an operator guide and readiness report with evidence, residual limitations and no production deployment.
+
+Keep each PR focused. Check current main before editing, run the focused local
+checks, require full successful CI for the exact PR head, and verify main CI after
+merge before proceeding. Recheck approved behavior and stop for decisions on
+incompatible changes, new public behavior, approved baselines, access or risk.
+After each stage record what was checked, defects, fixes, tests, PRs and next work.
+Do not declare readiness while known blockers remain or begin content work without
+a separate decision.

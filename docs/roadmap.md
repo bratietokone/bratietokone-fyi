@@ -4,22 +4,18 @@ Planning baseline: 2026-12-14. This is the proposed delivery sequence for the ag
 
 ## 0. Preserve the baseline
 
-- [ ] Merge this documentation baseline after review.
-- [ ] Retain the existing dependency/security policy, local CMS, static build, upstream adapter, deployment gates and fixed regression data.
-- [ ] Track pending upstream advisories and review the existing high-severity exceptions before 2027-02-01 UTC; no automatic extensions. Resolve Node runtime/type alignment separately.
-- [ ] Review current schema/routes/editor before changing each boundary. No speculative framework or broad unrelated refactor.
+- [x] Retain the dependency/security policy, local CMS, static build, upstream adapter, deployment gates and fixed regression data.
+- [ ] Review existing high-severity exceptions before 2027-02-01 UTC; no automatic extensions. Resolve Node runtime/type alignment separately.
 
 ## 1. Shared support capability
 
-- [ ] Design a validated shared support registry with localized presentation and Tina editing.
-- [ ] Render footer icons, optional reusable support block and localized Support page. No fake platform links, external payment scripts or duplicated platform data.
-- [ ] Test editing/persistence, visibility/order, disabled/empty states, invalid URLs, accessibility and locale separation.
+- [x] Implement the validated localized support registry, Tina editor, reusable support block, footer icons and localized Support page (#41, #42).
+- [x] Verify representative editing, persistence, visibility, ordering and per-project overrides (#46). The production registry remains empty.
 
 ## 2. Project mini-sites
 
-- [ ] Extend the current project schema with stable localized detail identities, overview builder and optional owned nested pages; maintain catalog compatibility.
-- [ ] Implement dedicated routes, local navigation, optional project-specific branding and support, metadata and related-publication extension points.
-- [ ] Verify CMS creation/editing, optional translations, nested routes, draft parents/children, route collisions, navigation, links and static output. Do not relax ordinary-page guards.
+- [x] Implement localized project overview and nested routes, navigation, appearance and support without relaxing ordinary page guards (#43–#46).
+- [x] Exercise creation/editing, nested routes and draft visibility in isolated Tina (#44). Real project entries are deferred.
 
 ## 3. Release snapshots
 
@@ -29,10 +25,10 @@ Planning baseline: 2026-12-14. This is the proposed delivery sequence for the ag
 
 ## 4. Article, video and editorial model
 
-- [ ] Extend Articles/News state and metadata, compatibility for existing drafts and publication dates. Archive remains direct-linkable and indexed, excluded from active lists and feeds. Search archive inclusion optional; scheduling deferred.
-- [ ] Add reusable validated click-to-load YouTube/stream block and article primary/inline placement, safe fallback and video filter metadata.
-- [ ] Add localized category/tag/series management and publication-to-project references. Derive related content in both directions from one source.
-- [ ] Test CMS round trips, rendering, state filtering, localization, no third-party requests before playback and safe external content handling.
+- [x] Add article/news editorial states and publication dates (#50). Archived entries keep their direct routes; drafts are excluded.
+- [x] Add click-to-load YouTube rendering and primary/inline placement (#53, #54).
+- [x] Add localized categories, tags and series; derive reciprocal project/publication relations from publication references (#59–#61).
+- [x] Add representative editor round trips, static rendering and lifecycle tests. Exhaustive lifecycle and accessibility checks are tracked in technical readiness.
 
 ## 5. Blog and discovery
 
@@ -41,22 +37,20 @@ Planning baseline: 2026-12-14. This is the proposed delivery sequence for the ag
 - [x] Add Blog to the English header. Keep `/publications/` as a working standalone page without redirecting it.
 - [ ] Review accessibility with launch content and determine whether real publication volume warrants pagination. No separate video collection.
 
-## 6. Site composition and content
+## 6. Technical Hardening & Readiness
 
-- [ ] Build home from editor-controlled hero, featured projects, recent publications, topic navigation and optional support.
-- [ ] Prepare About and Support copy, navigation and footer; hide Services from main navigation without deleting existing capability.
-- [ ] Populate representative projects, articles and news. English remains default; approve Russian required pages before enabling /ru/.
-- [ ] Review final content, visual direction, brand assets and both themes with real content. Approve deliberate screenshot updates separately.
+- [x] Verify the editor-controlled homepage composition in isolated bilingual fixtures (#68, #69). Do not apply synthetic content to the production homepage.
+- [ ] Complete the [technical readiness plan and coverage matrix](technical-readiness.md) before beginning editorial work. Keep actual content, approved branding/visual baselines, and production settings unchanged.
 
-## 7. Release readiness
+## 7. Editorial launch and publication (deferred)
 
-- [ ] Run complete CI, expand isolated CMS and route tests for new contracts, retain fixed reference tests and evaluate new populated-page visual/browser coverage. Review accessibility, metadata, feeds, security and external links.
-- [ ] Independently verify production environment settings, VPS setup, static artifact/rollback procedure and publication path before enabling deployment.
-- [ ] Publish only validated sanitized output; local Tina remains excluded.
+- [ ] Agree on and prepare actual site content, project mini-sites, About and support. Keep Services functionality; approve any navigation or branding changes separately.
+- [ ] Review real content in both themes and across responsive layouts. Approve Russian content before enabling its public routes.
+- [ ] Verify production environment, VPS, artifact and rollback before enabling deployment; obtain explicit approval before publication.
 
 ## Launch handoff
 
-The synthetic homepage composition in [testing](testing.md#author-blog-homepage-composition) exercises the proposed section order without editing the live home document. It is not approval of copy, visual design or publication. For the first release:
+The synthetic homepage composition in [testing](testing.md#author-blog-homepage-composition) exercises the proposed section order without editing the live home document. It is not approval of copy, visual design or publication. Only after the technical-readiness phase and a separate editorial decision:
 
 1. Agree on the English homepage, About and launch content. The English header links to Blog; the old Publications page remains available at its original URL. The repository has no production project/article/news entries yet. Keep Russian disabled until its required pages and navigation are approved.
 2. Either leave support off or confirm the platform links and placement; the support registry is currently empty. Review the populated desktop and mobile layouts in both themes before approving visual changes.
