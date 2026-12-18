@@ -5,8 +5,9 @@ import { mixedMarkdownPath } from '../helpers/cms-collections.mjs';
 const route = '/admin/index.html#/collections/edit/articlesEn/cms-mixed-markdown';
 const publicPath = '/articles/cms-mixed-markdown/';
 const editTarget = 'CMS mixed text edit target.';
+const insertedQuote = 'CMS quote created in the editor.';
 
-test('mixed Markdown survives two native editor saves and fresh opens', async ({ page }) => {
+test('mixed Markdown survives clipboard, undo, redo and block insertion', async ({ page, context }) => {
   const title = page.locator('input[name="title"]');
   const editable = page.locator('[contenteditable="true"]').filter({ hasText: editTarget });
   const paragraph = editable.getByText(editTarget, { exact: false });
@@ -22,11 +23,40 @@ test('mixed Markdown survives two native editor saves and fresh opens', async ({
   for (const suffix of [' First edit.', ' Second edit.']) {
     await open();
     await expect(paragraph).toHaveText(expected);
-    // Browser input at the caret exercises Tina's rich-text form, not a
-    // mutation written directly to GraphQL or to the fixture file.
-    await paragraph.click();
-    await page.keyboard.press('End');
-    await page.keyboard.insertText(suffix);
+    const paste = expected === editTarget;
+    if (paste) {
+      // Use the browser clipboard on the isolated editor origin, then exercise
+      // the native paste and history shortcuts rather than dispatching events.
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+      await page.evaluate(text => navigator.clipboard.writeText(text), suffix);
+    }
+    // Click the end of the fixture's single-line text span. An End key
+    // immediately after a center click can race Slate's selection update.
+    await paragraph.scrollIntoViewIfNeeded();
+    const box = await paragraph.boundingBox();
+    if (!box) throw new Error('Editor paragraph has no layout box');
+    await paragraph.click({ position: { x: box.width - 1, y: box.height / 2 } });
+    await expect.poll(() => paragraph.evaluate(element => {
+      const selection = document.getSelection();
+      const anchor = selection?.anchorNode;
+      return Boolean(anchor && element.contains(anchor) && selection.isCollapsed
+        && selection.anchorOffset === anchor.textContent?.length);
+    }), { message: 'Caret is at the end of the fixture paragraph', timeout: 5000 }).toBe(true);
+    if (paste) {
+      await page.keyboard.press('Control+v');
+      await expect(paragraph).toHaveText(expected + suffix);
+      await page.keyboard.press('Control+z');
+      await expect(paragraph).toHaveText(expected);
+      await page.keyboard.press('Control+Shift+z');
+    } else {
+      await page.keyboard.insertText(suffix);
+      // Tina autoformats a typed Markdown quote marker in a new block.
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('>');
+      await page.keyboard.press('Space');
+      await page.keyboard.insertText(insertedQuote);
+      await expect(editable.locator('blockquote').filter({ hasText: insertedQuote })).toBeVisible();
+    }
     expected += suffix;
     await expect(paragraph).toHaveText(expected);
     await title.click();
@@ -45,6 +75,8 @@ test('mixed Markdown survives two native editor saves and fresh opens', async ({
 
   await open();
   await expect(paragraph).toHaveText(expected);
+  expect(await readFile(mixedMarkdownPath, 'utf8')).toMatch(/^> CMS quote created in the editor\.$/m);
+  await expect(editable.locator('blockquote').filter({ hasText: insertedQuote })).toBeVisible();
   const response = await page.goto(publicPath);
   expect(response?.ok()).toBe(true);
   const main = page.locator('main');
@@ -52,7 +84,8 @@ test('mixed Markdown survives two native editor saves and fresh opens', async ({
   await expect(main.getByRole('heading', { name: 'CMS mixed-format heading' })).toBeVisible();
   await expect(main.locator('li ul li').filter({ hasText: 'Nested item' })).toBeVisible();
   await expect(main.getByRole('cell', { name: 'Table value' })).toBeVisible();
-  await expect(main.locator('blockquote')).toContainText('Quoted sample.');
+  await expect(main.locator('blockquote').filter({ hasText: 'Quoted sample.' })).toBeVisible();
+  await expect(main.locator('blockquote').filter({ hasText: insertedQuote })).toBeVisible();
   await expect(main.locator('pre')).toContainText('const example = 42;');
   expect(errors, 'Uncaught editor or public page errors').toEqual([]);
 });
