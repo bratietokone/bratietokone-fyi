@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { site } from '../config/site';
+import { getPublicSiteUrl } from '../config/site';
 import { t } from '../i18n';
 import { type Locale } from '../i18n/config';
 import { localePath } from '../i18n/paths';
@@ -17,7 +17,7 @@ export async function blogRss(locale: Locale) {
     getCollection('articles'), getCollection('news'), getSiteSettings(locale),
   ]);
   const labels = t(locale).blog;
-  const absolute = (path: string) => new URL(path, site.url).href;
+  const absolute = (path: string) => new URL(path, getPublicSiteUrl()).href;
   const feed = renderRss({
     title: `${labels.title} · ${settings.general.siteName}`,
     description: labels.description,

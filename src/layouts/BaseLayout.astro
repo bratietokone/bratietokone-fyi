@@ -3,7 +3,7 @@ import '../styles/global.css';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
 import Announcement from '~/components/widgets/Announcement.astro';
-import { site } from '../config/site';
+import { getPublicSiteUrl } from '../config/site';
 import { getSiteSettings } from '../lib/site-settings';
 import { getThemeConfig, getThemeStyle } from '../lib/theme';
 import type { ProjectAppearance } from '../lib/theme-accents';
@@ -11,7 +11,8 @@ import type { Locale } from '../i18n/config';
 
 type ChromeVisibility = 'inherit' | 'show' | 'hide';
 interface Props { locale: Locale; title: string; description?: string; image?: string; canonical?: string; noindex?: boolean; ogType?: 'website' | 'article'; header?: ChromeVisibility; footer?: ChromeVisibility; appearance?: ProjectAppearance | null; }
-const { locale, title, description, image, canonical = new URL(Astro.url.pathname, site.url).toString(), noindex = false, ogType = 'website', header: headerVisibility = 'inherit', footer: footerVisibility = 'inherit', appearance } = Astro.props;
+const publicSite = getPublicSiteUrl();
+const { locale, title, description, image, canonical = new URL(Astro.url.pathname, publicSite).toString(), noindex = false, ogType = 'website', header: headerVisibility = 'inherit', footer: footerVisibility = 'inherit', appearance } = Astro.props;
 const settings = await getSiteSettings(locale);
 const themeConfig = getThemeConfig();
 const pageDescription = description || settings.general.siteDescription;
@@ -91,7 +92,7 @@ const announcement = settings.announcement;
     <meta property="og:description" content={pageDescription} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={ogType} />
-    {image && <meta property="og:image" content={new URL(image, site.url).toString()} />}
+    {image && <meta property="og:image" content={new URL(image, publicSite).toString()} />}
     <title>{fullTitle}</title>
     <slot name="head" />
   </head>
