@@ -83,13 +83,14 @@ restart did not rewrite the saved bytes. The existing final static rebuild still
 verifies the edited page. This is representative and does not close stage 2.
 
 **Mixed Markdown slice:** a separate archived synthetic article keeps ordinary
-feed/search and link/video fixtures independent. Change a body paragraph through
-native browser input in two editor sessions. Require preserved heading, inline
-formatting and code, a nested list, table, quote and fenced JavaScript in the
-saved file. Verify their rendered structure in the editor's live Astro preview
-and the subsequent static output. This is a preservation test; inserting each
-block from the toolbar, clipboard, undo/redo and failure recovery remain
-separate scenarios.
+feed/search and link/video fixtures independent. Paste plain text from the browser
+clipboard, undo and redo the paste, and save. In a fresh editor session, edit the
+paragraph again and type the quote shortcut to create a new block. Require the
+original heading, inline formatting and code, a nested list, table, quote and
+fenced JavaScript to survive both saves. Verify the new quote in the saved file,
+reopened editor, live Astro preview and fresh static build. This covers one
+native block insertion and one plain-text paste, not every toolbar tool or
+clipboard format.
 
 **Recovery slice:** cancel a delete in Tina and verify the archived fixture
 remains intact. Confirm a second delete in Tina; its file disappears and the
