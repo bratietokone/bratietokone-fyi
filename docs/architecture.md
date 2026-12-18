@@ -41,7 +41,7 @@ Node type definitions do not currently match the Node 22 runtime major. Review a
 
 ## Editorial and locale workflow
 
-English is enabled by default without a prefix. Russian is present but disabled; enable it deliberately only after its required home, services, projects and publications pages are ready and published. Maintain translation keys; optional translations may be absent. Drafts are excluded from generated routes but are visible in this public Git repository. Article/news detail pages are implemented; projects/services currently have listing cards and configured targets, not dedicated detail pages. Use localized settings and constrained semantic Page Builder controls, not arbitrary raw HTML or parallel content stores.
+English is enabled by default without a prefix. Russian is present but disabled; enable it deliberately only after its required home, services, projects and publications pages are ready and published. Maintain translation keys; optional translations may be absent. Drafts are excluded from generated routes but are visible in this public Git repository. Articles and news have detail pages, and projects can opt into a mini-site with a dedicated overview and nested pages. Services retain listing cards without dedicated detail routes. Use localized settings and constrained semantic Page Builder controls, not arbitrary raw HTML or parallel content stores.
 
 Normal content work changes project-owned documents/settings. The real-site browser suite follows the actual generated routes, while reference fixtures and reviewed screenshots remain stable. Update reference data only for deliberate changes in the tested UI contract with explicit review.
 

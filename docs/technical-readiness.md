@@ -33,10 +33,36 @@ isolated workspace (7), fixed fixture isolation (1) and audit policy fixtures
 | Security and release isolation | Tracked-tree guard, CI lockfile advisory policy, disposable editor, sanitization and opt-in deploy gate. Existing high-severity exceptions expire on 2027-02-01 UTC. | Verify advisory access, dependency and Node/types compatibility, allowlist scope, history hygiene, workflow permissions, media boundaries and archive contents for a public artifact. Never extend exceptions or test production without approval. |
 | Recovery and operations | Fixture workspace lifecycle protects source files; CI installs locked dependencies and exercises the editor and sanitized build. | Rehearse Git recovery for content/assets, bad or interrupted saves, conflicts, clean install and update without content loss. Document backup/recovery. Validate the deployable artifact locally/CI without publishing; VPS, opt-in and production rollback are separate. |
 
+## Stage 1 audit notes
+
+- **Site origin:** the sitemap used Astro's configured `SITE_URL`, while
+  default canonicals, relative Open Graph images and RSS used a fixed production
+  URL. Resolve those metadata URLs from the Astro context, with the same
+  configured fallback. Keep explicit canonical overrides and public paths.
+  The public suite compares canonical, sitemap and RSS hosts; the existing
+  isolated build exercises a non-production origin without an extra build.
+- **Routes and relationships:** page and mini-site route validation, publication
+  visibility and cross-document reference validation live in project-owned
+  helpers. Verify source-level identity collisions and dependent changes in
+  stage 4, not by weakening the route guards.
+- **Editor and widgets:** the registry owns block templates and Astro schemas.
+  Collection editor shapes are parallel to Astro collection validation and need
+  saved-file and built-output round trips. The widget source projection still
+  uses loose types; resolve with targeted tests when changing that boundary.
+- **Localized data and build cost:** blog/topic and relationship lookups rebuild
+  indexes at several route and rendering call sites. Measure this with the
+  planned synthetic scale tests before adding caching; the local editor must
+  see saved changes immediately.
+- **Integrations and operations:** release acquisition is manual; local content
+  and normalized snapshots feed rendering. Support presentation selects from
+  one local registry. AstroWind remains an exact, replaceable presentation
+  pin. The CI gate sanitizes output before any conditional artifact publication;
+  privileged environment configuration and recovery remain separate checks.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
-- [ ] **1. Architecture:** audit subsystems and shared contracts against runtime and editor behavior. Record confirmed issues, severity and reproduced evidence; fix root causes, not speculative abstractions.
+- [x] **1. Architecture:** audit subsystems and shared contracts against runtime and editor behavior. Record confirmed issues, severity and reproduced evidence; fix root causes, not speculative abstractions.
 - [ ] **2. Tina stability:** expand isolated lifecycle and rich-text tests; verify saved file and fresh static build. Record failures before fixes and rerun the same scenarios.
 - [ ] **3. Page Builder:** maintain registry-driven block coverage, independent of production documents.
 - [ ] **4. Integrity:** test route, identity, relationship and link failures with explicit, actionable outcomes.

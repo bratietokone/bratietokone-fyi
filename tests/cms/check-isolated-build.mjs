@@ -108,11 +108,19 @@ try {
   await npm(['ci', '--no-audit', '--no-fund']);
   await npm(['run', 'tina:check']);
   assert.ok((await stat(join(workspace.directory, 'public/admin/index.html'))).size > 0);
-  await npm(['run', 'build']);
+  const fixtureSite = 'https://cms-preview.example.invalid';
+  await npm(['run', 'build'], { SITE_URL: fixtureSite });
+  const sitemap = await readFile(join(workspace.directory, 'dist/sitemap-index.xml'), 'utf8');
+  assert.ok(sitemap.includes('<loc>' + fixtureSite + '/sitemap-0.xml</loc>'));
   const output = join(workspace.directory, 'dist/cms-test-page/index.html');
   const html = await readFile(output, 'utf8');
   assert.match(html, /CMS fixture baseline heading/);
   assert.match(html, /CMS fixture content/);
+  assert.ok(html.includes('rel="canonical" href="' + fixtureSite + '/cms-test-page/"'));
+  for (const prefix of editor ? ['', 'ru/'] : ['']) {
+    const feed = await readFile(join(workspace.directory, 'dist', prefix, 'blog/rss.xml'), 'utf8');
+    assert.ok(feed.includes('href="' + fixtureSite + '/' + prefix + 'blog/rss.xml" rel="self"'));
+  }
   if (editor) {
     const mini = await readFile(join(workspace.directory, 'dist/projects/cms-mini/index.html'), 'utf8');
     assert.match(mini, /CMS mini-site/);

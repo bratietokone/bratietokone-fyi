@@ -134,6 +134,25 @@ test('live assets, admin exclusion and disabled locale roots', async ({ request 
   }
 });
 
+test('sitemap, home canonical and blog feed use the same public origin', async ({ request, page }) => {
+  const index = await request.get('/sitemap-index.xml');
+  expect(index.ok()).toBeTruthy();
+  const sitemapLocation = (await index.text()).match(/<loc>([^<]+)<\/loc>/)?.[1];
+  expect(sitemapLocation).toBeTruthy();
+  const siteOrigin = new URL(sitemapLocation!).origin;
+  const sitemap = await request.get(new URL(sitemapLocation!).pathname);
+  expect(sitemap.ok()).toBeTruthy();
+  expect(await sitemap.text()).toContain('<loc>' + siteOrigin + '/</loc>');
+
+  await page.goto('/');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', siteOrigin + '/');
+  const rss = await request.get('/blog/rss.xml');
+  expect(rss.ok()).toBeTruthy();
+  const xml = await rss.text();
+  expect(xml).toContain('<link>' + siteOrigin + '/blog/</link>');
+  expect(xml).toContain('href="' + siteOrigin + '/blog/rss.xml" rel="self"');
+});
+
 test('English header opens Blog and the legacy Publications page keeps its own URL', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');

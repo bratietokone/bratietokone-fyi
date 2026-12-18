@@ -6,4 +6,4 @@ export function getStaticPaths() {
   return getSecondaryLocales().map(locale => ({ params: { locale }, props: { locale } }));
 }
 
-export const GET: APIRoute<{ locale: Locale }> = ({ props }) => blogRss(props.locale);
+export const GET: APIRoute<{ locale: Locale }> = ({ props, site }) => blogRss(props.locale, site);

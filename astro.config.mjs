@@ -8,6 +8,7 @@ import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
 import tina from '@tinacms/astro/integration';
 import { tinaAdminDevRedirect } from '@tinacms/astro/vite';
+import { site } from './src/config/site.ts';
 import { astrowindCompatConfig } from './src/integrations/astrowind-compat.mjs';
 import { publicationVideoPlugin } from './src/lib/publication-video.mjs';
 import { publicationSearchTextPlugin } from './src/lib/publication-search-text.mjs';
@@ -15,7 +16,7 @@ import { publicationSearchTextPlugin } from './src/lib/publication-search-text.m
 const astrowindSource = fileURLToPath(new URL('./vendor/astrowind/src', import.meta.url));
 
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://bratietokone.fyi',
+  site: process.env.SITE_URL ?? site.url,
   output: 'static',
   markdown: { processor: satteri({ hastPlugins: [publicationVideoPlugin, publicationSearchTextPlugin] }) },
   prefetch: {

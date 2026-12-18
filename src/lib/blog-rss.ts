@@ -12,12 +12,12 @@ export function blogRssHref(locale: Locale) {
   return localePath(locale, '/blog/rss.xml');
 }
 
-export async function blogRss(locale: Locale) {
+export async function blogRss(locale: Locale, publicSite: URL | undefined) {
   const [articles, news, settings] = await Promise.all([
     getCollection('articles'), getCollection('news'), getSiteSettings(locale),
   ]);
   const labels = t(locale).blog;
-  const absolute = (path: string) => new URL(path, site.url).href;
+  const absolute = (path: string) => new URL(path, publicSite ?? site.url).href;
   const feed = renderRss({
     title: `${labels.title} · ${settings.general.siteName}`,
     description: labels.description,
