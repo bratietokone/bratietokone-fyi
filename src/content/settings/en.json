@@ -41,9 +41,9 @@
       "newTab": false
     },
     {
-      "label": "Publications",
-      "path": "/publications/",
-      "showInHeader": false,
+      "label": "Blog",
+      "path": "/blog/",
+      "showInHeader": true,
       "showInFooter": false,
       "external": false,
       "newTab": false

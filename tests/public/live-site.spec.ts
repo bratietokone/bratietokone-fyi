@@ -133,3 +133,28 @@ test('live assets, admin exclusion and disabled locale roots', async ({ request 
     expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
   }
 });
+
+test('English header opens Blog and the legacy Publications page keeps its own URL', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const header = page.locator('header#header');
+  const blog = header.getByRole('link', { name: 'Blog', exact: true });
+  await expect(blog).toHaveAttribute('href', '/blog/');
+  await expect(header.locator('a[href="/publications/"]')).toHaveCount(0);
+  await blog.click();
+  await expect(page).toHaveURL(/\/blog\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Blog' })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await header.getByRole('button', { name: 'Menu' }).click();
+  await expect(blog).toBeVisible();
+  await blog.click();
+  await expect(page).toHaveURL(/\/blog\/$/);
+
+  const response = await page.goto('/publications/');
+  expect(response?.status()).toBe(200);
+  expect(response?.request().redirectedFrom()).toBeNull();
+  await expect(page).toHaveURL(/\/publications\/$/);
+  await expect(page.getByRole('heading', { name: 'Publications', exact: true }).first()).toBeVisible();
+});
