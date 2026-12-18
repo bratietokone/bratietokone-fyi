@@ -387,3 +387,13 @@ Node checks cover mixed kinds, independent localized order, multiple memberships
 The first series browser run (50122555397) selected the first publication successfully but timed out adding the second. Its retained synthetic trace showed Tina still inside the Publications item form, with the selected reference and the Create New parent breadcrumb. The test now explicitly returns through that breadcrumb after each selection and verifies the parent list is visible with the expected number of rows. This corrects the editor interaction, without changing application code, extending timeouts or retrying failed tests.
 
 The second series run (50143823635) completed all three reference selections and received a successful createDocument response, but its retained trace showed the wrong relativePath `/CMS-reading-series.md` rather than `/cms-series.md`: returning from nested forms reset the manually edited filename to Tina's case-preserving title-derived default. The series collection now generates a read-only filename from its validated translation key using the pinned Tina 3.15.2 `ui.filename.slugify` API. The browser test checks the generated filename after each breadcrumb return, the actual create mutation's path and ordered references, and the saved file. It tolerates only temporary ENOENT during file creation polling; a wrong filename still fails. No change to public series identity, visibility rules, or dependency versions.
+
+## Author-blog homepage composition
+
+The isolated editor check installs the two home composition examples from
+`tests/fixtures/home/` in its disposable bilingual workspace. The examples
+put the hero, manually pinned project, recent publications, category links and
+optional support through the actual Page Builder renderer. The tests verify
+the section order, working links, locale separation, hidden support and mobile
+width. This is a technical example, not approved launch copy or a production
+preview URL. Normal builds do not install these files.

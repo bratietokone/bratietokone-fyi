@@ -36,8 +36,9 @@ if (editor) {
 
 const supportPath = 'src/config/support/support.json';
 const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-support-fixture.md');
+const homePreviewPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-home-composition.md');
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...projectFixturePaths, ...projectCreatedPaths,
+  supportPath, ...supportPages, ...homePreviewPages, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -100,6 +101,7 @@ try {
     await copyFile(join(workspace.directory, 'tests/fixtures/support/support.json'), join(workspace.directory, supportPath));
     for (const [index, locale] of ['en', 'ru'].entries()) {
       await copyFile(join(workspace.directory, 'tests/fixtures/support/page.' + locale + '.md'), join(workspace.directory, supportPages[index]), constants.COPYFILE_EXCL);
+      await copyFile(join(workspace.directory, 'tests/fixtures/home/page.' + locale + '.md'), join(workspace.directory, homePreviewPages[index]), constants.COPYFILE_EXCL);
     }
   }
   commitWorkspaceBaseline(workspace);
