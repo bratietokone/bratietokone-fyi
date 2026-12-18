@@ -9,7 +9,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
 import { recoveryArticlePath, recoveryPagePath, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
-import { installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
+import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -324,7 +324,14 @@ try {
     assert.match(restoredPage, /CMS restored page hero/);
     assert.match(restoredPage, /CMS restored page section/);
     assert.match(restoredPage, /CMS restored page body\./);
-    for (const path of [recoveryArticlePath, recoveryPagePath]) {
+    const restoredProject = await readFile(join(workspace.directory, 'dist', projectRecovery.url, 'index.html'), 'utf8');
+    assert.match(restoredProject, /CMS recovery mini-site/);
+    assert.ok(restoredProject.includes('href="' + projectRecovery.child.url + '"'));
+    const restoredProjectChild = await readFile(join(workspace.directory, 'dist', projectRecovery.child.url, 'index.html'), 'utf8');
+    assert.match(restoredProjectChild, /CMS recovery installation/);
+    assert.doesNotMatch(restoredProjectChild, /CMS recovery installation renamed/);
+    for (const path of [recoveryArticlePath, recoveryPagePath, projectRecovery.file, projectRecovery.parentFile,
+      projectRecovery.child.file]) {
       assert.deepEqual(await readFile(join(workspace.directory, path)),
         execFileSync('git', ['show', 'HEAD:' + path], { cwd: workspace.directory, env: workspace.env }));
     }
