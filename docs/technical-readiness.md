@@ -82,6 +82,15 @@ re-read the values through fresh Tina GraphQL and Astro instances, and assert th
 restart did not rewrite the saved bytes. The existing final static rebuild still
 verifies the edited page. This is representative and does not close stage 2.
 
+**Mixed Markdown slice:** a separate archived synthetic article keeps ordinary
+feed/search and link/video fixtures independent. Change a body paragraph through
+native browser input in two editor sessions. Require preserved heading, inline
+formatting and code, a nested list, table, quote and fenced JavaScript in the
+saved file. Verify their rendered structure in the editor's live Astro preview
+and the subsequent static output. This is a preservation test; inserting each
+block from the toolbar, clipboard, undo/redo and failure recovery remain
+separate scenarios.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
