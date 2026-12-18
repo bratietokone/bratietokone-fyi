@@ -8,7 +8,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
-import { installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
+import { mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
@@ -211,7 +211,7 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
     await npm(['run', 'build']);
@@ -316,6 +316,16 @@ try {
     assert.match(savedHtml, /CMS browser saved title/);
     assert.match(savedHtml, /CMS browser saved description/);
     assert.match(savedHtml, /CMS fixture baseline heading/);
+    const mixedHtml = await readFile(join(workspace.directory, 'dist/articles/cms-mixed-markdown/index.html'), 'utf8');
+    assert.match(mixedHtml, /<h2\b[^>]*>CMS mixed-format heading<\/h2>/);
+    assert.match(mixedHtml, /<strong>bold sample<\/strong>/);
+    assert.match(mixedHtml, /<em>italic sample<\/em>/);
+    assert.match(mixedHtml, /<code>inline sample<\/code>/);
+    assert.match(mixedHtml, /<li>Parent item\s*<ul>[\s\S]*?<li>Nested item<\/li>/);
+    assert.match(mixedHtml, /<table\b[^>]*>[\s\S]*?<td>Table value<\/td>/);
+    assert.match(mixedHtml, /<blockquote\b[^>]*>[\s\S]*?Quoted sample\./);
+    assert.match(mixedHtml, /<pre\b[^>]*>[\s\S]*?example[\s\S]*?42[\s\S]*?<\/pre>/);
+    assert.match(mixedHtml, /CMS mixed text edit target\. First edit\. Second edit\./);
     const builderHtml = await readFile(join(workspace.directory, 'dist/cms-builder-page/index.html'), 'utf8');
     assert.match(builderHtml, /CMS builder added note/);
     assert.match(builderHtml, /CMS builder saved callout description/);

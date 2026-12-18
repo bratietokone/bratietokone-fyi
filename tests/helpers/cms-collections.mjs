@@ -147,6 +147,26 @@ for (const kind of ['articles', 'news']) {
     ].join('\n'));
   }
 }
+// A separate archived article keeps search, feeds and existing editor fixtures stable.
+export const mixedMarkdownPath = 'src/content/articles/en/cms-mixed-markdown.md';
+fixtures.set(mixedMarkdownPath, [
+  '---',
+  'title: CMS mixed Markdown fixture',
+  'description: Synthetic document for rich-text round trips.',
+  'translationKey: cms-mixed-markdown',
+  'editorialState: archived',
+  'publishedAt: 2024-06-01T00:00:00.000Z',
+  '---', '',
+  '## CMS mixed-format heading', '',
+  'Keep **bold sample**, *italic sample* and `inline sample`.', '',
+  '- Parent item', '  - Nested item', '- Sibling item', '',
+  '| Fixture column | Fixture value |',
+  '| --- | --- |',
+  '| Fixture row | Table value |', '',
+  '> Quoted sample.', '',
+  '```js', 'const example = 42;', '```', '',
+  'CMS mixed text edit target.', '',
+].join('\n'));
 // Ordinary rich-text link editing, independent of the YouTube feature.
 // The archived news fixture does not affect active publication listings.
 const linkProbePath = 'src/content/news/en/cms-archived.md';
