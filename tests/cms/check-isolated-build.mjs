@@ -354,6 +354,7 @@ try {
     assert.match(mixedHtml, /<pre\b[^>]*>[\s\S]*?example[\s\S]*?42[\s\S]*?<\/pre>/);
     assert.match(mixedHtml, /<blockquote\b[^>]*>\s*<p>CMS quote created in the editor\.<\/p>\s*<\/blockquote>/);
     assert.match(mixedHtml, /CMS mixed text edit target\. First edit\. Second edit\./);
+    assert.match(mixedHtml, /<img\b(?=[^>]*\bsrc="\/images\/hero-infrastructure_dark\.png")(?=[^>]*\balt="CMS infrastructure illustration")[^>]*>/);
     const builderHtml = await readFile(join(workspace.directory, 'dist/cms-builder-page/index.html'), 'utf8');
     assert.match(builderHtml, /CMS builder added note/);
     assert.match(builderHtml, /CMS builder saved callout description/);
