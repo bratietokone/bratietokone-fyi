@@ -1,13 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { expect, test, enterEditor } from '../helpers/cms-browser';
+import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 import { projectRecovery } from '../helpers/cms-projects.mjs';
 
 const admin = '/admin/index.html#/collections';
 const collection = 'projectPagesEn';
 const renamedSlug = 'cms-recovery-install-renamed';
+const newTranslationKey = 'cms-recovery-install-editor-key';
 
-test('native filename rename preserves nested project identity and rejects a collision', async ({ page, request }) => {
+test('nested project identity survives filename changes and translation key edits', async ({ page, request }) => {
   const { child, parentFile, file: ownerFile } = projectRecovery;
   const renamedFile = child.file.replace(/\.md$/, '-renamed.md');
   const occupiedSlug = 'cms-recovery-docs';
@@ -43,12 +44,12 @@ test('native filename rename preserves nested project identity and rejects a col
     await rename.click();
   }
 
-  async function verifyDocument(slug: string) {
+  async function verifyDocument(slug: string, key = child.slug) {
     await enterEditor(page, admin + '/edit/' + collection + '/' + slug, title);
     await expect(title).toHaveValue(child.title);
     await expect(page.locator('input[name="project"]')).toHaveValue(projectRecovery.slug);
     await expect(page.locator('input[name="path"]')).toHaveValue(child.path);
-    await expect(page.locator('input[name="translationKey"]')).toHaveValue(child.slug);
+    await expect(page.locator('input[name="translationKey"]')).toHaveValue(key);
     await expect(page.locator('[contenteditable="true"]').filter({ hasText: 'Synthetic child body.' })).toBeVisible();
     await expectUntouched();
   }
@@ -82,6 +83,21 @@ test('native filename rename preserves nested project identity and rejects a col
   await absent(renamedFile);
   expect(canonicalMarkdown(await readFile(child.file))).toBe(canonicalMarkdown(original));
   await verifyDocument(child.slug);
+  await verifyRoutes();
+
+  // A translation key is not a filename or a route. Change only the
+  // editor field, then confirm that reopening uses the new persisted key.
+  const keyField = page.locator('input[name="translationKey"]');
+  await keyField.fill(newTranslationKey);
+  await saveDocument(page);
+  const oldKeyLine = new RegExp('^translationKey: ' + child.slug + '$', 'm');
+  const originalMarkdown = canonicalMarkdown(original);
+  expect(originalMarkdown).toMatch(oldKeyLine);
+  expect(canonicalMarkdown(await readFile(child.file))).toBe(
+    originalMarkdown.replace(oldKeyLine, 'translationKey: ' + newTranslationKey),
+  );
+  await absent(renamedFile);
+  await verifyDocument(child.slug, newTranslationKey);
   await verifyRoutes();
 
   git(['restore', '--source=HEAD', '--', child.file]);
