@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 import { moveBefore } from '../helpers/cms-sortable';
@@ -95,6 +96,45 @@ test('Author support settings add, edit, reorder, disable and remove platforms a
     await openItem(sharedName, 1);
     await expect(input(1, 'url')).toHaveValue(sharedUrl);
     await expect(input(1, 'enabled')).toBeChecked();
+  });
+
+  await test.step('Reject an invalid ID and recover the original registry after a valid edit', async () => {
+    const git = (args: string[]) => execFileSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    expect(git(['remote']).toString().trim()).toBe('');
+    expect(git(['log', '-1', '--format=%s']).toString().trim()).toBe('Isolated CMS test baseline');
+    const original = git(['show', 'HEAD:' + file]);
+    expect(original.toString()).toContain(sharedName);
+    expect(await readFile(file)).toEqual(original);
+    const originalSettings = JSON.parse(original.toString());
+    const stableId = input(1, 'id');
+    await expect(stableId).toHaveValue('test-shared');
+    await stableId.fill('Not a valid ID');
+    await stableId.blur();
+    await expect(page.getByText('Enter a lowercase ID (letters, digits, hyphens).', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    expect(await readFile(file)).toEqual(original);
+
+    await stableId.fill('test-shared');
+    const temporaryDescription = 'CMS temporary recovery description';
+    await (await openLocale(1, 'en')).fill(temporaryDescription);
+    await saveDocument(page);
+    await expect.poll(async () => (await readRegistry()).platforms[1].en.description).toBe(temporaryDescription);
+    expect((await readRegistry()).platforms[1].ru).toEqual(originalSettings.platforms[1].ru);
+    await expect.poll(async () => (await (await request.get(enRoute)).text()).includes(temporaryDescription)).toBe(true);
+    await expectRendered(ruRoute, [sharedUrl], [sharedUrl], []);
+    await expect(page.locator('[data-support-placement="page"]')).toContainText(originalSettings.platforms[1].ru.description);
+    await expect(page.locator('main')).not.toContainText(temporaryDescription);
+
+    git(['restore', '--source=HEAD', '--', file]);
+    expect(await readFile(file)).toEqual(original);
+    await expect.poll(async () => (await (await request.get(enRoute)).text()).includes(temporaryDescription)).toBe(false);
+    await expectRendered(enRoute, [footerUrl], [sharedUrl], [sharedUrl]);
+    await expect(page.locator('[data-support-placement="page"]')).toContainText(originalSettings.platforms[1].en.description);
+    await openRoot();
+    await openItem(sharedName, 1);
+    await expect(input(1, 'id')).toHaveValue('test-shared');
+    await expect(await openLocale(1, 'en')).toHaveValue(originalSettings.platforms[1].en.description);
+    expect(await readFile(file)).toEqual(original);
   });
 
   await test.step('Edit English placement and description without changing Russian presentation', async () => {
