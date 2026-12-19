@@ -274,6 +274,15 @@ for (const slug of ['cms-archived', 'cms-undated-draft']) {
   fixtures.set(hiddenNews, fixtures.get(hiddenNews).replace('\n---\n',
     '\ncategory: src/content/categories/en/cms-hidden-topic.md\n---\n'));
 }
+// Unreferenced by any publication: editor lifecycle, not orphan policy.
+export const recoveryTopics = Object.freeze(['category', 'tag'].map((kind) => {
+  const slug = 'cms-' + kind + '-recovery';
+  const file = 'src/content/' + (kind === 'category' ? 'categories' : 'tags') + '/en/' + slug + '.md';
+  const fixtureTitle = 'CMS recovery ' + kind;
+  fixtures.set(file, ['---', 'title: ' + fixtureTitle, 'translationKey: ' + slug,
+    'description: Synthetic unused taxonomy term.', '---', ''].join('\n'));
+  return { kind, slug, file, fixtureTitle, publicPath: '/blog/', collection: kind === 'category' ? 'categoriesEn' : 'tagsEn' };
+}));
 // Dedicated archived taxonomy publications leave all active-listing and
 // rich-text scenarios independent of taxonomy editor changes.
 for (const kind of ['articles', 'news']) {

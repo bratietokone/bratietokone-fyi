@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
-import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath } from '../helpers/cms-collections.mjs';
+import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics } from '../helpers/cms-collections.mjs';
 import { projectRecovery } from '../helpers/cms-projects.mjs';
 
 const admin = '/admin/index.html#/collections';
 const cases = [
+  ...recoveryTopics,
   { kind: 'article', collection: 'articlesEn', slug: 'cms-recovery-probe',
     file: recoveryArticlePath, publicPath: '/articles/cms-recovery-probe/',
     fixtureTitle: 'CMS recovery probe article' },
@@ -38,6 +39,7 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
     const original = git(['show', 'HEAD:' + file]);
     expect(original.toString()).toContain(fixtureTitle);
     expect(await readFile(file)).toEqual(original);
+    const isTopic = kind === 'category' || kind === 'tag';
     const isProject = kind === 'project' || kind === 'project page';
     const dependentFiles = kind === 'project' ? [projectRecovery.parentFile, projectRecovery.child.file]
       : kind === 'project page' ? [projectRecovery.file, projectRecovery.parentFile] : [];
@@ -91,6 +93,8 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
       await expect.poll(async () => (await fetchRoute(projectRecovery.child.url)).status()).toBe(500);
     } else if (kind === 'service') {
       await expect.poll(serviceListed).toBe(false);
+    } else if (isTopic) {
+      expect(await pageStatus()).toBe(200);
     } else {
       await expect.poll(pageStatus).toBe(404);
       if (kind === 'project page') await expect.poll(ownerShowsChild).toBe(false);
@@ -104,7 +108,10 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
     await enterEditor(page, editRoute, title);
     await expect(title).toHaveValue(fixtureTitle);
     await expect(page.locator('input[name="translationKey"]')).toHaveValue(slug);
-    if (kind === 'article') {
+    if (isTopic) {
+      await expect(page.locator('textarea[name="description"]')).toHaveValue('Synthetic unused taxonomy term.');
+      expect((await fetchRoute('/blog/' + kind + '/' + slug + '/')).status()).toBe(404);
+    } else if (kind === 'article') {
       await expect(page.locator('select[name="editorialState"]')).toHaveValue('archived');
       await expect(page.locator('[contenteditable="true"]').filter({ hasText: 'CMS recovery body must survive intact.' })).toBeVisible();
     } else if (kind === 'page') {
