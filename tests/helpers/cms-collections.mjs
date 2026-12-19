@@ -178,6 +178,20 @@ fixtures.set(recoveryPagePath, [
   '    content: CMS restored page body.',
   '---', '',
 ].join('\n'));
+export const recoveryServicePath = 'src/content/services/en/cms-service-recovery.md';
+fixtures.set(recoveryServicePath, record('services', 'cms-service-recovery', 'CMS recovery probe service'));
+export const recoveryNewsPath = 'src/content/news/en/cms-news-recovery.md';
+fixtures.set(recoveryNewsPath, [
+  '---',
+  'title: CMS recovery probe news',
+  'description: Synthetic archived news for deletion and restoration.',
+  'translationKey: cms-news-recovery',
+  'editorialState: archived',
+  'publishedAt: 2024-05-01T00:00:00.000Z',
+  'target:', '  type: external', '  url: https://example.invalid/cms-recovery-news',
+  '---', '',
+  'CMS recovery news body.', '',
+].join('\n'));
 // A separate archived article keeps search, feeds and existing editor fixtures stable.
 export const mixedMarkdownPath = 'src/content/articles/en/cms-mixed-markdown.md';
 fixtures.set(mixedMarkdownPath, [
