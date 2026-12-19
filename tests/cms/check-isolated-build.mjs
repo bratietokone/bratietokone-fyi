@@ -8,7 +8,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
-import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
+import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
@@ -342,6 +342,11 @@ try {
       projectRecovery.child.file]) {
       assert.deepEqual(await readFile(join(workspace.directory, path)),
         execFileSync('git', ['show', 'HEAD:' + path], { cwd: workspace.directory, env: workspace.env }));
+    }
+    for (const { file, kind, slug } of recoveryTopics) {
+      assert.deepEqual(await readFile(join(workspace.directory, file)),
+        execFileSync('git', ['show', 'HEAD:' + file], { cwd: workspace.directory, env: workspace.env }));
+      await assert.rejects(stat(join(workspace.directory, 'dist/blog', kind, slug, 'index.html')), { code: 'ENOENT' });
     }
     const mixedHtml = await readFile(join(workspace.directory, 'dist/articles/cms-mixed-markdown/index.html'), 'utf8');
     assert.match(mixedHtml, /<h2\b[^>]*>CMS mixed-format heading<\/h2>/);

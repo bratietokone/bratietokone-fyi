@@ -72,7 +72,7 @@ actually perform; a successful build alone does not establish editor coverage.
 | --- | --- | --- |
 | Ordinary pages and site settings | Create/publish a localized page; save, reopen, restart and retry an interrupted save; recover a deleted Page Builder page; edit theme/layout/logo settings. | Additional invalid-input and process-restart cases outside the representative page; full operational recovery in stage 10. |
 | Projects, nested pages and services | Create/edit and verify visibility; restore a project, nested page and service; change a nested title/filename/translation key and reject an occupied filename; test release and support settings. | Dependent changes, invalid paths and public route policies in stage 4. |
-| Articles, news and related data | Create/publish/archive; delete and restore a representative archived record of each kind; verify repeated mixed Markdown edits, plain-text paste, history, links, local inline image, video, attachments, taxonomy/series and related projects. | Taxonomy delete/recovery, cross-document failure cases in stage 4, and additional clipboard/media workflows in stage 5. |
+| Articles, news and related data | Create/publish/archive; delete and restore a representative archived record of each kind; verify repeated mixed Markdown edits, plain-text paste, history, links, local inline image, video, attachments, taxonomy/series and related projects. | Linked taxonomy rename/delete and cross-document failure cases in stage 4, and additional clipboard/media workflows in stage 5. |
 | Support and shared settings | Registry item add/edit/reorder/disable/remove, locale separation, invalid ID rejection and exact registry restore. | Additional invalid-field cases and operational recovery in stage 10. |
 
 **First persistence slice:** the synthetic English page is edited in two independent
@@ -131,6 +131,10 @@ A series created and edited in Tina is also deleted and restored from its
 exact pre-deletion snapshot (the file did not exist in the Git baseline).
 Its topic route and reverse navigation disappear and return without editing
 the linked publications or the other locale. Both survive a fresh build.
+An unreferenced category and tag can each be cancelled during deletion, deleted
+and restored byte-for-byte from Git, then opened with unchanged key and description.
+Neither produces an empty public route after the rebuild. Deleting a term
+that is still referenced is a separate stage 4 check.
 This path is representative, not a bulk recovery test or a substitute for the
 stage 10 recovery runbook. Do not use a whole-tree restore on working edits.
 
