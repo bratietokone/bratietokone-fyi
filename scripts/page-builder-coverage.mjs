@@ -7,7 +7,7 @@ const output = new URL('../docs/page-builder-coverage.md', import.meta.url);
 const evidence = {
   hero: '[widget settings](../tests/cms/widget-settings.spec.ts): text preview/inheritance, split and centered save/reopen/preview; centered fresh build.',
   content: '[Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete.',
-  features: '[home topics](../tests/cms/home-topics.spec.ts): cards to compact and categories to tags; saved source and linked preview.',
+  features: '[home topics](../tests/cms/home-topics.spec.ts): cards preview, compact and grid save/reopen with tags; grid at 4/1 columns on desktop/mobile and in the fresh build.',
   projects: '[collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence.',
   video: '[YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked.',
   note: '[Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen.',
