@@ -1,0 +1,57 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { widgetRegistry } from '../src/widgets/registry.ts';
+
+const output = new URL('../docs/page-builder-coverage.md', import.meta.url);
+// Record only evidence checked against its assertions. Unlisted widgets
+// may have incidental coverage, but still need an explicit review.
+const evidence = {
+  hero: '[widget settings](../tests/cms/widget-settings.spec.ts): text preview/inheritance, split and centered save/reopen/preview; centered fresh build.',
+  features: '[home topics](../tests/cms/home-topics.spec.ts): cards to compact and categories to tags; saved source and linked preview.',
+  projects: '[collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence.',
+  video: '[YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked.',
+  note: '[Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen.',
+  releaseLatest: '[project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot.',
+};
+
+const formatOptions = field => `\`${field.name}\`: ${field.options.map(option => `\`${option.value}\``).join(', ')}`;
+const fields = (items, prefix = '') => items.flatMap(field => {
+  const name = prefix + field.name;
+  return [{ ...field, name }, ...fields(field.fields ?? [], name + (field.kind === 'object-list' ? '[].' : '.'))];
+});
+const dash = items => items.length ? items.join('; ') : '—';
+const knownNames = new Set(widgetRegistry.map(widget => widget.name));
+for (const name of Object.keys(evidence)) {
+  if (!knownNames.has(name)) throw new Error('Stale Page Builder evidence: ' + name);
+}
+const rows = widgetRegistry.map(widget => {
+  const all = fields(widget.fields);
+  const variants = all.filter(field => field.options && /^(preset|layout|layoutMode|orientation)$/.test(field.name));
+  const sources = all.filter(field => field.options && ['source.type', 'publicationSource'].includes(field.name));
+  const required = all.filter(field => field.required).map(field => `\`${field.name}\``);
+  return `| \`${widget.name}\` | ${widget.category} | ${dash(variants.map(formatOptions))} | ${dash(sources.map(formatOptions))} | ${dash(required)} | ${evidence[widget.name] ?? 'Not yet classified'} |`;
+});
+const markdown = [
+  '# Page Builder coverage',
+  '',
+  'Generated from the Widget Registry by `node scripts/page-builder-coverage.mjs`.',
+  'Use `node scripts/page-builder-coverage.mjs --check` to detect stale inventory.',
+  '',
+  `${rows.length} blocks. This is an inventory and evidence index, not a coverage percentage.`,
+  'Preset/layout controls and explicit selectable data sources come from the registry. A dash in the source column does not rule out an implicit project or shared data source.',
+  'Tina schema presence does not establish editor persistence, rendered output or visual coverage.',
+  'For each block, track add/edit/reorder/disable/re-enable/remove/reopen, supported variants, fields and source modes, empty/boundary/long values, themes and responsive behavior.',
+  'Only list assertions that run in disposable test workspaces. Do not refresh approved screenshot baselines to prove new coverage.',
+  '',
+  '| Registry block | Group | Presets / layouts | Selectable sources | Required fields | Recorded behavioral evidence (partial) |',
+  '| --- | --- | --- | --- | --- | --- |',
+  ...rows,
+  '',
+].join('\n');
+
+if (process.argv.includes('--check')) {
+  if (await readFile(output, 'utf8') !== markdown) {
+    throw new Error('Page Builder matrix is stale. Run node scripts/page-builder-coverage.mjs.');
+  }
+} else {
+  await writeFile(output, markdown);
+}

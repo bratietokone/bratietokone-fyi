@@ -1,0 +1,46 @@
+# Page Builder coverage
+
+Generated from the Widget Registry by `node scripts/page-builder-coverage.mjs`.
+Use `node scripts/page-builder-coverage.mjs --check` to detect stale inventory.
+
+33 blocks. This is an inventory and evidence index, not a coverage percentage.
+Preset/layout controls and explicit selectable data sources come from the registry. A dash in the source column does not rule out an implicit project or shared data source.
+Tina schema presence does not establish editor persistence, rendered output or visual coverage.
+For each block, track add/edit/reorder/disable/re-enable/remove/reopen, supported variants, fields and source modes, empty/boundary/long values, themes and responsive behavior.
+Only list assertions that run in disposable test workspaces. Do not refresh approved screenshot baselines to prove new coverage.
+
+| Registry block | Group | Presets / layouts | Selectable sources | Required fields | Recorded behavioral evidence (partial) |
+| --- | --- | --- | --- | --- | --- |
+| `hero` | Openers | `preset`: `centered`, `split`, `text` | — | — | [widget settings](../tests/cms/widget-settings.spec.ts): text preview/inheritance, split and centered save/reopen/preview; centered fresh build. |
+| `socialProof` | Openers | `layout`: `strip`, `badges` | — | — | Not yet classified |
+| `quickStart` | Openers | — | — | — | Not yet classified |
+| `countdown` | Openers | — | — | — | Not yet classified |
+| `features` | Content | `preset`: `grid`, `cards`, `compact` | `source.type`: `manual`, `services`, `projects`, `articles`, `news`, `blogCategories`, `blogTags` | — | [home topics](../tests/cms/home-topics.spec.ts): cards to compact and categories to tags; saved source and linked preview. |
+| `featureTabs` | Content | `orientation`: `vertical`, `horizontal` | — | — | Not yet classified |
+| `bento` | Content | — | — | — | Not yet classified |
+| `content` | Content | `layoutMode`: `split`, `text` | — | — | Not yet classified |
+| `steps` | Content | `preset`: `vertical`, `horizontal` | — | — | Not yet classified |
+| `timeline` | Content | `layout`: `vertical`, `alternate` | — | — | Not yet classified |
+| `gallery` | Content | — | — | — | Not yet classified |
+| `projects` | Content | — | `source.type`: `manual`, `services`, `projects`, `articles`, `news` | — | [collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence. |
+| `video` | Content | — | — | — | [YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked. |
+| `integrations` | Content | — | — | — | Not yet classified |
+| `note` | Content | — | — | — | [Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen. |
+| `stats` | Proof | — | — | — | Not yet classified |
+| `brands` | Proof | — | — | — | Not yet classified |
+| `testimonials` | Proof | `layout`: `grid`, `masonry` | — | — | Not yet classified |
+| `quote` | Proof | — | — | — | Not yet classified |
+| `team` | Proof | — | — | — | Not yet classified |
+| `pricing` | Proof | — | — | — | Not yet classified |
+| `comparison` | Proof | — | — | — | Not yet classified |
+| `faq` | Proof | — | — | — | Not yet classified |
+| `cta` | Conversion | `layout`: `card`, `banner` | — | — | Not yet classified |
+| `contact` | Conversion | — | — | — | Not yet classified |
+| `newsletter` | Conversion | `layout`: `band`, `card` | — | — | Not yet classified |
+| `stickyCta` | Conversion | — | — | — | Not yet classified |
+| `support` | Conversion | — | — | — | Not yet classified |
+| `releaseLatest` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot. |
+| `releaseDownloads` | Publishing | — | — | — | Not yet classified |
+| `releaseChangelog` | Publishing | — | — | — | Not yet classified |
+| `releaseHistory` | Publishing | — | — | — | Not yet classified |
+| `publications` | Publishing | `preset`: `latest`, `highlighted` | `publicationSource`: `all`, `articles`, `news` | — | Not yet classified |
