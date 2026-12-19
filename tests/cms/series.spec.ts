@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument, waitForCreatedDocumentList } from '../helpers/cms-browser';
 import { moveBefore } from '../helpers/cms-sortable';
 
@@ -9,8 +10,11 @@ const news = 'src/content/news/en/cms-detail.md';
 const archived = 'src/content/articles/en/cms-archived.md';
 const ru = 'src/content/series/ru/cms-secondary.md';
 
-test('series creation, mixed references, manual order and public navigation persist', async ({ page, request }) => {
+test('series creation, mixed references, manual order navigation and recovery persist', async ({ page, request }) => {
   test.setTimeout(240000);
+  const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+  expect(git('remote')).toBe('');
+  expect(git('log', '-1', '--format=%s')).toBe('Isolated CMS test baseline');
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const title = page.locator('input[name="title"]');
@@ -125,6 +129,49 @@ test('series creation, mixed references, manual order and public navigation pers
   await expect(page.locator('[data-publication-series="ru/cms-secondary"]')).toContainText('Русская серия');
   await expect(page.locator('[data-series-previous]')).toHaveAttribute('href', '/ru/news/cms-created/');
   await expect(nav).toHaveCount(0);
+  await test.step('Cancel, delete and restore the newly created series', async () => {
+    // This series has no Git baseline yet. Restore its exact pre-deletion
+    // snapshot exclusively; refuse to overwrite a file that has reappeared.
+    const original = await readFile(file);
+    const seriesPath = '/blog/series/cms-series/';
+    const fetch = (path: string) => request.get(path, { maxRedirects: 0 });
+    const table = page.locator('table');
+    const row = table.getByRole('row').filter({ hasText: 'cms-series' });
+    const confirmation = page.getByText(/^Are you sure you want to delete cms-series(?:\.md)?\?/);
+    await enterEditor(page, admin + 'seriesEn/~', table);
+    expect((await fetch(seriesPath)).status()).toBe(200);
+    const proposeDelete = async () => {
+      await expect(row).toHaveCount(1);
+      await row.locator('button[aria-haspopup="dialog"]').click();
+      await page.locator('[data-test="deleteOverflowButton"]').click();
+      await expect(confirmation).toBeVisible();
+    };
+    await proposeDelete();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(confirmation).toBeHidden();
+    expect(await readFile(file)).toEqual(original);
+
+    await proposeDelete();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(row).toHaveCount(0);
+    await expect.poll(() => readFile(file).then(() => 'exists', error => error.code)).toBe('ENOENT');
+    await expect.poll(async () => (await fetch(seriesPath)).status()).toBe(404);
+    for (const route of ['/articles/cms-older/', '/news/cms-detail/']) {
+      const response = await fetch(route);
+      expect(response.status()).toBe(200);
+      expect(await response.text()).not.toContain('data-publication-series="en/cms-series"');
+    }
+    expect(await Promise.all([article, news, archived, ru].map(path => readFile(path)))).toEqual(snapshots);
+
+    await writeFile(file, original, { flag: 'wx' });
+    expect(await readFile(file)).toEqual(original);
+    await expect.poll(async () => (await fetch(seriesPath)).status()).toBe(200);
+    await show('/articles/cms-older/', 'CMS edited series');
+    await expect(nav.locator('[data-series-previous]')).toHaveAttribute('href', '/news/cms-detail/');
+    await open();
+    await expect(status).toHaveValue('completed');
+    await expect(rows.first()).toContainText('news/en/cms-detail.md');
+  });
   expect(await Promise.all([article, news, archived, ru].map(path => readFile(path)))).toEqual(snapshots);
   expect(errors, 'Uncaught editor or page errors').toEqual([]);
 });

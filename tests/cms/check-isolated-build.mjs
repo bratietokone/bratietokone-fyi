@@ -472,6 +472,10 @@ try {
         await assert.rejects(stat(join(workspace.directory, 'dist', prefix, kind, 'cms-undated-draft/index.html')), { code: 'ENOENT' });
       }
     }
+    const seriesHtml = await readFile(join(workspace.directory, 'dist/blog/series/cms-series/index.html'), 'utf8');
+    assert.match(seriesHtml, /CMS edited series/);
+    assert.ok(seriesHtml.includes('href="/news/cms-detail/"'));
+    assert.ok(seriesHtml.includes('href="/articles/cms-older/"'));
     const olderArticle = await readFile(join(workspace.directory, 'dist/articles/cms-older/index.html'), 'utf8');
     assert.match(olderArticle, /data-publication-series="en\/cms-series"/);
     assert.match(olderArticle, /CMS edited series/);
