@@ -70,7 +70,7 @@ actually perform; a successful build alone does not establish editor coverage.
 
 | Documents | Browser coverage already present | Still to exercise |
 | --- | --- | --- |
-| Ordinary pages and site settings | Create/publish a localized page; save, reopen, restart and retry an interrupted save; recover a deleted Page Builder page; edit theme/layout/logo settings. | Additional invalid-input and process-restart cases outside the representative page; full operational recovery in stage 10. |
+| Ordinary pages and site settings | Create/publish a localized page; save, reopen, restart and retry an interrupted save; recover a deleted Page Builder page; edit theme/layout/logo settings; reject an invalid logo height; reindex and render saved theme settings after restart. | Broader settings recovery, including interrupted writes, in stage 10. |
 | Projects, nested pages and services | Create/edit and verify visibility; restore a project, nested page and service; change a nested title/filename/translation key and reject an occupied filename; test release and support settings. | Dependent changes, invalid paths and public route policies in stage 4. |
 | Articles, news and related data | Create/publish/archive; delete and restore a representative archived record of each kind; verify repeated mixed Markdown edits, plain-text paste, history, links, local inline image, video, attachments, taxonomy/series and related projects. | Linked taxonomy rename/delete and cross-document failure cases in stage 4, and additional clipboard/media workflows in stage 5. |
 | Support and shared settings | Registry item add/edit/reorder/disable/remove, locale separation, invalid ID rejection and exact registry restore. | Additional invalid-field cases and operational recovery in stage 10. |
@@ -158,6 +158,14 @@ unchanged. Restore the synthetic registry from its exact Git snapshot and
 confirm rendering and reopening before the regular settings scenario continues.
 The singleton itself is never deleted. The checker retains the final static
 assertions for both locales.
+
+**Global theme and logo slice:** reject a header logo height below/above
+the allowed range or non-integral, with Save disabled and the JSON unchanged.
+Correct the field and verify the saved logo renders. After re-starting Tina
+and Astro on the same isolated workspace, read the saved theme and both accent
+palettes through fresh GraphQL and match the emitted stylesheet variables,
+visitor switcher state and unchanged theme JSON. The fresh static build still
+checks both settings. This does not simulate a crash while writing settings.
 
 ## Stage 3 Page Builder evidence
 

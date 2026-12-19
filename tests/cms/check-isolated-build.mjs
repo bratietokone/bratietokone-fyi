@@ -7,7 +7,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
-import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
+import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../helpers/cms-processes.mjs';
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
@@ -78,6 +78,31 @@ async function verifyInlineVideoBuild() {
   const inlineNews = await readFile(join(workspace.directory, 'dist/ru/news/cms-archived/index.html'), 'utf8');
   assert.match(inlineNews, /YouTube: Запись трансляции/);
   assert.doesNotMatch(inlineNews, /<iframe\b/);
+}
+
+async function verifyRestartedTheme() {
+  const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
+  const [query, site] = await Promise.all([
+    fetch(tinaOrigin + '/graphql', {
+      ...options, method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: '{ themeSettings(relativePath: "theme.json") { mode allowVisitorSwitcher light { accent { preset } } dark { background accent { preset custom { primary } } } } }' }),
+    }),
+    fetch(siteOrigin + '/cms-test-page/', options),
+  ]);
+  assert.equal(query.status, 200);
+  assert.equal(site.status, 200);
+  const result = await query.json();
+  assert.deepEqual(result.errors ?? [], []);
+  assert.deepEqual(result.data.themeSettings, {
+    mode: 'dark', allowVisitorSwitcher: false,
+    light: { accent: { preset: 'green' } },
+    dark: { background: '#182331', accent: { preset: 'custom', custom: { primary: '#7ab8ee' } } },
+  });
+  const html = await site.text();
+  assert.match(html, /--theme-light-primary:#16a34a;/);
+  assert.match(html, /--theme-dark-primary:#7ab8ee;/);
+  assert.match(html, /--theme-dark-background:#182331;/);
+  assert.doesNotMatch(html, /<aw-theme-toggle\b/);
 }
 
 let originalStatus;
@@ -199,13 +224,17 @@ try {
     // the saved document, not the initial fixture or stale in-memory state.
     const savedFile = join(workspace.directory, fixturePath);
     const savedBytes = await readFile(savedFile);
+    const savedThemeFile = join(workspace.directory, themeSettingsPath);
+    const savedThemeBytes = await readFile(savedThemeFile);
     const stopRestartedServers = await startCmsServers(workspace, group, {
       title: 'CMS browser saved title',
       description: 'CMS browser saved description',
     });
     try {
       assert.deepEqual(await readFile(savedFile), savedBytes, 'Restart rewrote the saved page');
-      console.log('[cms] Saved page verified after a fresh Tina and Astro process start');
+      await verifyRestartedTheme();
+      assert.deepEqual(await readFile(savedThemeFile), savedThemeBytes, 'Restart rewrote the saved theme');
+      console.log('[cms] Saved page and global theme verified after a fresh Tina and Astro process start');
     } finally {
       await stopRestartedServers();
     }
