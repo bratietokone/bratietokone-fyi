@@ -152,7 +152,18 @@ test('logo media selection, fallback, size and footer theme persist through Tina
     await expectLogo(header, 'dark', dark, 56);
     await expectLogo(footer, 'dark', dark, 32);
     await openHeader();
+    const beforeInvalid = await readFile(file);
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+    const validation = page.getByText('Enter a whole number from 16 to 160.', { exact: true });
+    for (const invalid of ['15', '161', '32.5']) {
+      await headerHeight.fill(invalid);
+      await headerHeight.press('Tab');
+      await expect(validation).toBeVisible();
+      await expect(save).toBeDisabled();
+      expect(await readFile(file)).toEqual(beforeInvalid);
+    }
     await headerHeight.fill('64');
+    await expect(validation).toBeHidden();
     await saveDocument(page);
     await expectSettings({ header: { logoSize: 'xl', logoHeight: 64 } });
     await openHeader();
