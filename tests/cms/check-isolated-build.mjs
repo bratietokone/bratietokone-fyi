@@ -8,7 +8,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers } from '../helpers/cms-processes.mjs';
-import { recoveryArticlePath, recoveryPagePath, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
+import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
@@ -330,7 +330,15 @@ try {
     const restoredProjectChild = await readFile(join(workspace.directory, 'dist', projectRecovery.child.url, 'index.html'), 'utf8');
     assert.match(restoredProjectChild, /CMS recovery installation/);
     assert.doesNotMatch(restoredProjectChild, /CMS recovery installation renamed/);
-    for (const path of [recoveryArticlePath, recoveryPagePath, projectRecovery.file, projectRecovery.parentFile,
+    const restoredServiceCatalog = await readFile(join(workspace.directory, 'dist/cms-collection-sources/index.html'), 'utf8');
+    assert.match(restoredServiceCatalog, /CMS recovery probe service/);
+    assert.doesNotMatch(restoredServiceCatalog, /CMS recovery probe news/);
+    const restoredNews = await readFile(join(workspace.directory, 'dist/news/cms-news-recovery/index.html'), 'utf8');
+    assert.match(restoredNews, /CMS recovery news body\./);
+    assert.match(restoredNews, /data-publication-archived/);
+    assert.match(restoredNews, /href="https:\/\/example\.invalid\/cms-recovery-news"/);
+    for (const path of [recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath,
+      projectRecovery.file, projectRecovery.parentFile,
       projectRecovery.child.file]) {
       assert.deepEqual(await readFile(join(workspace.directory, path)),
         execFileSync('git', ['show', 'HEAD:' + path], { cwd: workspace.directory, env: workspace.env }));

@@ -119,6 +119,11 @@ through Tina without renaming its file or changing its owner, translation key
 or URL. Restore the original snapshot and verify parent navigation, the nested
 route and exact bytes after a fresh build. This does not change filename or
 redirect policy.
+A synthetic service card disappears from the localized catalog when deleted,
+then returns after exact recovery without leaking into Russian listings. An
+independent archived news fixture loses its route on delete and restores its
+archive state, body and external target, while remaining outside active lists.
+Both results are checked in the fresh static build.
 This path is representative, not a bulk recovery test or a substitute for the
 stage 10 recovery runbook. Do not use a whole-tree restore on working edits.
 

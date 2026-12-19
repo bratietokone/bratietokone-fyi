@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
-import { recoveryArticlePath, recoveryPagePath } from '../helpers/cms-collections.mjs';
-
+import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery } from '../helpers/cms-projects.mjs';
 
 const admin = '/admin/index.html#/collections';
@@ -13,6 +12,12 @@ const cases = [
   { kind: 'page', collection: 'pagesEn', slug: 'cms-page-recovery',
     file: recoveryPagePath, publicPath: '/cms-page-recovery/',
     fixtureTitle: 'CMS recovery probe page' },
+  { kind: 'service', collection: 'servicesEn', slug: 'cms-service-recovery',
+    file: recoveryServicePath, publicPath: '/cms-collection-sources/',
+    fixtureTitle: 'CMS recovery probe service' },
+  { kind: 'news', collection: 'newsEn', slug: 'cms-news-recovery',
+    file: recoveryNewsPath, publicPath: '/news/cms-news-recovery/',
+    fixtureTitle: 'CMS recovery probe news' },
   { kind: 'project', collection: 'projectsEn', slug: projectRecovery.slug,
     file: projectRecovery.file, publicPath: projectRecovery.url,
     fixtureTitle: projectRecovery.title },
@@ -57,8 +62,15 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
       return (await owner.text()).includes('href="' + projectRecovery.child.url + '"');
     };
 
+    const serviceListed = async () => {
+      const listing = await fetchRoute(publicPath);
+      expect(listing.status()).toBe(200);
+      return (await listing.text()).includes(fixtureTitle);
+    };
+
     await enterEditor(page, listRoute, table);
     expect(await pageStatus()).toBe(200);
+    if (kind === 'service') expect(await serviceListed()).toBe(true);
     if (isProject) expect(await ownerShowsChild()).toBe(true);
     await openDeleteDialog();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -66,6 +78,7 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
     await expect(row).toBeVisible();
     expect(await readFile(file)).toEqual(original);
     expect(await pageStatus()).toBe(200);
+    if (kind === 'service') expect(await serviceListed()).toBe(true);
 
     await openDeleteDialog();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -76,6 +89,8 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
       // Existing route guards fail explicitly while two published pages have
       // no owner. Tina must not silently delete their files as a cascade.
       await expect.poll(async () => (await fetchRoute(projectRecovery.child.url)).status()).toBe(500);
+    } else if (kind === 'service') {
+      await expect.poll(serviceListed).toBe(false);
     } else {
       await expect.poll(pageStatus).toBe(404);
       if (kind === 'project page') await expect.poll(ownerShowsChild).toBe(false);
@@ -98,6 +113,25 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
       expect(markup).toContain('CMS restored page hero');
       expect(markup).toContain('CMS restored page section');
       expect(markup).toContain('CMS restored page body.');
+    } else if (kind === 'service') {
+      await expect.poll(serviceListed).toBe(true);
+      await expect(page.locator('textarea[name="description"]')).toHaveValue('Synthetic collection record.');
+      await expect(page.locator('input[name="draft"]')).not.toBeChecked();
+      const otherLocale = await fetchRoute('/ru/cms-collection-sources/');
+      expect(otherLocale.status()).toBe(200);
+      expect(await otherLocale.text()).not.toContain(fixtureTitle);
+    } else if (kind === 'news') {
+      await expect(page.locator('select[name="editorialState"]')).toHaveValue('archived');
+      await expect(page.locator('[contenteditable="true"]').filter({ hasText: 'CMS recovery news body.' })).toBeVisible();
+      const detail = await fetchRoute(publicPath);
+      expect(detail.status()).toBe(200);
+      const html = await detail.text();
+      expect(html).toContain('data-publication-archived');
+      expect(html).toContain('CMS recovery news body.');
+      expect(html).toContain('href="https://example.invalid/cms-recovery-news"');
+      const listing = await fetchRoute('/cms-collection-sources/');
+      expect(listing.status()).toBe(200);
+      expect(await listing.text()).not.toContain(fixtureTitle);
     } else {
       await expect.poll(ownerShowsChild).toBe(true);
       const child = await fetchRoute(projectRecovery.child.url);
