@@ -72,7 +72,7 @@ actually perform; a successful build alone does not establish editor coverage.
 | --- | --- | --- |
 | Ordinary pages and site settings | Create/publish a localized page; save, reopen, restart and retry an interrupted save; recover a deleted Page Builder page; edit theme/layout/logo settings. | Additional invalid-input and process-restart cases outside the representative page; full operational recovery in stage 10. |
 | Projects, nested pages and services | Create/edit and verify visibility; restore a project, nested page and service; change a nested title/filename/translation key and reject an occupied filename; test release and support settings. | Dependent changes, invalid paths and public route policies in stage 4. |
-| Articles, news and related data | Create/publish/archive; delete and restore a representative archived record of each kind; verify repeated mixed Markdown edits, plain-text paste, history, links, video, attachments, taxonomy/series and related projects. | Additional clipboard formats/media workflows and cross-document failure cases in stages 4 and 5. |
+| Articles, news and related data | Create/publish/archive; delete and restore a representative archived record of each kind; verify repeated mixed Markdown edits, plain-text paste, history, links, local inline image, video, attachments, taxonomy/series and related projects. | Additional clipboard formats/media workflows and cross-document failure cases in stages 4 and 5. |
 | Support and shared settings | Registry item add/edit/reorder/disable/remove, locale separation, invalid ID rejection and exact registry restore. | Additional invalid-field cases and operational recovery in stage 10. |
 
 **First persistence slice:** the synthetic English page is edited in two independent
@@ -99,7 +99,10 @@ original heading, inline formatting and code, a nested list, table, quote and
 fenced JavaScript to survive both saves. Verify the new quote in the saved file,
 reopened editor, live Astro preview and fresh static build. This covers one
 native block insertion and one plain-text paste, not every toolbar tool or
-clipboard format.
+clipboard format. The same article also inserts an existing local image using
+Tina's native Media Manager, edits its alternative text, and verifies the
+Markdown, reopened editor and both live and rebuilt HTML. Upload, replacement
+and deletion of media files remain stage 5 checks.
 
 **Recovery slice:** cancel a delete in Tina and verify the archived fixture
 remains intact. Confirm a second delete in Tina; its file disappears and the
