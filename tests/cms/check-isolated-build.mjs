@@ -371,6 +371,7 @@ try {
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);
     assert.match(widgetHtml, /id="cms-widget-hero"/);
+    assert.match(widgetHtml, /<img\b[^>]*\balt="CMS widget settings illustration"/);
     const iconHtml = await readFile(join(workspace.directory, 'dist/cms-icon-picker/index.html'), 'utf8');
     assert.match(iconHtml, /CMS icon picker synthetic callout/);
     assert.doesNotMatch(iconHtml, /data-icon="(?:tabler:(?:server|cpu)|flat-color-icons:about)"/);

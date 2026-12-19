@@ -13,4 +13,6 @@ blocks:
     spacing: inherit
     title: CMS widget settings hero
     subtitle: Synthetic widget configuration.
+    image: /images/hero-infrastructure_dark.png
+    imageAlt: CMS widget settings illustration
 ---

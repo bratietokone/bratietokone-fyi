@@ -159,6 +159,15 @@ confirm rendering and reopening before the regular settings scenario continues.
 The singleton itself is never deleted. The checker retains the final static
 assertions for both locales.
 
+## Stage 3 Page Builder evidence
+
+Use the [generated coverage matrix](page-builder-coverage.md) to plan focused
+slices. Hero coverage now distinguishes the original text-only preview,
+split save/reopen with desktop placement, and centered save/reopen with a
+fresh static build. This is not a full responsive, theme or lifecycle pass.
+The still-open Stage 2 cases above remain tracked; Stage 3 inventory does
+not certify all Tina workflows.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
