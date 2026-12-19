@@ -18,7 +18,7 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `features` | Content | `preset`: `grid`, `cards`, `compact` | `source.type`: `manual`, `services`, `projects`, `articles`, `news`, `blogCategories`, `blogTags` | — | [home topics](../tests/cms/home-topics.spec.ts): cards to compact and categories to tags; saved source and linked preview. |
 | `featureTabs` | Content | `orientation`: `vertical`, `horizontal` | — | — | Not yet classified |
 | `bento` | Content | — | — | — | Not yet classified |
-| `content` | Content | `layoutMode`: `split`, `text` | — | — | Not yet classified |
+| `content` | Content | `layoutMode`: `split`, `text` | — | — | [Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete. |
 | `steps` | Content | `preset`: `vertical`, `horizontal` | — | — | Not yet classified |
 | `timeline` | Content | `layout`: `vertical`, `alternate` | — | — | Not yet classified |
 | `gallery` | Content | — | — | — | Not yet classified |

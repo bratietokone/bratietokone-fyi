@@ -49,7 +49,7 @@ async function expectMarkdownOrder(titles: string[]) {
   }).toBe(true);
 }
 
-test('Page Builder adds, edits, reorders, disables and removes blocks with a saved icon', async ({ page, request }) => {
+test('Page Builder adds, edits, reorders, toggles visibility and removes blocks with a saved icon', async ({ page, request }) => {
   test.setTimeout(180000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -118,6 +118,7 @@ test('Page Builder adds, edits, reorders, disables and removes blocks with a sav
     await expectOrder(page, [note, hero, content]);
   });
 
+  const beforeDisable = await readFile(file);
   await test.step('Disable content without deleting it', async () => {
     await openBlock(page, content, 2);
     const enabled = page.locator('input[name="blocks.2.enabled"]');
@@ -132,6 +133,30 @@ test('Page Builder adds, edits, reorders, disables and removes blocks with a sav
     await openRoot(page);
     await openBlock(page, content, 2);
     await expect(page.locator('input[name="blocks.2.enabled"]')).not.toBeChecked();
+    await openRoot(page);
+  });
+
+  await test.step('Re-enable content with its original fields and position', async () => {
+    await openBlock(page, content, 2);
+    const enabled = page.locator('input[name="blocks.2.enabled"]');
+    await enabled.check();
+    await saveDocument(page);
+    expect(await readFile(file)).toEqual(beforeDisable);
+    await expect.poll(async () => {
+      const html = await rendered();
+      const a = html.indexOf(noteText);
+      const b = html.indexOf(heroText);
+      const c = html.indexOf(removedText);
+      return a >= 0 && b > a && c > b;
+    }).toBe(true);
+    await openRoot(page);
+    await expectOrder(page, [note, hero, content]);
+    const title = await openBlock(page, content, 2);
+    await expect(title).toHaveValue(removedText);
+    await expect(enabled).toBeChecked();
+    // Preserve the established delete-while-disabled check below.
+    await enabled.uncheck();
+    await saveDocument(page);
     await openRoot(page);
   });
 
