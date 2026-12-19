@@ -167,20 +167,36 @@ palettes through fresh GraphQL and match the emitted stylesheet variables,
 visitor switcher state and unchanged theme JSON. The fresh static build still
 checks both settings. This does not simulate a crash while writing settings.
 
+**Stage 2 acceptance:** the isolated baseline is recorded on
+[main CI 50538688610](https://github.com/bratietokone/bratietokone-fyi/actions/runs/50538688610).
+The suite covers representative creation, repeated edit/save/reopen, validation,
+status, title/filename/key changes and deletion/recovery across supported
+document families and editable singleton settings where applicable. It checks
+actual files and fresh static output, with clean-process reindex and rendering
+for a page and the global theme. Singleton settings are edited and restored,
+not created or deleted. This is the editor baseline, not a readiness decision
+for every combination or for production.
+
+The remaining reference/route failure cases have their own acceptance in stage
+4, media and additional clipboard formats in stage 5, locale pairing/isolation
+in stage 6, browser differences in stage 7, and operational recovery in stage
+10. The interrupted-save test does not determine whether an ambiguous response
+was lost after a successful write.
+
 ## Stage 3 Page Builder evidence
 
 Use the [generated coverage matrix](page-builder-coverage.md) to plan focused
 slices. Hero coverage now distinguishes the original text-only preview,
 split save/reopen with desktop placement, and centered save/reopen with a
 fresh static build. This is not a full responsive, theme or lifecycle pass.
-The still-open Stage 2 cases above remain tracked; Stage 3 inventory does
-not certify all Tina workflows.
+The Content block also has a saved hide/show round trip that preserves its
+fields and position, followed by deletion and a fresh static build.
 
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
 - [x] **1. Architecture:** audit subsystems and shared contracts against runtime and editor behavior. Record confirmed issues, severity and reproduced evidence; fix root causes, not speculative abstractions.
-- [ ] **2. Tina stability:** expand isolated lifecycle and rich-text tests; verify saved file and fresh static build. Record failures before fixes and rerun the same scenarios.
+- [x] **2. Tina stability baseline:** isolated lifecycle, rich-text persistence, validation and restart evidence recorded above. Cross-stage acceptance remains open.
 - [ ] **3. Page Builder:** maintain registry-driven block coverage, independent of production documents.
 - [ ] **4. Integrity:** test route, identity, relationship and link failures with explicit, actionable outcomes.
 - [ ] **5. Media:** verify supported editor flows, download boundaries and image rendering; document limitations without deleting assets.

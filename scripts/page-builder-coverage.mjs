@@ -6,6 +6,7 @@ const output = new URL('../docs/page-builder-coverage.md', import.meta.url);
 // may have incidental coverage, but still need an explicit review.
 const evidence = {
   hero: '[widget settings](../tests/cms/widget-settings.spec.ts): text preview/inheritance, split and centered save/reopen/preview; centered fresh build.',
+  content: '[Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete.',
   features: '[home topics](../tests/cms/home-topics.spec.ts): cards to compact and categories to tags; saved source and linked preview.',
   projects: '[collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence.',
   video: '[YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked.',
