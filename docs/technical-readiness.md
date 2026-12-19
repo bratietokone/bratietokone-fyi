@@ -71,7 +71,7 @@ actually perform; a successful build alone does not establish editor coverage.
 | Documents | Browser coverage already present | Still to exercise |
 | --- | --- | --- |
 | Ordinary pages and site settings | Create/publish a localized page; save, reopen, restart and retry an interrupted save; recover a deleted Page Builder page; edit theme/layout/logo settings. | Additional invalid-input and process-restart cases outside the representative page; full operational recovery in stage 10. |
-| Projects, nested pages and services | Create/edit and verify visibility; restore a project, nested page and service; change a nested title/filename and reject an occupied filename; test release and support settings. | Dependent changes, invalid paths and public route policies in stage 4. |
+| Projects, nested pages and services | Create/edit and verify visibility; restore a project, nested page and service; change a nested title/filename/translation key and reject an occupied filename; test release and support settings. | Dependent changes, invalid paths and public route policies in stage 4. |
 | Articles, news and related data | Create/publish/archive; delete and restore a representative archived record of each kind; verify repeated mixed Markdown edits, plain-text paste, history, links, video, attachments, taxonomy/series and related projects. | Additional clipboard formats/media workflows and cross-document failure cases in stages 4 and 5. |
 | Support and shared settings | Registry item add/edit/reorder/disable/remove, locale separation, invalid ID rejection and exact registry restore. | Additional invalid-field cases and operational recovery in stage 10. |
 
@@ -134,6 +134,11 @@ unchanged Markdown content apart from Tina’s added blank lines after YAML,
 the translation key, owner, explicit path and existing navigation link. Restore
 the fixture bytes and rebuild to verify the original mini-site routes. This does not claim that renaming a route-bearing project
 or publication filename preserves its URL.
+The same nested document also exercises a native edit of its translation key.
+Reopen the original filename with the new key and require unchanged body,
+owner, explicit path and parent navigation. Restore exact bytes before the
+final build. Pairing translations and duplicate-key validation are stage 4
+and stage 6 checks; this particular fixture has no translated counterpart.
 
 **Shared settings slice:** try an invalid platform ID through Tina and verify
 the disabled Save control and unchanged JSON. Correct it, temporarily edit
