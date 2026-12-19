@@ -70,10 +70,10 @@ actually perform; a successful build alone does not establish editor coverage.
 
 | Documents | Browser coverage already present | Still to exercise |
 | --- | --- | --- |
-| Ordinary pages and site settings | Open and save a page, re-open saved values, edit theme/layout/logo settings; create and publish a localized page. | Delete and recover a disposable page; compare untouched fields, invalid inputs, and restart/re-index behavior beyond the representative page. |
-| Projects, nested pages and services | Create/edit project and nested routes; visibility, project settings, release/support options and representative collection flows. | Rename/delete/recover, references to affected documents and invalid paths; distinguish services from project mini-sites. |
-| Articles, news and related data | Create/publish content; edit links, inline video, attachments, taxonomy/series and related projects. | Test mixed rich-text content across repeated native edits, invalid or interrupted saves, archive changes, deletion and recovery. |
-| Support and shared settings | Registry item add/edit/reorder/disable/remove, locale separation. | Verify recovery and rejection of invalid input without corrupting existing settings. |
+| Ordinary pages and site settings | Create/publish a localized page; save, reopen, restart and retry an interrupted save; recover a deleted Page Builder page; edit theme/layout/logo settings. | Additional invalid-input and process-restart cases outside the representative page; full operational recovery in stage 10. |
+| Projects, nested pages and services | Create/edit and verify visibility; restore a project, nested page and service; change a nested title/filename and reject an occupied filename; test release and support settings. | Dependent changes, invalid paths and public route policies in stage 4. |
+| Articles, news and related data | Create/publish/archive; delete and restore a representative archived record of each kind; verify repeated mixed Markdown edits, plain-text paste, history, links, video, attachments, taxonomy/series and related projects. | Additional clipboard formats/media workflows and cross-document failure cases in stages 4 and 5. |
+| Support and shared settings | Registry item add/edit/reorder/disable/remove, locale separation, invalid ID rejection and exact registry restore. | Additional invalid-field cases and operational recovery in stage 10. |
 
 **First persistence slice:** the synthetic English page is edited in two independent
 sessions through Tina. Check metadata, unchanged identity and Page Builder content
@@ -134,6 +134,14 @@ unchanged Markdown content apart from Tina’s added blank lines after YAML,
 the translation key, owner, explicit path and existing navigation link. Restore
 the fixture bytes and rebuild to verify the original mini-site routes. This does not claim that renaming a route-bearing project
 or publication filename preserves its URL.
+
+**Shared settings slice:** try an invalid platform ID through Tina and verify
+the disabled Save control and unchanged JSON. Correct it, temporarily edit
+only the English description, and verify Russian settings and output stay
+unchanged. Restore the synthetic registry from its exact Git snapshot and
+confirm rendering and reopening before the regular settings scenario continues.
+The singleton itself is never deleted. The checker retains the final static
+assertions for both locales.
 
 ## Execution order and acceptance
 
