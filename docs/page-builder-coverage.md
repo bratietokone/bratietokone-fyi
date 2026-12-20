@@ -18,7 +18,7 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `features` | Content | `preset`: `grid`, `cards`, `compact` | `source.type`: `manual`, `services`, `projects`, `articles`, `news`, `blogCategories`, `blogTags` | — | [home topics](../tests/cms/home-topics.spec.ts): cards preview, compact and grid save/reopen with tags; grid at 4/1 columns on desktop/mobile and in the fresh build. |
 | `featureTabs` | Content | `orientation`: `vertical`, `horizontal` | — | — | Not yet classified |
 | `bento` | Content | — | — | — | Not yet classified |
-| `content` | Content | `layoutMode`: `split`, `text` | — | — | [Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete. |
+| `content` | Content | `layoutMode`: `split`, `text` | — | — | [Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete; [widget settings](../tests/cms/widget-settings.spec.ts): split/text save/reopen, retained image fallback, live and clean-build markup. |
 | `steps` | Content | `preset`: `vertical`, `horizontal` | — | — | Not yet classified |
 | `timeline` | Content | `layout`: `vertical`, `alternate` | — | — | Not yet classified |
 | `gallery` | Content | — | — | — | Not yet classified |
@@ -40,7 +40,7 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `stickyCta` | Conversion | — | — | — | Not yet classified |
 | `support` | Conversion | — | — | — | Not yet classified |
 | `releaseLatest` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot. |
-| `releaseDownloads` | Publishing | — | — | — | Not yet classified |
-| `releaseChangelog` | Publishing | — | — | — | Not yet classified |
-| `releaseHistory` | Publishing | — | — | — | Not yet classified |
+| `releaseDownloads` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): asset markup and filters; no block-editor lifecycle assertion. |
+| `releaseChangelog` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; no block-editor lifecycle assertion. |
+| `releaseHistory` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): rendered history follows saved project settings; no block-editor lifecycle assertion. |
 | `publications` | Publishing | `preset`: `latest`, `highlighted` | `publicationSource`: `all`, `articles`, `news` | — | Not yet classified |

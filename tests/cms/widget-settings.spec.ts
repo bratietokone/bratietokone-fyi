@@ -83,3 +83,61 @@ test('Hero preset and inherited/overridden spacing survive editor save and rende
 
   expect(errors, 'Uncaught editor or page errors').toEqual([]);
 });
+
+test('Content layout saves/reopens split and reading modes without losing illustration', async ({ page }) => {
+  test.setTimeout(120000);
+  const imageSection = page.locator('#cms-widget-content-image');
+  const readingSection = page.locator('#cms-widget-content-reading');
+  const illustration = imageSection.getByRole('img', { name: 'CMS Content split illustration' });
+  const readingCopy = 'Synthetic reading-width Content.';
+  const readingLayout = readingSection.locator('.max-w-4xl').filter({ hasText: readingCopy });
+
+  async function openContent(index: 1 | 2) {
+    await enterEditor(page, editRoute, page.locator('input[name="title"]'));
+    await page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]').nth(index)
+      .getByText('Content — Content', { exact: true }).click();
+    const layout = page.locator('select[name="blocks.' + index + '.layoutMode"]');
+    await expect(layout).toBeVisible();
+    return layout;
+  }
+
+  await page.goto(publicRoute);
+  await expect(illustration).toBeVisible();
+  await expect(readingSection.getByText(readingCopy, { exact: true })).toBeVisible();
+  await expect(readingLayout).toHaveCount(0);
+
+  let illustrated = await openContent(1);
+  await expect(illustrated).toHaveValue('split');
+  await illustrated.selectOption('text');
+  await saveDocument(page);
+  await expect(await openContent(1)).toHaveValue('text');
+  await page.goto(publicRoute);
+  // The documented fallback keeps the illustrated layout whenever an
+  // image is configured, even if the editor selects text-only mode.
+  await expect(illustration).toBeVisible();
+
+  illustrated = await openContent(1);
+  await illustrated.selectOption('split');
+  await saveDocument(page);
+  await expect(await openContent(1)).toHaveValue('split');
+
+  const reading = await openContent(2);
+  await expect(reading).toHaveValue('split');
+  await reading.selectOption('text');
+  await saveDocument(page);
+  await expect(await openContent(2)).toHaveValue('text');
+  const markdown = await readFile(file, 'utf8');
+  const blockMarkup = markdown.split(/^  - /m);
+  const imageBlock = blockMarkup.find(block => block.includes('id: cms-widget-content-image'));
+  const readingBlock = blockMarkup.find(block => block.includes('id: cms-widget-content-reading'));
+  expect(imageBlock).toContain('layoutMode: split');
+  expect(imageBlock).toContain('imageAlt: CMS Content split illustration');
+  expect(readingBlock).toContain('layoutMode: text');
+  expect(readingBlock).not.toContain('image:');
+
+  await page.goto(publicRoute);
+  await expect(readingLayout.getByText(readingCopy, { exact: true })).toBeVisible();
+  await expect(readingSection.getByRole('img')).toHaveCount(0);
+  await expect(illustration).toBeVisible();
+  await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+});

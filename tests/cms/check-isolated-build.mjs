@@ -401,6 +401,13 @@ try {
     assert.match(widgetHtml, /data-spacing="spacious"/);
     assert.match(widgetHtml, /id="cms-widget-hero"/);
     assert.match(widgetHtml, /<img\b[^>]*\balt="CMS widget settings illustration"/);
+    const illustratedContent = widgetHtml.match(/<section\b[^>]*\bid="cms-widget-content-image"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    const readingContent = widgetHtml.match(/<section\b[^>]*\bid="cms-widget-content-reading"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(illustratedContent && readingContent);
+    assert.match(illustratedContent, /<img\b[^>]*\balt="CMS Content split illustration"/);
+    assert.match(readingContent, /mx-auto max-w-4xl/);
+    assert.match(readingContent, /Synthetic reading-width Content/);
+    assert.doesNotMatch(readingContent, /<img\b/);
     const iconHtml = await readFile(join(workspace.directory, 'dist/cms-icon-picker/index.html'), 'utf8');
     assert.match(iconHtml, /CMS icon picker synthetic callout/);
     assert.doesNotMatch(iconHtml, /data-icon="(?:tabler:(?:server|cpu)|flat-color-icons:about)"/);
