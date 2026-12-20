@@ -131,6 +131,25 @@ async function verifyTabsBentoBuild() {
   assert.match(bento, /CMS Bento icon card/);
 }
 
+async function verifyGalleryIntegrationsBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+  function section(id) {
+    const found = html.match(new RegExp('<section\\b[^>]*\\bid="' + id + '"[^>]*>[\\s\\S]*?<\\/section>'))?.[0];
+    assert.ok(found, 'Missing the saved widget: ' + id);
+    return found;
+  }
+  const gallery = section('cms-widget-gallery');
+  assert.match(gallery, /lg:grid-cols-4/);
+  assert.match(gallery, /<button\b[^>]*disabled[^>]*>[\s\S]*alt="CMS gallery logo saved"[\s\S]*CMS gallery second frame saved/);
+  assert.doesNotMatch(gallery, /<dialog\b|data-aw-gallery-open/);
+  const integrations = section('cms-widget-integrations');
+  assert.match(integrations, /lg:grid-cols-5/);
+  assert.match(integrations, /data-icon="tabler:server"/);
+  assert.match(integrations, /href="\/about\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(integrations, /alt="CMS integration logo saved"/);
+  assert.match(integrations, /CMS integration description saved/);
+}
+
 async function verifyRestartedTheme() {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
@@ -451,6 +470,7 @@ try {
     await verifyPublicationsWidgetBuild();
     await verifyStepsTimelineBuild();
     await verifyTabsBentoBuild();
+    await verifyGalleryIntegrationsBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);

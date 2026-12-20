@@ -20,6 +20,8 @@ const evidence = {
   timeline: '[steps and timeline](../tests/cms/steps-timeline.spec.ts): vertical/alternating save/reopen, new dated ghost entry, responsive layout and rebuilt order.',
   featureTabs: '[tabs and Bento](../tests/cms/tabs-bento.spec.ts): reversed vertical preview; horizontal save/reopen, edited tab fields, keyboard selection and initial static panel visibility.',
   bento: '[tabs and Bento](../tests/cms/tabs-bento.spec.ts): 3/4 desktop columns, mobile column, saved card spans, image/link and added icon card; fresh-build markup.',
+  gallery: '[gallery and integrations](../tests/cms/gallery-integrations.spec.ts): lightbox keyboard navigation, saved caption/alt/columns, disabled lightbox on reopen, responsive/static grid.',
+  integrations: '[gallery and integrations](../tests/cms/gallery-integrations.spec.ts): saved logo alt/link/description, icon fallback, five desktop and two mobile columns, rebuilt markup.',
 };
 
 const formatOptions = field => `\`${field.name}\`: ${field.options.map(option => `\`${option.value}\``).join(', ')}`;
