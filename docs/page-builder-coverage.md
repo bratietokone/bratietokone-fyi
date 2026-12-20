@@ -28,9 +28,9 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `note` | Content | `variant`: `info`, `success`, `warning` | — | — | [Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen. |
 | `stats` | Proof | — | — | — | [proof widgets](../tests/cms/proof-widgets.spec.ts): count-up off/on, formatted amount saved and reopened, reduced-motion value and rebuilt markup. |
 | `brands` | Proof | `variant`: `grid`, `marquee` | — | — | [proof widgets](../tests/cms/proof-widgets.spec.ts): grid/marquee, saved grayscale, boxing and linked logo; duplicate excluded from keyboard focus and hidden in reduced motion. |
-| `testimonials` | Proof | `layout`: `grid`, `masonry` | — | — | Not yet classified |
+| `testimonials` | Proof | `layout`: `grid`, `masonry` | — | — | [testimonials and team](../tests/cms/testimonials-team.spec.ts): grid/masonry, saved nested review and rating, preserved logo icon and rebuilt markup. |
 | `quote` | Proof | — | — | — | [proof widgets](../tests/cms/proof-widgets.spec.ts): saved quote and attribution, rating at 1/5 endpoints, rebuilt figure and rating label. |
-| `team` | Proof | — | — | — | Not yet classified |
+| `team` | Proof | — | — | — | [testimonials and team](../tests/cms/testimonials-team.spec.ts): edited nested social URL/label and image alt, preserved second member, responsive layout and rebuilt links. |
 | `pricing` | Proof | — | — | — | Not yet classified |
 | `comparison` | Proof | — | — | — | Not yet classified |
 | `faq` | Proof | — | — | — | Not yet classified |
