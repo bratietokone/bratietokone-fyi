@@ -25,8 +25,14 @@ async function showSaved(page: Page, request: APIRequestContext, text: string) {
   expect((await page.goto(publicRoute, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
 }
 
-const countGridColumns = (grid: Locator) =>
-  grid.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+// Astro can reload the preview while Tina's saved file is being reindexed.
+// Use a browser assertion that can resolve the locator across that reload
+// while still checking the exact number of computed tracks.
+function expectGridColumns(grid: Locator, count: number) {
+  const track = String.raw`[0-9]+(?:\.[0-9]+)?px`;
+  return expect(grid).toHaveCSS('grid-template-columns',
+    new RegExp('^' + Array(count).fill(track).join(String.raw`\s+`) + '$'));
+}
 
 test('Testimonials switches grid to masonry and preserves nested review changes', async ({ page, request }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -40,7 +46,7 @@ test('Testimonials switches grid to masonry and preserves nested review changes'
   const nextReview = 'CMS saved review.';
 
   await page.goto(publicRoute);
-  expect(await countGridColumns(testimonials.locator('.grid'))).toBe(3);
+  await expectGridColumns(testimonials.locator('.grid'), 3);
   await expect(testimonials.getByRole('img', { name: '2 out of 5 stars' })).toBeVisible();
   await openBlock(page, 'Testimonials');
   await expect(layout).toHaveValue('grid');
@@ -86,7 +92,7 @@ test('Team saves a nested social link and image alt without changing the other m
   const nextAlt = 'CMS saved team image';
 
   await page.goto(publicRoute);
-  expect(await countGridColumns(grid)).toBe(3);
+  await expectGridColumns(grid, 3);
   await expect(team.getByRole('link', { name: 'CMS contributor blog' })).toHaveAttribute('href', '/blog/');
   await openBlock(page, 'Team');
   await columns.fill('4');
@@ -109,14 +115,14 @@ test('Team saves a nested social link and image alt without changing the other m
   await expect(href).toHaveValue('/about/');
 
   await showSaved(page, request, nextLabel);
-  expect(await countGridColumns(grid)).toBe(4);
   const link = team.getByRole('link', { name: nextLabel });
   await expect(link).toHaveAttribute('href', '/about/');
+  await expectGridColumns(grid, 4);
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(team.getByRole('img', { name: nextAlt })).toBeVisible();
   await expect(team.getByRole('heading', { name: 'CMS example collaborator' })).toBeVisible();
   await expect(team.getByText('CMS reviewer', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await countGridColumns(grid)).toBe(1);
+  await expectGridColumns(grid, 1);
 });
