@@ -6,11 +6,14 @@ const output = new URL('../docs/page-builder-coverage.md', import.meta.url);
 // may have incidental coverage, but still need an explicit review.
 const evidence = {
   hero: '[widget settings](../tests/cms/widget-settings.spec.ts): text preview/inheritance, split and centered save/reopen/preview; centered fresh build.',
-  content: '[Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete.',
+  content: '[Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete; [widget settings](../tests/cms/widget-settings.spec.ts): split/text save/reopen, retained image fallback, live and clean-build markup.',
   features: '[home topics](../tests/cms/home-topics.spec.ts): cards preview, compact and grid save/reopen with tags; grid at 4/1 columns on desktop/mobile and in the fresh build.',
   projects: '[collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence.',
   video: '[YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked.',
   note: '[Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen.',
+  releaseDownloads: '[clean build](../tests/cms/check-isolated-build.mjs): asset markup and filters; no block-editor lifecycle assertion.',
+  releaseChangelog: '[clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; no block-editor lifecycle assertion.',
+  releaseHistory: '[project releases](../tests/cms/project-release-settings.spec.ts): rendered history follows saved project settings; no block-editor lifecycle assertion.',
   releaseLatest: '[project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot.',
 };
 

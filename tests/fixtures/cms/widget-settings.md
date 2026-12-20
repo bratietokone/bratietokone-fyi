@@ -15,4 +15,18 @@ blocks:
     subtitle: Synthetic widget configuration.
     image: /images/hero-infrastructure_dark.png
     imageAlt: CMS widget settings illustration
+  - _template: content
+    enabled: true
+    id: cms-widget-content-image
+    layoutMode: split
+    title: CMS Content illustration
+    content: Synthetic illustrated Content.
+    image: /images/hero-infrastructure_dark.png
+    imageAlt: CMS Content split illustration
+  - _template: content
+    enabled: true
+    id: cms-widget-content-reading
+    layoutMode: split
+    title: CMS Content reading
+    content: Synthetic reading-width Content.
 ---
