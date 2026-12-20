@@ -87,4 +87,28 @@ blocks:
         imageAlt: CMS Bento illustration
         span: 1
         rowSpan: 1
+  - _template: gallery
+    enabled: true
+    id: cms-widget-gallery
+    title: CMS widget gallery
+    columns: 3
+    lightbox: true
+    galleryImages:
+      - src: /images/hero-infrastructure_dark.png
+        alt: CMS gallery infrastructure
+        caption: CMS gallery first frame
+      - src: /images/bratietokone_logo_main.png
+        alt: CMS gallery logo
+        caption: CMS gallery second frame
+  - _template: integrations
+    enabled: true
+    id: cms-widget-integrations
+    title: CMS widget integrations
+    columns: 3
+    integrationItems:
+      - name: CMS integration with icon
+        icon: tabler:server
+      - name: CMS integration with image
+        image: /images/bratietokone_logo_main.png
+        imageAlt: CMS integration logo
 ---
