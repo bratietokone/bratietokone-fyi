@@ -15,6 +15,7 @@ const evidence = {
   releaseChangelog: '[clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, reordered live and rebuilt notes.',
   releaseHistory: '[project releases](../tests/cms/project-release-settings.spec.ts): rendered history follows project settings; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, live visibility toggle and deletion, rebuilt absence.',
   releaseLatest: '[project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot.',
+  publications: '[collection sources](../tests/cms/collection-sources.spec.ts): ordering, limit, type, featured and locale selection using fixtures. [Widget settings](../tests/cms/widget-settings.spec.ts): latest/highlighted and all/news/articles save/reopen, empty featured-news state, responsive grid and rebuilt output.',
 };
 
 const formatOptions = field => `\`${field.name}\`: ${field.options.map(option => `\`${option.value}\``).join(', ')}`;

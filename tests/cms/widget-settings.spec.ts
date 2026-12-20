@@ -141,3 +141,90 @@ test('Content layout saves/reopens split and reading modes without losing illust
   await expect(illustration).toBeVisible();
   await expect.poll(() => illustration.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
+
+test('Publications saves both layouts and all source modes, including an empty selection', async ({ page, request }) => {
+  test.setTimeout(150000);
+  const label = 'Publishing — Publications';
+  const widget = page.locator('#cms-widget-publications');
+  const articles = widget.locator('article h3 a[href^="/articles/"]');
+  const news = widget.locator('article h3 a[href^="/news/"]');
+  const empty = 'CMS widget has no matching publications';
+  const preset = page.locator('select[name="blocks.3.preset"]');
+  const source = page.locator('select[name="blocks.3.publicationSource"]');
+  const featured = page.locator('input[name="blocks.3.featuredOnly"]');
+
+  async function openWidget() {
+    await enterEditor(page, editRoute, page.locator('input[name="title"]'));
+    await page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]')
+      .nth(3).getByText(label, { exact: true }).click();
+    await expect(source).toBeVisible();
+  }
+
+  async function showWidget(assertion: (section: string) => boolean) {
+    await expect.poll(async () => {
+      const response = await request.get(publicRoute, { maxRedirects: 0 });
+      if (!response.ok()) return false;
+      const section = (await response.text()).match(/<section\b[^>]*\bid="cms-widget-publications"[^>]*>[\s\S]*?<\/section>/)?.[0];
+      return section !== undefined && assertion(section);
+    }, { timeout: 30000 }).toBe(true);
+    expect((await page.goto(publicRoute, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
+    await expect(widget).toBeVisible();
+  }
+
+  const grids = widget.locator('.grid', { has: page.locator('article') });
+  const columns = () => grids.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await openWidget();
+  await expect(preset).toHaveValue('latest');
+  await source.selectOption('news');
+  await saveDocument(page);
+  await openWidget();
+  await expect(source).toHaveValue('news');
+  await expect(preset).toHaveValue('latest');
+  await showWidget(section => section.includes('/news/cms-detail/') && !section.includes('href="/articles/'));
+  await expect(news.filter({ hasText: 'CMS reference news' })).toBeVisible();
+  await expect(articles).toHaveCount(0);
+  expect(await columns()).toBe(3);
+
+  await openWidget();
+  await featured.check();
+  await saveDocument(page);
+  await openWidget();
+  await expect(source).toHaveValue('news');
+  await expect(featured).toBeChecked();
+  await showWidget(section => section.includes(empty) && !section.includes('<article'));
+  await expect(widget.getByText(empty, { exact: true })).toBeVisible();
+  await expect(widget.locator('article')).toHaveCount(0);
+
+  await openWidget();
+  await featured.uncheck();
+  await preset.selectOption('highlighted');
+  await source.selectOption('all');
+  await saveDocument(page);
+  await openWidget();
+  await expect(preset).toHaveValue('highlighted');
+  await expect(source).toHaveValue('all');
+  await expect(featured).not.toBeChecked();
+  await showWidget(section => section.includes('/articles/cms-older/') &&
+    section.includes('/news/cms-detail/') && !section.includes('lg:grid-cols-3'));
+  await expect(articles.filter({ hasText: 'CMS older article' })).toBeVisible();
+  await expect(news.filter({ hasText: 'CMS reference news' })).toBeVisible();
+  expect(await columns()).toBe(2);
+
+  await openWidget();
+  await source.selectOption('articles');
+  await saveDocument(page);
+  const saved = (await readFile(file, 'utf8')).split(/^  - /m).find(block => block.includes('id: cms-widget-publications'));
+  expect(saved).toMatch(/publicationSource: articles\b/);
+  expect(saved).toMatch(/preset: highlighted\b/);
+  await openWidget();
+  await expect(source).toHaveValue('articles');
+  await expect(preset).toHaveValue('highlighted');
+  await showWidget(section => section.includes('/articles/cms-older/') && !section.includes('href="/news/'));
+  await expect(news).toHaveCount(0);
+  await expect(articles.filter({ hasText: 'CMS older article' })).toBeVisible();
+  await expect(widget).not.toContainText(/CMS archived|CMS excluded draft|CMS Russian/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await columns()).toBe(1);
+});
