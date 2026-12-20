@@ -29,4 +29,13 @@ blocks:
     layoutMode: split
     title: CMS Content reading
     content: Synthetic reading-width Content.
+  - _template: publications
+    enabled: true
+    id: cms-widget-publications
+    title: CMS widget publications
+    preset: latest
+    publicationSource: all
+    featuredOnly: false
+    limit: 24
+    emptyMessage: CMS widget has no matching publications
 ---

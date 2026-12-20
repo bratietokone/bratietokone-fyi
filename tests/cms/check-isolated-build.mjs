@@ -88,6 +88,15 @@ async function verifyReleaseBuilderBuild() {
   assert.doesNotMatch(output, /CMS added history|v0-old|v2-preview|cms-tool\.zip/);
 }
 
+async function verifyPublicationsWidgetBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+  const section = html.match(/<section\b[^>]*\bid="cms-widget-publications"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section, 'Missing the saved Publications widget');
+  assert.match(section, /md:grid-cols-2/);
+  assert.match(section, /href="\/articles\/cms-older\/"/);
+  assert.doesNotMatch(section, /lg:grid-cols-3|href="\/news\/|cms-archived|cms-excluded-draft|CMS widget has no matching publications/);
+}
+
 async function verifyRestartedTheme() {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
@@ -405,6 +414,7 @@ try {
     assert.match(builderHtml, /CMS builder original hero/);
     assert.ok(builderHtml.indexOf('CMS builder added note') < builderHtml.indexOf('CMS builder original hero'));
     assert.doesNotMatch(builderHtml, /CMS builder removable content/);
+    await verifyPublicationsWidgetBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);
