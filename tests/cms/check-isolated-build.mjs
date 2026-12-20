@@ -150,6 +150,21 @@ async function verifyGalleryIntegrationsBuild() {
   assert.match(integrations, /CMS integration description saved/);
 }
 
+async function verifyProofWidgetsBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+  function section(id) {
+    const found = html.match(new RegExp('<section\\b[^>]*\\bid="' + id + '"[^>]*>[\\s\\S]*?<\\/section>'))?.[0];
+    assert.ok(found, 'Missing the saved widget: ' + id);
+    return found;
+  }
+  assert.match(section('cms-widget-stats'), /<aw-stats\b[^>]*data-count-up[\s\S]*data-aw-amount="42\.5%"[^>]*>42\.5%<\/div>/);
+  const brands = section('cms-widget-brands');
+  assert.match(brands, /aw-marquee-track[\s\S]*aw-marquee-track[^>]*aria-hidden="true"[\s\S]*href="\/about\/"[^>]*tabindex="-1"/);
+  assert.match(brands, /alt="CMS saved brand mark"/);
+  const quote = section('cms-widget-quote');
+  assert.match(quote, /aria-label="5 out of 5 stars"[\s\S]*<blockquote>[\s\S]*CMS saved proof quote\.[\s\S]*<figcaption[^>]*>[\s\S]*CMS saved author[\s\S]*CMS saved role/);
+}
+
 async function verifyRestartedTheme() {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
@@ -471,6 +486,7 @@ try {
     await verifyStepsTimelineBuild();
     await verifyTabsBentoBuild();
     await verifyGalleryIntegrationsBuild();
+    await verifyProofWidgetsBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);

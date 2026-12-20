@@ -25,11 +25,11 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `projects` | Content | — | `source.type`: `manual`, `services`, `projects`, `articles`, `news` | — | [collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence. |
 | `video` | Content | — | — | — | [YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked. |
 | `integrations` | Content | — | — | — | [gallery and integrations](../tests/cms/gallery-integrations.spec.ts): saved logo alt/link/description, icon fallback, five desktop and two mobile columns, rebuilt markup. |
-| `note` | Content | — | — | — | [Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen. |
-| `stats` | Proof | — | — | — | Not yet classified |
-| `brands` | Proof | — | — | — | Not yet classified |
+| `note` | Content | `variant`: `info`, `success`, `warning` | — | — | [Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen. |
+| `stats` | Proof | — | — | — | [proof widgets](../tests/cms/proof-widgets.spec.ts): count-up off/on, formatted amount saved and reopened, reduced-motion value and rebuilt markup. |
+| `brands` | Proof | `variant`: `grid`, `marquee` | — | — | [proof widgets](../tests/cms/proof-widgets.spec.ts): grid/marquee, saved grayscale, boxing and linked logo; duplicate excluded from keyboard focus and hidden in reduced motion. |
 | `testimonials` | Proof | `layout`: `grid`, `masonry` | — | — | Not yet classified |
-| `quote` | Proof | — | — | — | Not yet classified |
+| `quote` | Proof | — | — | — | [proof widgets](../tests/cms/proof-widgets.spec.ts): saved quote and attribution, rating at 1/5 endpoints, rebuilt figure and rating label. |
 | `team` | Proof | — | — | — | Not yet classified |
 | `pricing` | Proof | — | — | — | Not yet classified |
 | `comparison` | Proof | — | — | — | Not yet classified |

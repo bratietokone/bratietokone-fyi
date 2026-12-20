@@ -22,6 +22,9 @@ const evidence = {
   bento: '[tabs and Bento](../tests/cms/tabs-bento.spec.ts): 3/4 desktop columns, mobile column, saved card spans, image/link and added icon card; fresh-build markup.',
   gallery: '[gallery and integrations](../tests/cms/gallery-integrations.spec.ts): lightbox keyboard navigation, saved caption/alt/columns, disabled lightbox on reopen, responsive/static grid.',
   integrations: '[gallery and integrations](../tests/cms/gallery-integrations.spec.ts): saved logo alt/link/description, icon fallback, five desktop and two mobile columns, rebuilt markup.',
+  stats: '[proof widgets](../tests/cms/proof-widgets.spec.ts): count-up off/on, formatted amount saved and reopened, reduced-motion value and rebuilt markup.',
+  brands: '[proof widgets](../tests/cms/proof-widgets.spec.ts): grid/marquee, saved grayscale, boxing and linked logo; duplicate excluded from keyboard focus and hidden in reduced motion.',
+  quote: '[proof widgets](../tests/cms/proof-widgets.spec.ts): saved quote and attribution, rating at 1/5 endpoints, rebuilt figure and rating label.',
 };
 
 const formatOptions = field => `\`${field.name}\`: ${field.options.map(option => `\`${option.value}\``).join(', ')}`;
@@ -36,7 +39,7 @@ for (const name of Object.keys(evidence)) {
 }
 const rows = widgetRegistry.map(widget => {
   const all = fields(widget.fields);
-  const variants = all.filter(field => field.options && /^(preset|layout|layoutMode|orientation)$/.test(field.name));
+  const variants = all.filter(field => field.options && /^(preset|layout|layoutMode|orientation|variant)$/.test(field.name));
   const sources = all.filter(field => field.options && ['source.type', 'publicationSource'].includes(field.name));
   const required = all.filter(field => field.required).map(field => `\`${field.name}\``);
   return `| \`${widget.name}\` | ${widget.category} | ${dash(variants.map(formatOptions))} | ${dash(sources.map(formatOptions))} | ${dash(required)} | ${evidence[widget.name] ?? 'Not yet classified'} |`;
