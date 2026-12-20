@@ -60,4 +60,31 @@ blocks:
         title: CMS timeline start
         description: Synthetic first event.
         highlight: true
+  - _template: featureTabs
+    enabled: true
+    id: cms-widget-tabs
+    title: CMS widget feature tabs
+    orientation: vertical
+    isReversed: true
+    tabItems:
+      - title: CMS tab overview
+        description: Synthetic first tab.
+        image: /images/hero-infrastructure_dark.png
+        imageAlt: CMS overview illustration
+      - title: CMS tab detail
+        description: Synthetic second tab.
+        image: /images/hero-infrastructure_dark.png
+        imageAlt: CMS detail illustration
+  - _template: bento
+    enabled: true
+    id: cms-widget-bento
+    title: CMS widget Bento grid
+    columns: 3
+    bentoItems:
+      - title: CMS Bento image card
+        description: Synthetic grid card.
+        image: /images/hero-infrastructure_dark.png
+        imageAlt: CMS Bento illustration
+        span: 1
+        rowSpan: 1
 ---

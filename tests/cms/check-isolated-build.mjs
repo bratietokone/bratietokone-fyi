@@ -111,6 +111,26 @@ async function verifyStepsTimelineBuild() {
   assert.match(timeline, /lg:grid-cols-2[\s\S]*Spring 2024[\s\S]*CMS timeline start[\s\S]*border-dashed[\s\S]*Winter 2024[\s\S]*CMS timeline future/);
 }
 
+async function verifyTabsBentoBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+  function section(id) {
+    const found = html.match(new RegExp('<section\\b[^>]*\\bid="' + id + '"[^>]*>[\\s\\S]*?<\\/section>'))?.[0];
+    assert.ok(found, 'Missing the saved widget: ' + id);
+    return found;
+  }
+  const tabs = section('cms-widget-tabs');
+  assert.match(tabs, /role="tablist"[^>]*aria-orientation="horizontal"/);
+  assert.match(tabs, /role="tabpanel"[^>]*id="cms-widget-tabs-panel-1"[^>]*aria-labelledby="cms-widget-tabs-tab-1"[^>]*hidden/);
+  assert.match(tabs, /CMS tab detail saved/);
+  assert.match(tabs, /alt="CMS saved detail illustration"/);
+  const bento = section('cms-widget-bento');
+  assert.match(bento, /lg:grid-cols-4/);
+  assert.match(bento, /href="\/about\/"[^>]*lg:col-span-3[^>]*md:row-span-2/);
+  assert.match(bento, /alt="CMS Bento illustration"/);
+  assert.match(bento, /data-icon="tabler:server"/);
+  assert.match(bento, /CMS Bento icon card/);
+}
+
 async function verifyRestartedTheme() {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
@@ -430,6 +450,7 @@ try {
     assert.doesNotMatch(builderHtml, /CMS builder removable content/);
     await verifyPublicationsWidgetBuild();
     await verifyStepsTimelineBuild();
+    await verifyTabsBentoBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);
