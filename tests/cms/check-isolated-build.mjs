@@ -9,7 +9,7 @@ import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, insta
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../helpers/cms-processes.mjs';
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
-import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths } from '../helpers/cms-projects.mjs';
+import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths, releaseBuilderFile, releaseBuilderSlug } from '../helpers/cms-projects.mjs';
 
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -78,6 +78,14 @@ async function verifyInlineVideoBuild() {
   const inlineNews = await readFile(join(workspace.directory, 'dist/ru/news/cms-archived/index.html'), 'utf8');
   assert.match(inlineNews, /YouTube: Запись трансляции/);
   assert.doesNotMatch(inlineNews, /<iframe\b/);
+}
+
+async function verifyReleaseBuilderBuild() {
+  const output = await readFile(join(workspace.directory, 'dist/projects', releaseBuilderSlug, 'index.html'), 'utf8');
+  assert.deepEqual(Array.from(output.matchAll(/data-release-widget="([^"]+)"/g), match => match[1]),
+    ['releaseChangelog', 'releaseDownloads']);
+  assert.match(output, /CMS added changelog[\s\S]*Fixture notes v1-stable[\s\S]*CMS added downloads[\s\S]*href="[^"]+\/v1-stable\/cms-tool\.rpm"/);
+  assert.doesNotMatch(output, /CMS added history|v0-old|v2-preview|cms-tool\.zip/);
 }
 
 async function verifyRestartedTheme() {
@@ -240,7 +248,7 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
     await npm(['run', 'build']);
@@ -288,6 +296,7 @@ try {
       assert.match(releaseHtml, /&lt;script(?:&gt;|>)/);
       assert.doesNotMatch(releaseHtml, /data-release-widget="releaseHistory"|v0-old|cms-tool\.zip|<script>release-probe/);
     }
+    await verifyReleaseBuilderBuild();
     const browserRoot = 'projects/cms-browser-mini';
     const browserOverview = await readFile(join(workspace.directory, 'dist', browserRoot, 'index.html'), 'utf8');
     assert.match(browserOverview, /CMS browser mini-site/);

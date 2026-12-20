@@ -25,6 +25,17 @@ project('ru', 'cms-russian-mini', 'Русский мини-сайт', false, [
   'releaseSettings:', '  repository: example/cms-tool', '  showVersion: true',
 ]);
 project('en', 'cms-draft-mini', 'CMS draft mini-site', true);
+export const releaseBuilderSlug = 'cms-release-builder';
+export const releaseBuilderFile = 'src/content/projects/en/' + releaseBuilderSlug + '.md';
+fixtures.set(releaseBuilderFile, [
+  '---', 'title: CMS isolated release builder', 'description: Synthetic release builder',
+  'translationKey: ' + releaseBuilderSlug, 'draft: false', 'status: active', 'miniSite: true',
+  'releaseSettings:', '  repository: example/cms-tool', '  showDownloads: true',
+  '  showNotes: true', '  showHistory: true', '  assetFilters:', '    - suffix: .rpm',
+  'blocks:', '  - _template: note', '    title: CMS release builder anchor',
+  '    noteDescription: Synthetic baseline block', '---', '',
+].join('\n'));
+
 child('en', 'cms-docs', 'cms-mini', 'documentation', 'CMS documentation', ['navOrder: 1']);
 child('en', 'cms-install', 'cms-mini', 'documentation/install', 'CMS installation', ['blocks:', '  - _template: support', '    enabled: true', '    placement: blocks', '    title: Project support fixture', '  - _template: releaseLatest', '    enabled: true', '  - _template: releaseDownloads', '    enabled: true', '  - _template: releaseChangelog', '    enabled: true', '  - _template: releaseHistory', '    enabled: true']);
 child('en', 'cms-download', 'cms-mini', 'download', 'CMS downloads', ['navOrder: 2', 'showInNavigation: false']);
