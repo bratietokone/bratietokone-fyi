@@ -11,9 +11,9 @@ const evidence = {
   projects: '[collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence.',
   video: '[YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked.',
   note: '[Page Builder](../tests/cms/page-builder.spec.ts) and [article reading](../tests/cms/article-reading.spec.ts): add/edit and public output; article reopen.',
-  releaseDownloads: '[clean build](../tests/cms/check-isolated-build.mjs): asset markup and filters; no block-editor lifecycle assertion.',
-  releaseChangelog: '[clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; no block-editor lifecycle assertion.',
-  releaseHistory: '[project releases](../tests/cms/project-release-settings.spec.ts): rendered history follows saved project settings; no block-editor lifecycle assertion.',
+  releaseDownloads: '[clean build](../tests/cms/check-isolated-build.mjs): asset markup and filters; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, reordered live and rebuilt asset links.',
+  releaseChangelog: '[clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, reordered live and rebuilt notes.',
+  releaseHistory: '[project releases](../tests/cms/project-release-settings.spec.ts): rendered history follows project settings; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, live visibility toggle and deletion, rebuilt absence.',
   releaseLatest: '[project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot.',
 };
 

@@ -40,7 +40,7 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `stickyCta` | Conversion | — | — | — | Not yet classified |
 | `support` | Conversion | — | — | — | Not yet classified |
 | `releaseLatest` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot. |
-| `releaseDownloads` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): asset markup and filters; no block-editor lifecycle assertion. |
-| `releaseChangelog` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; no block-editor lifecycle assertion. |
-| `releaseHistory` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): rendered history follows saved project settings; no block-editor lifecycle assertion. |
+| `releaseDownloads` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): asset markup and filters; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, reordered live and rebuilt asset links. |
+| `releaseChangelog` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, reordered live and rebuilt notes. |
+| `releaseHistory` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): rendered history follows project settings; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, live visibility toggle and deletion, rebuilt absence. |
 | `publications` | Publishing | `preset`: `latest`, `highlighted` | `publicationSource`: `all`, `articles`, `news` | — | Not yet classified |
