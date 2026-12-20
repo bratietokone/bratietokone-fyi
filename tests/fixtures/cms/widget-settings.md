@@ -111,4 +111,29 @@ blocks:
       - name: CMS integration with image
         image: /images/bratietokone_logo_main.png
         imageAlt: CMS integration logo
+  - _template: stats
+    enabled: true
+    id: cms-widget-stats
+    title: CMS widget stats
+    countUp: false
+    statItems:
+      - title: CMS proof metric
+        amount: 40%
+  - _template: brands
+    enabled: true
+    id: cms-widget-brands
+    title: CMS widget brands
+    variant: grid
+    grayscale: false
+    boxed: false
+    brandImages:
+      - src: /images/bratietokone_logo_main.png
+        alt: CMS brand mark
+  - _template: quote
+    enabled: true
+    id: cms-widget-quote
+    quote: CMS original proof quote.
+    name: CMS example author
+    job: CMS example role
+    rating: 1
 ---
