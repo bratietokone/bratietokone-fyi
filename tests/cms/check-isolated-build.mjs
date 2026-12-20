@@ -478,6 +478,14 @@ try {
     assert.ok(!collectionHtml.includes('CMS regular project'));
     assert.ok(!collectionHtml.includes('CMS manual project'));
     assert.ok(collectionHtml.includes('href="https://example.invalid/cms-project"'));
+    const topics = collectionHtml.match(/<section\b[^>]*\bid="cms-home-topics"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(topics, 'Missing English topic grid');
+    assert.match(topics, /lg:grid-cols-4/);
+    assert.match(topics, /href="\/blog\/tag\/test\/"/);
+    assert.doesNotMatch(topics, /CMS hidden topic/);
+    const russianTopics = russianCollectionHtml.match(/<section\b[^>]*\bid="cms-home-topics"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(russianTopics, 'Missing Russian topic cards');
+    assert.match(russianTopics, /href="\/ru\/blog\/category\/engineering\/"/);
     const recent = collectionHtml.match(/<section\b[^>]*\bid="cms-recent"[^>]*>[\s\S]*?<\/section>/)?.[0];
     assert.ok(recent, 'Missing recent publications section');
     assert.ok(recent.indexOf('CMS published news') < recent.indexOf('CMS published article'));
