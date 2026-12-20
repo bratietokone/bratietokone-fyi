@@ -165,6 +165,22 @@ async function verifyProofWidgetsBuild() {
   assert.match(quote, /aria-label="5 out of 5 stars"[\s\S]*<blockquote>[\s\S]*CMS saved proof quote\.[\s\S]*<figcaption[^>]*>[\s\S]*CMS saved author[\s\S]*CMS saved role/);
 }
 
+async function verifyTestimonialsTeamBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+  function section(id) {
+    const found = html.match(new RegExp('<section\\b[^>]*\\bid="' + id + '"[^>]*>[\\s\\S]*?<\\/section>'))?.[0];
+    assert.ok(found, 'Missing the saved widget: ' + id);
+    return found;
+  }
+  const testimonials = section('cms-widget-testimonials');
+  assert.match(testimonials, /lg:columns-4[\s\S]*aria-label="4 out of 5 stars"[\s\S]*CMS saved review\.[\s\S]*CMS first reviewer[\s\S]*data-icon="tabler:server"[\s\S]*CMS second reviewer/);
+  const team = section('cms-widget-team');
+  assert.match(team, /lg:grid-cols-4/);
+  assert.match(team, /alt="CMS saved team image"/);
+  assert.match(team, /href="\/about\/"[^>]*aria-label="CMS contributor profile"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.match(team, /CMS example contributor[\s\S]*CMS example collaborator/);
+}
+
 async function verifyRestartedTheme() {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
@@ -487,6 +503,7 @@ try {
     await verifyTabsBentoBuild();
     await verifyGalleryIntegrationsBuild();
     await verifyProofWidgetsBuild();
+    await verifyTestimonialsTeamBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);

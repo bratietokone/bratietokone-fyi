@@ -136,4 +136,35 @@ blocks:
     name: CMS example author
     job: CMS example role
     rating: 1
+  - _template: testimonials
+    enabled: true
+    id: cms-widget-testimonials
+    title: CMS widget testimonials
+    layout: grid
+    columns: 3
+    testimonialItems:
+      - name: CMS first reviewer
+        job: CMS example reviewer role
+        testimonial: CMS short review.
+        rating: 2
+      - name: CMS second reviewer
+        testimonial: CMS longer review with several additional words.
+        logoIcon: tabler:server
+  - _template: team
+    enabled: true
+    id: cms-widget-team
+    title: CMS widget team
+    columns: 3
+    members:
+      - name: CMS example contributor
+        role: CMS maintainer
+        bio: CMS example team biography.
+        image: /images/bratietokone_logo_main.png
+        imageAlt: CMS team image
+        socials:
+          - icon: tabler:world
+            href: /blog/
+            ariaLabel: CMS contributor blog
+      - name: CMS example collaborator
+        role: CMS reviewer
 ---

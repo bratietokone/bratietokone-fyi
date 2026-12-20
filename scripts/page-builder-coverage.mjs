@@ -25,6 +25,8 @@ const evidence = {
   stats: '[proof widgets](../tests/cms/proof-widgets.spec.ts): count-up off/on, formatted amount saved and reopened, reduced-motion value and rebuilt markup.',
   brands: '[proof widgets](../tests/cms/proof-widgets.spec.ts): grid/marquee, saved grayscale, boxing and linked logo; duplicate excluded from keyboard focus and hidden in reduced motion.',
   quote: '[proof widgets](../tests/cms/proof-widgets.spec.ts): saved quote and attribution, rating at 1/5 endpoints, rebuilt figure and rating label.',
+  testimonials: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): grid/masonry, saved nested review and rating, preserved logo icon and rebuilt markup.',
+  team: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): edited nested social URL/label and image alt, preserved second member, responsive layout and rebuilt links.',
 };
 
 const formatOptions = field => `\`${field.name}\`: ${field.options.map(option => `\`${option.value}\``).join(', ')}`;
