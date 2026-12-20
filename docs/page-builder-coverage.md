@@ -19,8 +19,8 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `featureTabs` | Content | `orientation`: `vertical`, `horizontal` | — | — | Not yet classified |
 | `bento` | Content | — | — | — | Not yet classified |
 | `content` | Content | `layoutMode`: `split`, `text` | — | — | [Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete; [widget settings](../tests/cms/widget-settings.spec.ts): split/text save/reopen, retained image fallback, live and clean-build markup. |
-| `steps` | Content | `preset`: `vertical`, `horizontal` | — | — | Not yet classified |
-| `timeline` | Content | `layout`: `vertical`, `alternate` | — | — | Not yet classified |
+| `steps` | Content | `preset`: `vertical`, `horizontal` | — | — | [steps and timeline](../tests/cms/steps-timeline.spec.ts): vertical/horizontal save/reopen, edited item order, vertical illustration and horizontal numbered list in live and rebuilt output. |
+| `timeline` | Content | `layout`: `vertical`, `alternate` | — | — | [steps and timeline](../tests/cms/steps-timeline.spec.ts): vertical/alternating save/reopen, new dated ghost entry, responsive layout and rebuilt order. |
 | `gallery` | Content | — | — | — | Not yet classified |
 | `projects` | Content | — | `source.type`: `manual`, `services`, `projects`, `articles`, `news` | — | [collection sources](../tests/cms/collection-sources.spec.ts): manual and projects source, empty state, featured filter, limit and locale independence. |
 | `video` | Content | — | — | — | [YouTube video](../tests/cms/youtube-video.spec.ts): Page Builder player stays inactive until clicked. |

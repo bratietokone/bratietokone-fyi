@@ -38,4 +38,26 @@ blocks:
     featuredOnly: false
     limit: 24
     emptyMessage: CMS widget has no matching publications
+  - _template: steps
+    enabled: true
+    id: cms-widget-steps
+    title: CMS widget steps
+    preset: vertical
+    image: /images/hero-infrastructure_dark.png
+    imageAlt: CMS steps illustration
+    stepItems:
+      - title: CMS step prepare
+        description: Synthetic first step.
+      - title: CMS step review
+        description: Synthetic second step.
+  - _template: timeline
+    enabled: true
+    id: cms-widget-timeline
+    title: CMS widget timeline
+    layout: vertical
+    timelineItems:
+      - date: Spring 2024
+        title: CMS timeline start
+        description: Synthetic first event.
+        highlight: true
 ---

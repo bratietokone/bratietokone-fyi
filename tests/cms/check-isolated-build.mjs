@@ -97,6 +97,20 @@ async function verifyPublicationsWidgetBuild() {
   assert.doesNotMatch(section, /lg:grid-cols-3|href="\/news\/|cms-archived|cms-excluded-draft|CMS widget has no matching publications/);
 }
 
+async function verifyStepsTimelineBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+  function section(id) {
+    const value = html.match(new RegExp('<section\\b[^>]*\\bid="' + id + '"[^>]*>[\\s\\S]*?<\\/section>'))?.[0];
+    assert.ok(value, 'Missing the saved ' + id + ' block');
+    return value;
+  }
+  const steps = section('cms-widget-steps');
+  assert.match(steps, /<ul[^>]*space-y-10[\s\S]*CMS step review[\s\S]*CMS step prepare saved/);
+  assert.doesNotMatch(steps, /CMS steps illustration/);
+  const timeline = section('cms-widget-timeline');
+  assert.match(timeline, /lg:grid-cols-2[\s\S]*Spring 2024[\s\S]*CMS timeline start[\s\S]*border-dashed[\s\S]*Winter 2024[\s\S]*CMS timeline future/);
+}
+
 async function verifyRestartedTheme() {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
@@ -415,6 +429,7 @@ try {
     assert.ok(builderHtml.indexOf('CMS builder added note') < builderHtml.indexOf('CMS builder original hero'));
     assert.doesNotMatch(builderHtml, /CMS builder removable content/);
     await verifyPublicationsWidgetBuild();
+    await verifyStepsTimelineBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);
