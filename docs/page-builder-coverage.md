@@ -16,8 +16,8 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `quickStart` | Openers | — | — | — | Not yet classified |
 | `countdown` | Openers | — | — | — | Not yet classified |
 | `features` | Content | `preset`: `grid`, `cards`, `compact` | `source.type`: `manual`, `services`, `projects`, `articles`, `news`, `blogCategories`, `blogTags` | — | [home topics](../tests/cms/home-topics.spec.ts): cards preview, compact and grid save/reopen with tags; grid at 4/1 columns on desktop/mobile and in the fresh build. |
-| `featureTabs` | Content | `orientation`: `vertical`, `horizontal` | — | — | Not yet classified |
-| `bento` | Content | — | — | — | Not yet classified |
+| `featureTabs` | Content | `orientation`: `vertical`, `horizontal` | — | — | [tabs and Bento](../tests/cms/tabs-bento.spec.ts): reversed vertical preview; horizontal save/reopen, edited tab fields, keyboard selection and initial static panel visibility. |
+| `bento` | Content | — | — | — | [tabs and Bento](../tests/cms/tabs-bento.spec.ts): 3/4 desktop columns, mobile column, saved card spans, image/link and added icon card; fresh-build markup. |
 | `content` | Content | `layoutMode`: `split`, `text` | — | — | [Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete; [widget settings](../tests/cms/widget-settings.spec.ts): split/text save/reopen, retained image fallback, live and clean-build markup. |
 | `steps` | Content | `preset`: `vertical`, `horizontal` | — | — | [steps and timeline](../tests/cms/steps-timeline.spec.ts): vertical/horizontal save/reopen, edited item order, vertical illustration and horizontal numbered list in live and rebuilt output. |
 | `timeline` | Content | `layout`: `vertical`, `alternate` | — | — | [steps and timeline](../tests/cms/steps-timeline.spec.ts): vertical/alternating save/reopen, new dated ghost entry, responsive layout and rebuilt order. |

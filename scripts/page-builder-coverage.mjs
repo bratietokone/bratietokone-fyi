@@ -18,6 +18,8 @@ const evidence = {
   publications: '[collection sources](../tests/cms/collection-sources.spec.ts): ordering, limit, type, featured and locale selection using fixtures. [Widget settings](../tests/cms/widget-settings.spec.ts): latest/highlighted and all/news/articles save/reopen, empty featured-news state, responsive grid and rebuilt output.',
   steps: '[steps and timeline](../tests/cms/steps-timeline.spec.ts): vertical/horizontal save/reopen, edited item order, vertical illustration and horizontal numbered list in live and rebuilt output.',
   timeline: '[steps and timeline](../tests/cms/steps-timeline.spec.ts): vertical/alternating save/reopen, new dated ghost entry, responsive layout and rebuilt order.',
+  featureTabs: '[tabs and Bento](../tests/cms/tabs-bento.spec.ts): reversed vertical preview; horizontal save/reopen, edited tab fields, keyboard selection and initial static panel visibility.',
+  bento: '[tabs and Bento](../tests/cms/tabs-bento.spec.ts): 3/4 desktop columns, mobile column, saved card spans, image/link and added icon card; fresh-build markup.',
 };
 
 const formatOptions = field => `\`${field.name}\`: ${field.options.map(option => `\`${option.value}\``).join(', ')}`;
