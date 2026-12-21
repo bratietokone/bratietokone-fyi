@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { moveBefore } from '../helpers/cms-sortable';
 
 const route = '/cms-openers/';
 const editor = '/admin/index.html#/collections/edit/pagesEn/cms-openers';
@@ -124,4 +125,70 @@ test('Countdown saves its UTC target and switches from two seconds to expired at
   await reader.clock.runFor(1000);
   await expect(clock.getByRole('timer')).toBeHidden();
   await expect(clock.getByText('CMS countdown finished', { exact: true })).toBeVisible();
+});
+
+test('A second Countdown can move, hide and be removed without touching the original', async ({ page, request }) => {
+  test.setTimeout(150000);
+  const addedId = 'cms-opener-extra-clock';
+  const originalIds = ['cms-opener-proof', 'cms-opener-quick', 'cms-opener-clock'];
+  const labels = ['Openers — Social proof', 'Openers — Quick start', 'Openers — Countdown'];
+  const blocks = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
+  const openRoot = () => enterEditor(page, editor, page.locator('input[name="title"]'));
+  const field = (index: number, name: string) => page.locator('input[name="blocks.' + index + '.' + name + '"]');
+  const checkPublicOrder = async (ids: string[]) => {
+    await expect.poll(async () => {
+      const response = await request.get(route, { maxRedirects: 0 });
+      if (!response.ok()) return [];
+      return Array.from((await response.text()).matchAll(/<section\b[^>]*\bid="(cms-opener-[^"]+)"[^>]*>/g), match => match[1]);
+    }).toEqual(ids);
+  };
+  const existing = await readFile(file);
+  await openRoot();
+  await expect(blocks).toHaveText(labels);
+  await page.locator('[data-test="add-item-blocks"]').click();
+  await page.getByPlaceholder('Filter...').fill('Countdown');
+  await page.getByRole('dialog').getByRole('button', { name: labels[2], exact: true }).click();
+  await expect(blocks).toHaveCount(4);
+  await blocks.nth(3).getByText(labels[2], { exact: true }).click();
+  await field(3, 'id').fill(addedId);
+  await field(3, 'title').fill('CMS second independent countdown');
+  await field(3, 'date').fill('2040-01-02T03:04:30Z');
+  await field(3, 'enabled').check();
+  await saveDocument(page);
+  await checkPublicOrder([...originalIds, addedId]);
+
+  await openRoot();
+  await moveBefore(page, blocks.nth(3), blocks.nth(0));
+  await expect(blocks).toHaveText([labels[2], ...labels]);
+  await saveDocument(page);
+  await checkPublicOrder([addedId, ...originalIds]);
+  const beforeDisable = await readFile(file);
+
+  await openRoot();
+  await blocks.nth(0).getByText(labels[2], { exact: true }).click();
+  await expect(field(0, 'id')).toHaveValue(addedId);
+  await field(0, 'enabled').uncheck();
+  await saveDocument(page);
+  expect(await savedBlock('extra-clock')).toMatch(/enabled: false\b/);
+  await checkPublicOrder(originalIds);
+
+  await openRoot();
+  await blocks.nth(0).getByText(labels[2], { exact: true }).click();
+  await expect(field(0, 'enabled')).not.toBeChecked();
+  await expect(field(0, 'date')).toHaveValue('2040-01-02T03:04:30Z');
+  await field(0, 'enabled').check();
+  await saveDocument(page);
+  expect(await readFile(file)).toEqual(beforeDisable);
+  await checkPublicOrder([addedId, ...originalIds]);
+
+  await openRoot();
+  await blocks.nth(0).locator('[data-test="delete-item-blocks.0"]').click();
+  await expect(blocks).toHaveText(labels);
+  await saveDocument(page);
+  expect(await readFile(file)).toEqual(existing);
+  await checkPublicOrder(originalIds);
+  await openRoot();
+  await expect(blocks).toHaveText(labels);
+  await blocks.nth(2).getByText(labels[2], { exact: true }).click();
+  await expect(field(2, 'id')).toHaveValue(originalIds[2]);
 });
