@@ -93,6 +93,13 @@ test('Countdown saves its UTC target and switches from two seconds to expired at
   const message = page.locator('input[name="blocks.2.expiredText"]');
   const target = '2040-01-02T03:04:05Z';
   await openBlock(page, 'Countdown');
+  const original = await readFile(file);
+  await date.fill('invalid-cms-countdown-date');
+  await date.blur();
+  await expect(page.getByText('Enter a valid date/time, for example 2040-01-02T03:04:05Z.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  expect(await readFile(file)).toEqual(original);
+
   await date.fill(target);
   await message.fill('CMS countdown finished');
   await saveDocument(page);
