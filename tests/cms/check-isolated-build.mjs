@@ -237,6 +237,8 @@ async function verifyOfferWidgetBuild() {
 
 async function verifyOpenersBuild() {
   const html = await readFile(join(workspace.directory, 'dist/cms-openers/index.html'), 'utf8');
+  assert.deepEqual(Array.from(html.matchAll(/<section\b[^>]*\bid="(cms-opener-[^"]+)"[^>]*>/g), match => match[1]),
+    ['cms-opener-proof', 'cms-opener-quick', 'cms-opener-clock']);
   function section(id) {
     const found = html.match(new RegExp('<section\\b[^>]*\\bid="cms-opener-' + id + '"[^>]*>[\\s\\S]*?<\\/section>'))?.[0];
     assert.ok(found, 'Missing the saved opener: ' + id);
