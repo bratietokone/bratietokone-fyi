@@ -74,4 +74,26 @@ blocks:
     href: /projects/
     showAfter: 400
     mobileOnly: true
+  - _template: contact
+    id: cms-offer-contact
+    title: CMS example contact
+    inputs:
+      - type: text
+        name: cms-reply
+        label: CMS reply address
+        autocomplete: email
+    textarea:
+      label: CMS message
+      name: cms-message
+      rows: 4
+    disclaimer: CMS sample consent
+    button: CMS example send
+  - _template: newsletter
+    id: cms-offer-newsletter
+    title: CMS example newsletter
+    button: CMS sample subscribe
+    fieldName: cms-signup
+    placeholder: CMS example email
+    method: post
+    layout: band
 ---

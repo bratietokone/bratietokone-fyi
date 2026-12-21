@@ -199,6 +199,12 @@ card if its period is empty despite the editor making that field optional.
 Keep dual-rate support and the period-field mismatch separate from the
 verified single-rate workflow.
 
+Contact currently renders a form without a configured action or method;
+the editor check does not send anything. Newsletter exposes action and
+method, but its `Field name` setting names the form, not the submitted
+email input, which the renderer always names `email`. Neither check
+validates a production provider or message delivery.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.

@@ -31,6 +31,8 @@ const evidence = {
   faq: '[offer widgets](../tests/cms/offer-widgets.spec.ts): saved accordion open index, exclusive keyboard opening and matching optional FAQPage data in live and rebuilt output.',
   team: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): edited nested social URL/label and image alt, preserved second member, responsive layout and rebuilt links.',
   cta: '[offer widgets](../tests/cms/offer-widgets.spec.ts): card to banner, persisted link target and unchanged action order, new-tab link attributes in preview and clean build.',
+  contact: '[offer widgets](../tests/cms/offer-widgets.spec.ts): saved email field, label, retained textarea and disclaimer, preview and rebuilt markup; no submission endpoint.',
+  newsletter: '[offer widgets](../tests/cms/offer-widgets.spec.ts): band to card, persisted form action/method, local email validation and rebuilt markup; no submission.',
   stickyCta: '[offer widgets](../tests/cms/offer-widgets.spec.ts): saved mobile scroll threshold, reveal/hide around the boundary, mobile link visibility and desktop suppression, rebuilt markup.',
   support: '[support settings](../tests/cms/support-settings.spec.ts) and [fresh build](../tests/cms/check-isolated-build.mjs): ordered placement links, locale separation, project overrides; block placement switches and reopens without rewriting the registry.',
 };

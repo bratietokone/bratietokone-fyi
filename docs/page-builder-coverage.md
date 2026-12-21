@@ -35,8 +35,8 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `comparison` | Proof | — | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): feature matrix to Versus, group, ordered yes/no/text values, sticky mobile row heading and fresh build. |
 | `faq` | Proof | — | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): saved accordion open index, exclusive keyboard opening and matching optional FAQPage data in live and rebuilt output. |
 | `cta` | Conversion | `layout`: `card`, `banner` | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): card to banner, persisted link target and unchanged action order, new-tab link attributes in preview and clean build. |
-| `contact` | Conversion | — | — | — | Not yet classified |
-| `newsletter` | Conversion | `layout`: `band`, `card` | — | — | Not yet classified |
+| `contact` | Conversion | — | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): saved email field, label, retained textarea and disclaimer, preview and rebuilt markup; no submission endpoint. |
+| `newsletter` | Conversion | `layout`: `band`, `card` | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): band to card, persisted form action/method, local email validation and rebuilt markup; no submission. |
 | `stickyCta` | Conversion | — | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): saved mobile scroll threshold, reveal/hide around the boundary, mobile link visibility and desktop suppression, rebuilt markup. |
 | `support` | Conversion | — | — | — | [support settings](../tests/cms/support-settings.spec.ts) and [fresh build](../tests/cms/check-isolated-build.mjs): ordered placement links, locale separation, project overrides; block placement switches and reopens without rewriting the registry. |
 | `releaseLatest` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot. |
