@@ -56,4 +56,22 @@ blocks:
         description: CMS first answer.
       - title: CMS second question?
         description: CMS second answer.
+  - _template: cta
+    id: cms-offer-cta
+    title: CMS get started
+    layout: card
+    actions:
+      - text: CMS read the blog
+        href: /blog/
+        variant: primary
+      - text: CMS see projects
+        href: /projects/
+        variant: secondary
+  - _template: stickyCta
+    id: cms-offer-sticky
+    text: CMS sticky action
+    label: CMS sticky label
+    href: /projects/
+    showAfter: 400
+    mobileOnly: true
 ---

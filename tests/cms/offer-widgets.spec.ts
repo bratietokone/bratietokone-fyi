@@ -6,10 +6,10 @@ const route = '/cms-offer-widgets/';
 const editor = '/admin/index.html#/collections/edit/pagesEn/cms-offer-widgets';
 const file = 'src/content/pages/en/cms-offer-widgets.md';
 
-async function openBlock(page: Page, name: string) {
+async function openBlock(page: Page, name: string, category = 'Proof') {
   await enterEditor(page, editor, page.locator('input[name="title"]'));
   await page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]')
-    .getByText('Proof — ' + name, { exact: true }).click();
+    .getByText(category + ' — ' + name, { exact: true }).click();
 }
 
 async function savedBlock(id: string) {
@@ -123,4 +123,81 @@ test('FAQ keyboard accordion uses the saved open index and emits matching struct
     ['CMS first question?', 'CMS first answer.'],
     ['CMS second question?', 'CMS revised second answer.'],
   ]);
+});
+
+test('CTA switches card to banner and saves ordered links and their targets', async ({ page, request }) => {
+  const block = page.locator('#cms-offer-cta');
+  const layout = page.locator('select[name="blocks.3.layout"]');
+  const action = page.locator('[data-test="list-blocks.3.actions"]').getByText('CMS read the blog', { exact: true });
+  const href = page.locator('input[name="blocks.3.actions.0.href"]');
+  const target = page.locator('select[name="blocks.3.actions.0.target"]');
+  const destination = '/publications/';
+
+  await page.goto(route);
+  await expect(block.locator('.shadow-xl')).toBeVisible();
+  await openBlock(page, 'Call to action', 'Conversion');
+  await expect(layout).toHaveValue('card');
+  await layout.selectOption('banner');
+  await action.click();
+  await href.fill(destination);
+  await target.selectOption('_blank');
+  await saveDocument(page);
+  expect(await savedBlock('cta')).toMatch(/layout: banner\b/);
+  await openBlock(page, 'Call to action', 'Conversion');
+  await expect(layout).toHaveValue('banner');
+  await action.click();
+  await expect(href).toHaveValue(destination);
+  await expect(target).toHaveValue('_blank');
+
+  // Wait for this specific section to change, not a link elsewhere on this page.
+  await expect.poll(async () => {
+    const response = await request.get(route, { maxRedirects: 0 });
+    return response.ok() && (await response.text()).includes('rounded-2xl bg-primary px-6 py-12');
+  }).toBe(true);
+  await page.goto(route);
+  await expect(block.locator('.rounded-2xl.bg-primary')).toBeVisible();
+  const links = block.getByRole('link');
+  await expect(links).toHaveText(['CMS read the blog', 'CMS see projects']);
+  await expect(links.first()).toHaveAttribute('href', destination);
+  await expect(links.first()).toHaveAttribute('target', '_blank');
+  await expect(links.first()).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(links.nth(1)).toHaveAttribute('href', '/projects/');
+});
+
+test('Sticky CTA saves its mobile-only scroll threshold and reacts at the saved boundary', async ({ page, request }) => {
+  const block = page.locator('aw-sticky-cta#cms-offer-sticky');
+  const threshold = page.locator('input[name="blocks.4.showAfter"]');
+  const mobile = page.locator('input[name="blocks.4.mobileOnly"]');
+  const label = page.locator('input[name="blocks.4.label"]');
+
+  await openBlock(page, 'Sticky mobile CTA', 'Conversion');
+  await expect(threshold).toHaveValue('400');
+  await expect(mobile).toBeChecked();
+  await threshold.fill('160');
+  await label.fill('CMS updated sticky label');
+  await saveDocument(page);
+  expect(await savedBlock('sticky')).toMatch(/showAfter: 160\b/);
+  await openBlock(page, 'Sticky mobile CTA', 'Conversion');
+  await expect(threshold).toHaveValue('160');
+  await expect(mobile).toBeChecked();
+  await expect(label).toHaveValue('CMS updated sticky label');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visitSaved(page, request, 'CMS updated sticky label');
+  await expect(block).not.toHaveAttribute('hidden');
+  await expect(block).toHaveAttribute('data-show-after', '160');
+  await expect(block).toHaveClass(/\btranslate-y-full\b/);
+  await page.evaluate(() => window.scrollTo({ top: 159, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(159);
+  await expect(block).toHaveClass(/\btranslate-y-full\b/);
+  await page.evaluate(() => window.scrollTo({ top: 160, behavior: 'instant' }));
+  await expect(block).not.toHaveClass(/\btranslate-y-full\b/);
+  await expect(block.getByRole('link', { name: 'CMS sticky action' })).toBeInViewport();
+  await expect(block.getByRole('link', { name: 'CMS sticky action' })).toHaveAttribute('href', '/projects/');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(block).toHaveClass(/\btranslate-y-full\b/);
+  await page.evaluate(() => window.scrollTo({ top: 220, behavior: 'instant' }));
+  await expect(block).not.toHaveClass(/\btranslate-y-full\b/);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await expect(block).toHaveCSS('display', 'none');
 });

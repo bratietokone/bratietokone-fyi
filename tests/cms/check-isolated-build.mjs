@@ -214,6 +214,14 @@ async function verifyOfferWidgetBuild() {
   assert.equal(data['@type'], 'FAQPage');
   assert.deepEqual(data.mainEntity.map(({ acceptedAnswer }) => acceptedAnswer.text),
     ['CMS first answer.', 'CMS revised second answer.']);
+  const cta = section('cta');
+  assert.match(cta, /rounded-2xl bg-primary/);
+  assert.match(cta, /<a\b(?=[^>]*\bhref="\/publications\/")(?=[^>]*\btarget="_blank")(?=[^>]*\brel="noopener noreferrer")[^>]*>[\s\S]*?CMS read the blog[\s\S]*?href="\/projects\/"[^>]*>[\s\S]*?CMS see projects/);
+  const sticky = html.match(/<aw-sticky-cta\b[^>]*\bid="cms-offer-sticky"[^>]*>[\s\S]*?<\/aw-sticky-cta>/)?.[0];
+  assert.ok(sticky, 'Missing the saved Sticky CTA');
+  assert.match(sticky, /data-show-after="160"/);
+  assert.match(sticky, /md:hidden/);
+  assert.match(sticky, /CMS updated sticky label[\s\S]*?href="\/projects\/"[^>]*>[\s\S]*?CMS sticky action/);
 }
 
 async function verifyRestartedTheme() {
