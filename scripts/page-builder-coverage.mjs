@@ -30,6 +30,8 @@ const evidence = {
   comparison: '[offer widgets](../tests/cms/offer-widgets.spec.ts): feature matrix to Versus, group, ordered yes/no/text values, sticky mobile row heading and fresh build.',
   faq: '[offer widgets](../tests/cms/offer-widgets.spec.ts): saved accordion open index, exclusive keyboard opening and matching optional FAQPage data in live and rebuilt output.',
   team: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): edited nested social URL/label and image alt, preserved second member, responsive layout and rebuilt links.',
+  cta: '[offer widgets](../tests/cms/offer-widgets.spec.ts): card to banner, persisted link target and unchanged action order, new-tab link attributes in preview and clean build.',
+  stickyCta: '[offer widgets](../tests/cms/offer-widgets.spec.ts): saved mobile scroll threshold, reveal/hide around the boundary, mobile link visibility and desktop suppression, rebuilt markup.',
   support: '[support settings](../tests/cms/support-settings.spec.ts) and [fresh build](../tests/cms/check-isolated-build.mjs): ordered placement links, locale separation, project overrides; block placement switches and reopens without rewriting the registry.',
 };
 
