@@ -31,9 +31,9 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `testimonials` | Proof | `layout`: `grid`, `masonry` | — | — | [testimonials and team](../tests/cms/testimonials-team.spec.ts): grid/masonry, saved nested review and rating, preserved logo icon and rebuilt markup. |
 | `quote` | Proof | — | — | — | [proof widgets](../tests/cms/proof-widgets.spec.ts): saved quote and attribution, rating at 1/5 endpoints, rebuilt figure and rating label. |
 | `team` | Proof | — | — | — | [testimonials and team](../tests/cms/testimonials-team.spec.ts): edited nested social URL/label and image alt, preserved second member, responsive layout and rebuilt links. |
-| `pricing` | Proof | — | — | — | Not yet classified |
-| `comparison` | Proof | — | — | — | Not yet classified |
-| `faq` | Proof | — | — | — | Not yet classified |
+| `pricing` | Proof | — | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): single-rate prices including zero, currency, ribbon and CTA after save/reopen and fresh build; no dual-rate editing coverage. |
+| `comparison` | Proof | — | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): feature matrix to Versus, group, ordered yes/no/text values, sticky mobile row heading and fresh build. |
+| `faq` | Proof | — | — | — | [offer widgets](../tests/cms/offer-widgets.spec.ts): saved accordion open index, exclusive keyboard opening and matching optional FAQPage data in live and rebuilt output. |
 | `cta` | Conversion | `layout`: `card`, `banner` | — | — | Not yet classified |
 | `contact` | Conversion | — | — | — | Not yet classified |
 | `newsletter` | Conversion | `layout`: `band`, `card` | — | — | Not yet classified |
