@@ -181,6 +181,16 @@ async function verifyTestimonialsTeamBuild() {
   assert.match(team, /CMS example contributor[\s\S]*CMS example collaborator/);
 }
 
+async function verifySupportWidgetBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
+  const section = html.match(/<section\b[^>]*\bid="cms-widget-support"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section, 'Missing the saved Author Support widget');
+  assert.match(section, /data-support-placement="page"/);
+  assert.doesNotMatch(section, /data-support-placement="blocks"|support-footer|support-disabled/);
+  assert.deepEqual(Array.from(section.matchAll(/<a\b[^>]*\shref="([^"]+)"/g), match => match[1]),
+    ['https://example.invalid/support-added', 'https://example.invalid/support-shared']);
+}
+
 async function verifyRestartedTheme() {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
@@ -504,6 +514,7 @@ try {
     await verifyGalleryIntegrationsBuild();
     await verifyProofWidgetsBuild();
     await verifyTestimonialsTeamBuild();
+    await verifySupportWidgetBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);

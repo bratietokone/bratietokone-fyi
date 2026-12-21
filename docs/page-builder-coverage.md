@@ -38,7 +38,7 @@ Only list assertions that run in disposable test workspaces. Do not refresh appr
 | `contact` | Conversion | — | — | — | Not yet classified |
 | `newsletter` | Conversion | `layout`: `band`, `card` | — | — | Not yet classified |
 | `stickyCta` | Conversion | — | — | — | Not yet classified |
-| `support` | Conversion | — | — | — | Not yet classified |
+| `support` | Conversion | — | — | — | [support settings](../tests/cms/support-settings.spec.ts) and [fresh build](../tests/cms/check-isolated-build.mjs): ordered placement links, locale separation, project overrides; block placement switches and reopens without rewriting the registry. |
 | `releaseLatest` | Publishing | — | — | — | [project releases](../tests/cms/project-release-settings.spec.ts): add/edit and render against a synthetic snapshot. |
 | `releaseDownloads` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): asset markup and filters; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, reordered live and rebuilt asset links. |
 | `releaseChangelog` | Publishing | — | — | — | [clean build](../tests/cms/check-isolated-build.mjs): fixture release notes; [release builder](../tests/cms/release-builder.spec.ts): add/title/save/reopen, reordered live and rebuilt notes. |
