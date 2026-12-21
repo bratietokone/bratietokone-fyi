@@ -222,6 +222,17 @@ async function verifyOfferWidgetBuild() {
   assert.match(sticky, /data-show-after="160"/);
   assert.match(sticky, /md:hidden/);
   assert.match(sticky, /CMS updated sticky label[\s\S]*?href="\/projects\/"[^>]*>[\s\S]*?CMS sticky action/);
+  const contact = section('contact');
+  assert.match(contact, /<form>/);
+  assert.match(contact, /<label\b[^>]*for="cms-reply"[^>]*>\s*CMS reply address/);
+  assert.match(contact, /<input\b(?=[^>]*\btype="email")(?=[^>]*\bname="cms-reply")(?=[^>]*\bplaceholder="CMS updated contact address")[^>]*>/);
+  assert.match(contact, /<textarea\b[^>]*\bname="cms-message"[^>]*\brows="4"/);
+  assert.match(contact, /CMS sample consent[\s\S]*?CMS updated contact button/);
+  const newsletter = section('newsletter');
+  assert.match(newsletter, /max-w-2xl/);
+  assert.match(newsletter, /<form\b(?=[^>]*\baction="\/cms-mail-preview\/")(?=[^>]*\bmethod="get")(?=[^>]*\bname="cms-signup")[^>]*>/);
+  assert.match(newsletter, /<input\b(?=[^>]*\btype="email")(?=[^>]*\bname="email")(?=[^>]*\brequired\b)[^>]*>/);
+  assert.match(newsletter, /CMS updated signup button/);
 }
 
 async function verifyRestartedTheme() {

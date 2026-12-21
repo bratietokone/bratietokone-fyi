@@ -201,3 +201,79 @@ test('Sticky CTA saves its mobile-only scroll threshold and reacts at the saved 
   await page.setViewportSize({ width: 1366, height: 900 });
   await expect(block).toHaveCSS('display', 'none');
 });
+
+test('Contact saves field type, prompt and textarea without configuring a submission endpoint', async ({ page, request }) => {
+  const block = page.locator('#cms-offer-contact');
+  const reply = page.locator('[data-test="list-blocks.5.inputs"]').getByText('CMS reply address', { exact: true });
+  const type = page.locator('select[name="blocks.5.inputs.0.type"]');
+  const placeholder = page.locator('input[name="blocks.5.inputs.0.placeholder"]');
+  const button = page.locator('input[name="blocks.5.button"]');
+  const nextButton = 'CMS updated contact button';
+
+  await openBlock(page, 'Contact form', 'Conversion');
+  await button.fill(nextButton);
+  await reply.click();
+  await expect(type).toHaveValue('text');
+  await type.selectOption('email');
+  await placeholder.fill('CMS updated contact address');
+  await saveDocument(page);
+  expect(await savedBlock('contact')).toMatch(/type: email\b/);
+  await openBlock(page, 'Contact form', 'Conversion');
+  await expect(button).toHaveValue(nextButton);
+  await reply.click();
+  await expect(type).toHaveValue('email');
+  await expect(placeholder).toHaveValue('CMS updated contact address');
+
+  await visitSaved(page, request, nextButton);
+  await expect(block.locator('form')).not.toHaveAttribute('action');
+  await expect(block.locator('form')).not.toHaveAttribute('method');
+  const input = block.getByRole('textbox', { name: 'CMS reply address' });
+  await expect(input).toHaveAttribute('type', 'email');
+  await expect(input).toHaveAttribute('placeholder', 'CMS updated contact address');
+  await expect(input).toHaveAttribute('autocomplete', 'email');
+  await expect(block.getByRole('textbox', { name: 'CMS message' })).toHaveAttribute('rows', '4');
+  await expect(block.getByRole('checkbox', { name: 'CMS sample consent' })).toBeVisible();
+  await expect(block.getByRole('button', { name: nextButton })).toBeVisible();
+});
+
+test('Newsletter saves the card and form configuration and keeps native email validation', async ({ page, request }) => {
+  const block = page.locator('#cms-offer-newsletter');
+  const layout = page.locator('select[name="blocks.6.layout"]');
+  const action = page.locator('input[name="blocks.6.actionUrl"]');
+  const method = page.locator('select[name="blocks.6.method"]');
+  const button = page.locator('input[name="blocks.6.button"]');
+  const nextAction = '/cms-mail-preview/';
+  const nextButton = 'CMS updated signup button';
+
+  await page.goto(route);
+  await expect(block.locator('form')).not.toHaveAttribute('action');
+  await expect(block.locator('.lg\\:flex-row')).toBeVisible();
+  await openBlock(page, 'Newsletter', 'Conversion');
+  await expect(layout).toHaveValue('band');
+  await layout.selectOption('card');
+  await action.fill(nextAction);
+  await method.selectOption('get');
+  await button.fill(nextButton);
+  await saveDocument(page);
+  expect(await savedBlock('newsletter')).toMatch(/layout: card\b/);
+  await openBlock(page, 'Newsletter', 'Conversion');
+  await expect(layout).toHaveValue('card');
+  await expect(action).toHaveValue(nextAction);
+  await expect(method).toHaveValue('get');
+  await expect(button).toHaveValue(nextButton);
+
+  await visitSaved(page, request, nextButton);
+  await expect(block.locator('.max-w-2xl')).toBeVisible();
+  const form = block.locator('form');
+  await expect(form).toHaveAttribute('action', nextAction);
+  await expect(form).toHaveAttribute('method', 'get');
+  await expect(form).toHaveAttribute('name', 'cms-signup');
+  const input = block.getByRole('textbox', { name: 'Email' });
+  await expect(input).toHaveAttribute('type', 'email');
+  await expect(input).toHaveAttribute('required');
+  await input.fill('not-an-email');
+  await expect.poll(() => input.evaluate((field: HTMLInputElement) => field.validity.valid)).toBe(false);
+  await input.fill('reader@example.invalid');
+  await expect.poll(() => input.evaluate((field: HTMLInputElement) => field.validity.valid)).toBe(true);
+  // No submit: neither the configured URL nor an external provider is contacted.
+});
