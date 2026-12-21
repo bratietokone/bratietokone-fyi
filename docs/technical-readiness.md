@@ -192,6 +192,13 @@ fresh static build. This is not a full responsive, theme or lifecycle pass.
 The Content block also has a saved hide/show round trip that preserves its
 fields and position, followed by deletion and a fresh static build.
 
+Pricing currently exposes a single string amount per plan. The pinned
+renderer only shows its monthly/yearly selector for a two-amount object,
+which the project schema does not accept. The renderer also omits a price
+card if its period is empty despite the editor making that field optional.
+Keep dual-rate support and the period-field mismatch separate from the
+verified single-rate workflow.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
