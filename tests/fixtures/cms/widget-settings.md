@@ -167,4 +167,9 @@ blocks:
             ariaLabel: CMS contributor blog
       - name: CMS example collaborator
         role: CMS reviewer
+  - _template: support
+    enabled: true
+    id: cms-widget-support
+    title: CMS widget author support
+    placement: blocks
 ---

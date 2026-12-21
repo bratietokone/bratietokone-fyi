@@ -27,6 +27,7 @@ const evidence = {
   quote: '[proof widgets](../tests/cms/proof-widgets.spec.ts): saved quote and attribution, rating at 1/5 endpoints, rebuilt figure and rating label.',
   testimonials: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): grid/masonry, saved nested review and rating, preserved logo icon and rebuilt markup.',
   team: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): edited nested social URL/label and image alt, preserved second member, responsive layout and rebuilt links.',
+  support: '[support settings](../tests/cms/support-settings.spec.ts) and [fresh build](../tests/cms/check-isolated-build.mjs): ordered placement links, locale separation, project overrides; block placement switches and reopens without rewriting the registry.',
 };
 
 const formatOptions = field => `\`${field.name}\`: ${field.options.map(option => `\`${option.value}\``).join(', ')}`;

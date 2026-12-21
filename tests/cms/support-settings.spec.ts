@@ -235,3 +235,50 @@ test('Author support settings add, edit, reorder, disable and remove platforms a
   });
   expect(errors, 'Uncaught editor or page errors').toEqual([]);
 });
+
+test('Author support Page Builder switches placement without changing registry or other locale', async ({ page, request }) => {
+  // The preceding registry scenario gives the two placements distinct link
+  // sets: the shared platform is enabled for pages but not embedded blocks.
+  const path = '/cms-widget-settings/';
+  const source = 'src/content/pages/en/cms-widget-settings.md';
+  const russianPage = 'src/content/pages/ru/cms-support-fixture.md';
+  const registryFile = 'src/config/support/support.json';
+  const before = await Promise.all([readFile(registryFile), readFile(russianPage)]);
+  const section = page.locator('#cms-widget-support');
+  const placement = page.locator('select[name="blocks.15.placement"]');
+  const added = 'https://example.invalid/support-added';
+  const shared = 'https://example.invalid/support-shared';
+
+  async function openBlock() {
+    await enterEditor(page, '/admin/index.html#/collections/edit/pagesEn/cms-widget-settings', page.locator('input[name="title"]'));
+    await page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]')
+      .getByText('Conversion — Author support', { exact: true }).click();
+    await expect(placement).toBeVisible();
+  }
+
+  async function showPlacement(mode: 'page' | 'blocks', expected: string[]) {
+    await expect.poll(async () => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      if (!response.ok()) return null;
+      const markup = (await response.text()).match(/<section\b[^>]*\bid="cms-widget-support"[^>]*>[\s\S]*?<\/section>/)?.[0];
+      if (!markup?.includes('data-support-placement="' + mode + '"')) return null;
+      return Array.from(markup.matchAll(/<a\b[^>]*\shref="([^"]+)"/g), match => match[1]);
+    }, { timeout: 30000 }).toEqual(expected);
+    expect((await page.goto(path, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
+    await expect(section.locator('[data-support-placement="' + mode + '"]')).toBeVisible();
+    await expect(section.getByRole('link')).toHaveCount(expected.length);
+    for (const [index, url] of expected.entries()) await expect(section.getByRole('link').nth(index)).toHaveAttribute('href', url);
+  }
+
+  await showPlacement('blocks', [added]);
+  await openBlock();
+  await expect(placement).toHaveValue('blocks');
+  await placement.selectOption('page');
+  await saveDocument(page);
+  const saved = (await readFile(source, 'utf8')).split(/^  - /m).find(block => block.includes('id: cms-widget-support'));
+  expect(saved).toMatch(/placement: page\b/);
+  await openBlock();
+  await expect(placement).toHaveValue('page');
+  await showPlacement('page', [added, shared]);
+  expect(await Promise.all([readFile(registryFile), readFile(russianPage)])).toEqual(before);
+});
