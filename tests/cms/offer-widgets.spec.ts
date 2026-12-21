@@ -6,9 +6,10 @@ const route = '/cms-offer-widgets/';
 const editor = '/admin/index.html#/collections/edit/pagesEn/cms-offer-widgets';
 const file = 'src/content/pages/en/cms-offer-widgets.md';
 
-async function openBlock(page: Page, name: string, category = 'Proof') {
+async function openBlock(page: Page, name: string, category = 'Proof', index?: number) {
   await enterEditor(page, editor, page.locator('input[name="title"]'));
-  await page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]')
+  const blocks = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
+  await (index === undefined ? blocks : blocks.nth(index))
     .getByText(category + ' — ' + name, { exact: true }).click();
 }
 
@@ -95,14 +96,14 @@ test('FAQ keyboard accordion uses the saved open index and emits matching struct
   await page.goto(route);
   await expect(block.locator('details[open]')).toHaveCount(0);
   await expect(block.locator('script[type="application/ld+json"]')).toHaveCount(0);
-  await openBlock(page, 'FAQ');
+  await openBlock(page, 'FAQ', 'Proof', 2);
   await index.fill('1');
   await schema.check();
   await question.click();
   await answer.fill('CMS revised second answer.');
   await saveDocument(page);
   expect(await savedBlock('faq')).toMatch(/schema: true\b/);
-  await openBlock(page, 'FAQ');
+  await openBlock(page, 'FAQ', 'Proof', 2);
   await expect(index).toHaveValue('1');
   await expect(schema).toBeChecked();
   await question.click();
@@ -276,4 +277,50 @@ test('Newsletter saves the card and form configuration and keeps native email va
   await input.fill('reader@example.invalid');
   await expect.poll(() => input.evaluate((field: HTMLInputElement) => field.validity.valid)).toBe(true);
   // No submit: neither the configured URL nor an external provider is contacted.
+});
+
+test('FAQ grid keeps long answers readable in both themes and an empty FAQ has no question markup', async ({ page, request }) => {
+  const block = page.locator('#cms-offer-faq-grid');
+  const empty = page.locator('#cms-offer-faq-empty');
+  const accordion = page.locator('input[name="blocks.7.collapsible"]');
+  const columns = page.locator('input[name="blocks.7.columns"]');
+  const answer = page.locator('textarea[name="blocks.7.faqItems.0.description"]');
+  const firstQuestion = page.locator('[data-test="list-blocks.7.faqItems"]')
+    .getByText('CMS first layout question?', { exact: true });
+  const longAnswer = 'CMS long answer for layout testing. A reader should be able to follow a detailed explanation with several sentences on a narrow phone. The final words must remain visible.';
+
+  await openBlock(page, 'FAQ', 'Proof', 7);
+  await expect(accordion).toBeChecked();
+  await accordion.uncheck();
+  await columns.fill('3');
+  await firstQuestion.click();
+  await answer.fill(longAnswer);
+  await saveDocument(page);
+  expect(await savedBlock('faq-grid')).toContain(longAnswer);
+  await openBlock(page, 'FAQ', 'Proof', 7);
+  await expect(accordion).not.toBeChecked();
+  await expect(columns).toHaveValue('3');
+  await firstQuestion.click();
+  await expect(answer).toHaveValue(longAnswer);
+
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await visitSaved(page, request, 'CMS long answer for layout testing.');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(block.locator('details')).toHaveCount(0);
+  const grid = block.locator('.grid');
+  await expect(grid).toHaveCSS('grid-template-columns', /^(?:[\d.]+px\s+){2}[\d.]+px$/);
+  const answerText = block.getByText(longAnswer, { exact: true });
+  await expect(answerText).toBeVisible();
+  const light = await answerText.evaluate(element => getComputedStyle(element).color);
+
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(grid).toHaveCSS('grid-template-columns', /^[\d.]+px$/);
+  await expect(answerText).not.toHaveCSS('color', light);
+  await expect(answerText).toBeVisible();
+  await expect.poll(() => grid.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+  await expect(empty.getByRole('heading', { name: 'CMS empty questions' })).toBeVisible();
+  await expect(empty.locator('details, .grid, h3, script[type="application/ld+json"]')).toHaveCount(0);
 });

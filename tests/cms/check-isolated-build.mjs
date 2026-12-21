@@ -214,6 +214,13 @@ async function verifyOfferWidgetBuild() {
   assert.equal(data['@type'], 'FAQPage');
   assert.deepEqual(data.mainEntity.map(({ acceptedAnswer }) => acceptedAnswer.text),
     ['CMS first answer.', 'CMS revised second answer.']);
+  const faqGrid = section('faq-grid');
+  assert.match(faqGrid, /lg:grid-cols-3/);
+  assert.match(faqGrid, /CMS long answer for layout testing\.[\s\S]*?The final words must remain visible\./);
+  assert.doesNotMatch(faqGrid, /<details\b|application\/ld\+json/);
+  const faqEmpty = section('faq-empty');
+  assert.match(faqEmpty, /CMS empty questions/);
+  assert.doesNotMatch(faqEmpty, /<details\b|<h3\b|application\/ld\+json/);
   const cta = section('cta');
   assert.match(cta, /rounded-2xl bg-primary/);
   assert.match(cta, /<a\b(?=[^>]*\bhref="\/publications\/")(?=[^>]*\btarget="_blank")(?=[^>]*\brel="noopener noreferrer")[^>]*>[\s\S]*?CMS read the blog[\s\S]*?href="\/projects\/"[^>]*>[\s\S]*?CMS see projects/);
