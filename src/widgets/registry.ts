@@ -169,7 +169,12 @@ export const widgetRegistry: WidgetDefinition[] = [
     upstream: ['Countdown'],
     fields: [
       ...sectionBase(),
-      str('date', 'Target date/time (ISO 8601)'),
+      str('date', 'Target date/time (ISO 8601)', {
+        description: 'For example, 2040-01-02T03:04:05Z. Leave blank to omit the counter.',
+        validate: value => value == null || value === '' ||
+          (typeof value === 'string' && Number.isFinite(Date.parse(value)))
+          ? undefined : 'Enter a valid date/time, for example 2040-01-02T03:04:05Z.',
+      }),
       object('countdownLabels', 'Labels', [str('days', 'Days'), str('hours', 'Hours'), str('minutes', 'Minutes'), str('seconds', 'Seconds')]),
       str('expiredText', 'Expired text'),
       object('callToAction', 'Call to action', actionFields),
