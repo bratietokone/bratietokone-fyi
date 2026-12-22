@@ -1,4 +1,5 @@
-import { expect, test } from '../helpers/cms-browser';
+import { readFile, writeFile } from 'node:fs/promises';
+import { enterEditor, expect, saveDocument, test } from '../helpers/cms-browser';
 
 const editions = [
   { prefix: '', lead: 'Synthetic author blog', project: 'CMS mini-site', projectSlug: 'cms-mini',
@@ -47,3 +48,73 @@ for (const edition of editions) {
     }
   });
 }
+
+test('repeated edits to different homepage block families preserve their neighbors', async ({ page, request }) => {
+  const path = '/cms-home-composition/';
+  const editor = '/admin/index.html#/collections/edit/pagesEn/cms-home-composition';
+  const file = 'src/content/pages/en/cms-home-composition.md';
+  const russianFile = 'src/content/pages/ru/cms-home-composition.md';
+  const original = await readFile(file);
+  const russian = await readFile(russianFile);
+  const projectsTitle = 'Featured projects';
+  const publicationsTitle = 'Latest publications';
+  const editedProjects = 'CMS composition saved projects';
+  const editedPublications = 'CMS composition saved publications';
+  const titles = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
+
+  async function openTitle(label: string, index: number, expected: string) {
+    await enterEditor(page, editor, page.locator('input[name="title"]'));
+    await titles.getByText(label, { exact: true }).click();
+    const input = page.locator('input[name="blocks.' + index + '.title"]');
+    await expect(input).toHaveValue(expected);
+    return input;
+  }
+
+  async function expectComposition(projects: string, publications: string) {
+    await expect.poll(async () => {
+      const response = await request.get(path);
+      if (!response.ok()) return false;
+      const html = await response.text();
+      return html.includes(projects) && html.includes(publications)
+        && (projects !== projectsTitle || !html.includes(editedProjects));
+    }).toBe(true);
+    expect((await page.goto(path, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
+    const main = page.locator('main');
+    const projectBlock = main.locator('#cms-home-projects');
+    const publicationBlock = main.locator('#cms-home-publications');
+    await expect(main.getByRole('heading', { name: 'Synthetic author blog', exact: true })).toBeVisible();
+    await expect(projectBlock.getByRole('heading', { name: projects, exact: true })).toBeVisible();
+    await expect(projectBlock.locator('a[href="/projects/cms-mini/"]')).toBeVisible();
+    await expect(publicationBlock.getByRole('heading', { name: publications, exact: true })).toBeVisible();
+    await expect(publicationBlock.getByRole('link', { name: 'CMS older article' })).toBeVisible();
+    await expect(main.locator('#cms-home-categories a[href="/blog/category/engineering/"]')).toBeVisible();
+    await expect(main.locator('#cms-home-support a[href="https://example.invalid/support-shared"]')).toBeVisible();
+    await expect(main.locator('section[id^="cms-home-"]')).toHaveCount(4);
+    expect(await main.locator('section[id^="cms-home-"]').evaluateAll((nodes) => nodes.map((node) => node.id)))
+      .toEqual(['cms-home-projects', 'cms-home-publications', 'cms-home-categories', 'cms-home-support']);
+  }
+
+  try {
+    await (await openTitle('Content — Projects / portfolio', 1, projectsTitle)).fill(editedProjects);
+    await saveDocument(page);
+    const first = await readFile(file, 'utf8');
+    expect(first).toContain(editedProjects);
+    await expectComposition(editedProjects, publicationsTitle);
+
+    await (await openTitle('Publishing — Publications', 2, publicationsTitle)).fill(editedPublications);
+    await saveDocument(page);
+    const second = await readFile(file, 'utf8');
+    expect(second).toBe(first.replace(publicationsTitle, editedPublications));
+    await expectComposition(editedProjects, editedPublications);
+
+    await (await openTitle('Content — Projects / portfolio', 1, editedProjects)).fill(projectsTitle);
+    await saveDocument(page);
+    expect(await readFile(file, 'utf8')).toBe(second.replace(editedProjects, projectsTitle));
+    await expectComposition(projectsTitle, editedPublications);
+    await openTitle('Publishing — Publications', 2, editedPublications);
+    expect(await readFile(russianFile)).toEqual(russian);
+  } finally {
+    await writeFile(file, original);
+  }
+  expect(await readFile(file)).toEqual(original);
+});
