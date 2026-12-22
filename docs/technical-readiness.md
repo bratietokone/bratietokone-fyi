@@ -212,6 +212,10 @@ Countdown uses the same date validator in Tina and the content schema.
 An unparseable target is rejected before the renderer (a clean build reports
 the exact block field for hand-edited Markdown). The date remains optional;
 the corrected UTC target is tested from editor save through a fresh build.
+When opened after the deadline, the pinned renderer briefly showed both its
+expiry message and a zeroed grid. A project stylesheet rule keeps those states
+exclusive. A frozen-clock test covers the first render separately from crossing
+the deadline, with the original static UTC fallback preserved.
 
 ### Remaining Stage 3 checks by editor form
 
@@ -224,7 +228,7 @@ coverage does not mark untested matrix cells complete.
 | Top-level block list | Note add/reorder, Content hide/show/remove, second Countdown full lifecycle, release blocks in a mini-site. | Check independence across mixed families and repeated composition edits; verify ordering and byte-exact restoration of neighboring blocks. |
 | Nested records and manual sources | Steps reorder; Pricing and FAQ nested edits; feature tabs, team and gallery reopen. | Check add/drag/remove for representative nested list shapes (including comparison cells); verify empty and long data in renderers with different layout rules. |
 | Collection and registry-backed blocks | Projects/manual filtering, Features topics, Publications source choices, local release snapshot and support placement. | Check remaining selectable sources and source switching without data loss; missing related entries and cross-document validation remain Stage 4. |
-| Conditional and interactive fields | Countdown invalid date, FAQ empty/long/grid/accordion, Sticky CTA thresholds, Quick Start clipboard, gallery keyboard. | Check required/optional and boundary behavior specific to each renderer, including defaults and already-expired Countdown. Keep form provider delivery outside CMS verification. |
+| Conditional and interactive fields | Countdown invalid date, FAQ empty/long/grid/accordion, Sticky CTA thresholds, Quick Start clipboard, gallery keyboard. | Check required/optional and boundary behavior specific to each renderer, including defaults not yet exercised. Keep form provider delivery outside CMS verification. |
 | Responsive and theme rendering | Narrow/wide grids for multiple families and both site themes for FAQ. | Compare missing responsive/theme cases on composite fixtures without rewriting visual baselines; Firefox and WebKit stay in Stage 7. |
 
 ## Execution order and acceptance

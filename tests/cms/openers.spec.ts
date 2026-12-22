@@ -125,6 +125,17 @@ test('Countdown saves its UTC target and switches from two seconds to expired at
   await reader.clock.runFor(1000);
   await expect(clock.getByRole('timer')).toBeHidden();
   await expect(clock.getByText('CMS countdown finished', { exact: true })).toBeVisible();
+
+  // Open a fresh page after the deadline with time frozen before the first tick.
+  const expiredReader = await context.newPage();
+  const after = Date.parse(target) + 2000;
+  await expiredReader.clock.install({ time: after - 60000 });
+  await expiredReader.clock.pauseAt(after);
+  await expiredReader.goto(route);
+  const expiredClock = expiredReader.locator('#cms-opener-clock aw-countdown');
+  await expect(expiredClock.getByText('CMS countdown finished', { exact: true })).toBeVisible();
+  await expect(expiredClock.getByRole('timer', { includeHidden: true })).toBeHidden();
+  await expect(expiredClock.locator('time')).toBeHidden();
 });
 
 test('A second Countdown can move, hide and be removed without touching the original', async ({ page, request }) => {
