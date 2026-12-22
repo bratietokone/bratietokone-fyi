@@ -25,26 +25,31 @@ async function visitSaved(page: Page, request: APIRequestContext, text: string) 
   expect((await page.goto(route, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
 }
 
-test('Pricing round-trips a single-rate plan without adding a billing toggle', async ({ page, request }) => {
+test('Pricing keeps a single-rate plan when the optional period is cleared', async ({ page, request }) => {
   const block = page.locator('#cms-offer-pricing');
   const plan = page.locator('[data-test="list-blocks.0.plans"]').getByText('CMS Starter', { exact: true });
   const price = page.locator('input[name="blocks.0.plans.0.price"]');
+  const period = page.locator('input[name="blocks.0.plans.0.period"]');
   const badge = page.locator('input[name="blocks.0.plans.0.ribbonTitle"]');
 
   await openBlock(page, 'Pricing');
   await plan.click();
   await expect(price).toHaveValue('7');
   await price.fill('12');
+  await expect(period).toHaveValue('/ month');
+  await period.clear();
   await badge.fill('CMS updated badge');
   await saveDocument(page);
   expect(await savedBlock('pricing')).toMatch(/price: ['"]?12['"]?\s/);
   await openBlock(page, 'Pricing');
   await plan.click();
   await expect(price).toHaveValue('12');
+  await expect(period).toHaveValue('');
   await expect(badge).toHaveValue('CMS updated badge');
 
   await visitSaved(page, request, 'CMS updated badge');
-  await expect(block.locator('.aw-price').first()).toHaveText(/€\s*12\s*\/ month/);
+  await expect(block.getByRole('heading', { name: 'CMS Starter' })).toBeVisible();
+  await expect(block.locator('.aw-price').first()).toHaveText(/^€\s*12$/);
   await expect(block.locator('.aw-price').nth(1)).toHaveText(/€\s*0\s*\/ month/);
   await expect(block.getByText('CMS plan feature details.')).toBeVisible();
   await expect(block.getByRole('link', { name: 'CMS read about Starter' })).toHaveAttribute('href', '/about/');
