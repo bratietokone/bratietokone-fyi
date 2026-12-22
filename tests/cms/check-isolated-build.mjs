@@ -4,7 +4,7 @@ import { access, copyFile, mkdir, mkdtemp, readFile, stat } from 'node:fs/promis
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, installCmsLocaleFixtures, commitWorkspaceBaseline,
-  fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, iconFixturePath, chromeFixturePath,
+  fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, iconFixturePath, chromeFixturePath,
   siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   russianPagePath, russianRequiredPages, repositoryRoot } from '../helpers/cms-workspace.mjs';
 import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../helpers/cms-processes.mjs';
@@ -40,7 +40,7 @@ const homePreviewPages = ['en', 'ru'].map(locale => 'src/content/pages/' + local
 const protectedPaths = [...new Set([
   supportPath, ...supportPages, ...homePreviewPages, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
-  fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, iconFixturePath, chromeFixturePath,
+  fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
 ])].map((path) => join(repositoryRoot, path));
 // The real site may already have Russian pages or even matching fixture slugs.
@@ -245,6 +245,16 @@ async function verifyOfferWidgetBuild() {
   assert.match(newsletter, /CMS updated signup button/);
 }
 
+async function verifyFeatureSourceBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-features-sources/index.html'), 'utf8');
+  const section = html.match(/<section\b[^>]*\bid="cms-features-source"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section, 'Missing the saved Features section');
+  assert.match(section, /href="\/about\/"[\s\S]*CMS manual overview[\s\S]*CMS manual first description/);
+  assert.match(section, /href="\/publications\/"[\s\S]*CMS manual archive[\s\S]*CMS manual second description/);
+  assert.ok(section.indexOf('CMS manual overview') < section.indexOf('CMS manual archive'));
+  assert.doesNotMatch(section, /\/blog\/category\//);
+}
+
 async function verifyOpenersBuild() {
   const html = await readFile(join(workspace.directory, 'dist/cms-openers/index.html'), 'utf8');
   assert.deepEqual(Array.from(html.matchAll(/<section\b[^>]*\bid="(cms-opener-[^"]+)"[^>]*>/g), match => match[1]),
@@ -304,6 +314,7 @@ try {
     await installCmsFixture(workspace, 'widgets');
     await installCmsFixture(workspace, 'offers');
     await installCmsFixture(workspace, 'openers');
+    await installCmsFixture(workspace, 'feature-sources');
     await installCmsFixture(workspace, 'icons');
     await installCmsFixture(workspace, 'chrome');
     await installCmsSettingsFixture(workspace);
@@ -427,7 +438,7 @@ try {
       await stopRestartedServers();
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
-      [...[fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, iconFixturePath, chromeFixturePath,
+      [...[fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, iconFixturePath, chromeFixturePath,
         siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
@@ -594,6 +605,7 @@ try {
     await verifySupportWidgetBuild();
     await verifyOfferWidgetBuild();
     await verifyOpenersBuild();
+    await verifyFeatureSourceBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);
