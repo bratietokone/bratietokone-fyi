@@ -30,7 +30,7 @@ const evidence = {
   quote: '[proof widgets](../tests/cms/proof-widgets.spec.ts): saved quote and attribution, rating at 1/5 endpoints, rebuilt figure and rating label.',
   testimonials: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): grid/masonry, saved nested review and rating, preserved logo icon and rebuilt markup.',
   pricing: '[offer widgets](../tests/cms/offer-widgets.spec.ts): single-rate prices including zero, optional period cleared, ribbon and CTA after save/reopen and fresh build; no dual-rate editing coverage.',
-  comparison: '[offer widgets](../tests/cms/offer-widgets.spec.ts): feature matrix to Versus, group, ordered yes/no/text values, sticky mobile row heading and fresh build.',
+  comparison: '[offer widgets](../tests/cms/offer-widgets.spec.ts): feature matrix to Versus, group, ordered yes/no/text values, sticky mobile row heading, nested row add/reorder/remove with byte-exact restoration and fresh build.',
   faq: '[offer widgets](../tests/cms/offer-widgets.spec.ts): saved accordion open index, exclusive keyboard opening and matching optional FAQPage data; saved always-open grid with long text, 3/1 columns, both site themes, empty variant, live and rebuilt output.',
   team: '[testimonials and team](../tests/cms/testimonials-team.spec.ts): edited nested social URL/label and image alt, preserved second member, responsive layout and rebuilt links.',
   cta: '[offer widgets](../tests/cms/offer-widgets.spec.ts): card to banner, persisted link target and unchanged action order, new-tab link attributes in preview and clean build.',

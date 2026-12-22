@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { moveBefore } from '../helpers/cms-sortable';
 
 const route = '/cms-offer-widgets/';
 const editor = '/admin/index.html#/collections/edit/pagesEn/cms-offer-widgets';
@@ -89,6 +90,67 @@ test('Comparison switches to Versus and keeps yes, no and edited text in their c
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(block.getByRole('rowheader')).toHaveCSS('position', 'sticky');
   await expect(block.locator('.overflow-x-auto')).toHaveCSS('overflow-x', 'auto');
+});
+
+test('Comparison rows add, reorder and remove without rewriting neighboring data', async ({ page, request }) => {
+  const block = page.locator('#cms-offer-comparison');
+  const field = 'blocks.1.comparisonRows';
+  const rows = page.locator('[data-test="list-' + field + '"] [aria-roledescription="sortable"]');
+  const original = 'CMS availability';
+  const added = 'CMS response time';
+  const addedValue = 'CMS within two days';
+  const initialFile = await readFile(file);
+  await page.goto(route);
+  const retained = block.getByRole('row', { name: new RegExp(original) }).getByRole('cell');
+  const retainedText = await retained.nth(2).innerText();
+  expect(retainedText).toMatch(/^CMS limited(?: with approval)?$/);
+  const names = async (expected: string[]) => {
+    await expect.poll(async () => {
+      const response = await request.get(route);
+      if (!response.ok()) return [];
+      const html = await response.text();
+      const section = html.slice(html.indexOf('id="cms-offer-comparison"'));
+      return [...section.slice(0, section.indexOf('</section>')).matchAll(/<th[^>]*scope="row"[^>]*>\s*([^<]+)</g)]
+        .map(match => match[1].trim());
+    }).toEqual(expected);
+  };
+
+  await openBlock(page, 'Comparison');
+  await page.locator('[data-test="add-item-' + field + '"]').click();
+  const label = page.locator('input[name="' + field + '.1.label"]');
+  if (!(await label.isVisible())) await rows.nth(1).getByText('Rows', { exact: true }).click();
+  await label.fill(added);
+  await page.locator('input[name="' + field + '.1.group"]').fill('CMS core features');
+  await page.locator('[data-test="add-item-' + field + '.1.values"]').click();
+  const text = page.locator('input[name="' + field + '.1.values.0.text"]');
+  if (!(await text.isVisible())) {
+    await page.locator('[data-test="list-' + field + '.1.values"]')
+      .getByRole('button', { name: 'Values', exact: true }).click();
+  }
+  await page.locator('select[name="' + field + '.1.values.0.type"]').selectOption('text');
+  await text.fill(addedValue);
+  await saveDocument(page);
+  await names([original, added]);
+
+  await openBlock(page, 'Comparison');
+  await moveBefore(page, rows.filter({ hasText: added }), rows.filter({ hasText: original }));
+  await saveDocument(page);
+  await names([added, original]);
+  await page.goto(route);
+  const addedCells = block.getByRole('row', { name: new RegExp(added) }).getByRole('cell');
+  await expect(addedCells.nth(0)).toHaveText(addedValue);
+  await expect(addedCells.nth(1).locator('[aria-label="Not included"]')).toHaveCount(1);
+  await expect(addedCells.nth(2).locator('[aria-label="Not included"]')).toHaveCount(1);
+  await expect(retained.nth(0).locator('[aria-label="Included"]')).toHaveCount(1);
+  await expect(retained.nth(1).locator('[aria-label="Not included"]')).toHaveCount(1);
+  await expect(retained.nth(2)).toHaveText(retainedText);
+
+  await openBlock(page, 'Comparison');
+  await expect(rows.nth(0)).toContainText(added);
+  await rows.nth(0).locator('[data-test="delete-item-' + field + '.0"]').click();
+  await saveDocument(page);
+  expect(await readFile(file)).toEqual(initialFile);
+  await names([original]);
 });
 
 test('FAQ keyboard accordion uses the saved open index and emits matching structured data', async ({ page, request }) => {

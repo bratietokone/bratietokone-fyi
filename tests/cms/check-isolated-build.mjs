@@ -208,6 +208,7 @@ async function verifyOfferWidgetBuild() {
   assert.match(comparison, /<th\b[^>]*scope="colgroup"[^>]*>\s*CMS core features/);
   assert.match(comparison, /CMS Starter[\s\S]*Recommended/);
   assert.match(comparison, /CMS availability[\s\S]*aria-label="Included"[\s\S]*aria-label="Not included"[\s\S]*CMS limited with approval/);
+  assert.doesNotMatch(comparison, /CMS response time|CMS within two days/);
   const faq = section('faq');
   assert.match(faq, /<details\b[^>]*\sopen\b[^>]*>\s*<summary\b[^>]*>[\s\S]*?<h3\b[^>]*>CMS second question\?/);
   const json = faq.match(/<script\b[^>]*type="application\/ld\+json"[^>]*>([^<]+)<\/script>/)?.[1];
