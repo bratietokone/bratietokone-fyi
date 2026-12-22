@@ -96,4 +96,23 @@ blocks:
     placeholder: CMS example email
     method: post
     layout: band
+  - _template: faq
+    id: cms-offer-faq-grid
+    title: CMS layout questions
+    collapsible: true
+    columns: 2
+    schema: false
+    faqItems:
+      - title: CMS first layout question?
+        description: CMS layout answer to edit.
+      - title: CMS second layout question?
+        description: CMS second layout answer.
+      - title: CMS third layout question?
+        description: CMS third layout answer.
+  - _template: faq
+    id: cms-offer-faq-empty
+    title: CMS empty questions
+    collapsible: false
+    schema: false
+    faqItems: []
 ---
