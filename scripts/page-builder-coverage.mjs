@@ -7,7 +7,7 @@ const output = new URL('../docs/page-builder-coverage.md', import.meta.url);
 const evidence = {
   socialProof: '[openers](../tests/cms/openers.spec.ts): strip to badges, nested rating saved and reopened, preserved ordered linked logo, rebuilt markup.',
   quickStart: '[openers](../tests/cms/openers.spec.ts): nested command save/reopen, escaped visible text, exact multiline clipboard payload excluding prompt and comments, clean build.',
-  countdown: '[openers](../tests/cms/openers.spec.ts): invalid date blocks Save without changing the file; corrected UTC timestamp and expiry text round-trip, deterministic expiry boundary, UTC fallback in clean build; second same-type block add/reorder/hide/re-enable/delete preserves the original composition.',
+  countdown: '[openers](../tests/cms/openers.spec.ts): invalid date blocks Save without changing the file; corrected UTC timestamp and expiry text round-trip, deterministic expiry boundary and first load after expiry, UTC fallback in clean build; second same-type block add/reorder/hide/re-enable/delete preserves the original composition.',
   hero: '[widget settings](../tests/cms/widget-settings.spec.ts): text preview/inheritance, split and centered save/reopen/preview; centered fresh build.',
   content: '[Page Builder](../tests/cms/page-builder.spec.ts): disable/re-enable, byte-identical restoration, reopened fields, output order and delete; [widget settings](../tests/cms/widget-settings.spec.ts): split/text save/reopen, retained image fallback, live and clean-build markup.',
   features: '[home topics](../tests/cms/home-topics.spec.ts): cards preview, compact and grid save/reopen with tags; grid at 4/1 columns on desktop/mobile and in the fresh build.',

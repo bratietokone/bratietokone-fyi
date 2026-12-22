@@ -110,6 +110,15 @@
   }
 }
 
+/*
+ * The pinned AstroWind Countdown reveals the grid after its first tick even
+ * when that tick has already shown the expiry message. Keep the two states
+ * mutually exclusive while preserving its static fallback and timer logic.
+ */
+aw-countdown:has(> .aw-countdown-expired:not(.hidden)) > .aw-countdown-units {
+  display: none;
+}
+
 #header[data-style='solid'] { background-color: var(--aw-color-bg-page); }
 #header[data-style='glass'] { background-color: color-mix(in srgb, var(--aw-color-bg-page) 82%, transparent); backdrop-filter: blur(14px); }
 #header[data-style='overlay'] { background-color: transparent; }
