@@ -225,7 +225,7 @@ coverage does not mark untested matrix cells complete.
 
 | Form family | Existing evidence to reuse | Next uncovered scenarios |
 | --- | --- | --- |
-| Top-level block list | Note add/reorder, Content hide/show/remove, second Countdown full lifecycle, release blocks in a mini-site. | Check independence across mixed families and repeated composition edits; verify ordering and byte-exact restoration of neighboring blocks. |
+| Top-level block list | Note add/reorder, Content hide/show/remove, second Countdown full lifecycle, release blocks in a mini-site. The synthetic homepage checks repeated Projects and Publications title edits, byte-for-byte preservation of neighbors between saves, reader links and order, and unchanged Russian source. | Extend mixed-composition coverage to changes in block order after repeated saves. |
 | Nested records and manual sources | Steps reorder; Pricing and FAQ nested edits; feature tabs, team and gallery reopen. | Check add/drag/remove for representative nested list shapes (including comparison cells); verify empty and long data in renderers with different layout rules. |
 | Collection and registry-backed blocks | Projects/manual filtering, Features topics, Publications source choices, local release snapshot and support placement. | Check remaining selectable sources and source switching without data loss; missing related entries and cross-document validation remain Stage 4. |
 | Conditional and interactive fields | Countdown invalid date, FAQ empty/long/grid/accordion, Sticky CTA thresholds, Quick Start clipboard, gallery keyboard. | Check required/optional and boundary behavior specific to each renderer, including defaults not yet exercised. Keep form provider delivery outside CMS verification. |
