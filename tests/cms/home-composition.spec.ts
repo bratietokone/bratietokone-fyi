@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { enterEditor, expect, saveDocument, test } from '../helpers/cms-browser';
+import { moveBefore } from '../helpers/cms-sortable';
 
 const editions = [
   { prefix: '', lead: 'Synthetic author blog', project: 'CMS mini-site', projectSlug: 'cms-mini',
@@ -117,4 +118,63 @@ test('repeated edits to different homepage block families preserve their neighbo
     await writeFile(file, original);
   }
   expect(await readFile(file)).toEqual(original);
+});
+
+test('mixed section order survives reopening and a neighboring edit', async ({ page, request }) => {
+  const path = '/cms-home-reorder/';
+  const editor = '/admin/index.html#/collections/edit/pagesEn/cms-home-reorder';
+  const file = 'src/content/pages/en/cms-home-reorder.md';
+  const russianFile = 'src/content/pages/ru/cms-home-composition.md';
+  const russian = await readFile(russianFile);
+  const projectsTitle = 'Featured projects';
+  const editedTitle = 'CMS mixed projects after reorder';
+  const items = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
+  const projects = 'Content — Projects / portfolio';
+  const publications = 'Publishing — Publications';
+  const features = 'Content — Features';
+  const orderedIds = ['cms-mixed-projects', 'cms-mixed-categories', 'cms-mixed-publications'];
+
+  async function editorOrder(middle: string[]) {
+    await enterEditor(page, editor, page.locator('input[name="title"]'));
+    const labels = ['Openers — Hero', projects, ...middle];
+    await expect(items).toHaveCount(labels.length);
+    for (const [index, label] of labels.entries()) {
+      await expect(items.nth(index).getByText(label, { exact: true })).toBeVisible();
+    }
+  }
+
+  await editorOrder([publications, features]);
+  await moveBefore(page, items.nth(3), items.nth(2));
+  await expect(items.nth(2).getByText(features, { exact: true })).toBeVisible();
+  await saveDocument(page);
+  const reordered = await readFile(file, 'utf8');
+  expect(Array.from(reordered.matchAll(/\bid: (cms-mixed-[\w-]+)/g), match => match[1])).toEqual(orderedIds);
+
+  await editorOrder([features, publications]);
+  await items.nth(1).getByText(projects, { exact: true }).click();
+  const title = page.locator('input[name="blocks.1.title"]');
+  await expect(title).toHaveValue(projectsTitle);
+  await title.fill(editedTitle);
+  await saveDocument(page);
+  expect(await readFile(file, 'utf8')).toBe(reordered.replace(projectsTitle, editedTitle));
+  await editorOrder([features, publications]);
+  await items.nth(1).getByText(projects, { exact: true }).click();
+  await expect(title).toHaveValue(editedTitle);
+  expect(await readFile(russianFile)).toEqual(russian);
+
+  await expect.poll(async () => {
+    const response = await request.get(path);
+    return response.ok() && (await response.text()).includes(editedTitle);
+  }).toBe(true);
+  expect((await page.goto(path, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
+  const main = page.locator('main');
+  const sections = main.locator('section[id^="cms-mixed-"]');
+  await expect(sections).toHaveCount(orderedIds.length);
+  for (const [index, id] of orderedIds.entries()) {
+    await expect(sections.nth(index)).toHaveAttribute('id', id);
+  }
+  await expect(main.locator('#cms-mixed-projects a[href="/projects/cms-mini/"]')).toBeVisible();
+  await expect(main.locator('#cms-mixed-categories a[href="/blog/category/engineering/"]')).toBeVisible();
+  await expect(main.locator('#cms-mixed-publications a[href="/articles/cms-older/"]')).toBeVisible();
+  // Leave the saved fixture for the separate static build in the disposable workspace.
 });
