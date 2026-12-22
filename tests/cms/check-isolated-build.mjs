@@ -200,6 +200,8 @@ async function verifyOfferWidgetBuild() {
   }
   const pricing = section('pricing');
   assert.match(pricing, /CMS updated badge[\s\S]*€<\/span>\s*<span[^>]*>12<\/span>/);
+  assert.match(pricing, />12<\/span>\s*<\/div>\s*<span[^>]*>\s*<\/span>/);
+  assert.match(pricing, />0<\/span>\s*<\/div>\s*<span[^>]*>\s*\/ month\s*<\/span>/);
   assert.match(pricing, /href="\/about\/"[^>]*>[\s\S]*CMS read about Starter/);
   assert.doesNotMatch(pricing, /CMS starter badge|aria-label="Billing period"/);
   const comparison = section('comparison');

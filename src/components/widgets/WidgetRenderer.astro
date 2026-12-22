@@ -166,7 +166,9 @@ switch (block._template) {
     break;
   case 'pricing':
     Component = Pricing;
-    props = { ...base, currency: block.currency, billingLabels: block.billingLabels, prices: (block.plans ?? []).map((plan: any) => ({ title: plan.title, subtitle: plan.subtitle, description: plan.description, price: plan.price, period: plan.period, note: plan.note, hasRibbon: plan.hasRibbon, ribbonTitle: plan.ribbonTitle, highlight: plan.highlight, callToAction: action(plan.callToAction), items: simpleItems(plan.features) })) };
+    // AstroWind gates the entire card on a truthy period. An empty label
+    // object keeps the amount visible without inventing a billing interval.
+    props = { ...base, currency: block.currency, billingLabels: block.billingLabels, prices: (block.plans ?? []).map((plan: any) => ({ title: plan.title, subtitle: plan.subtitle, description: plan.description, price: plan.price, period: plan.period?.trim() ? plan.period : { monthly: '', yearly: '' }, note: plan.note, hasRibbon: plan.hasRibbon, ribbonTitle: plan.ribbonTitle, highlight: plan.highlight, callToAction: action(plan.callToAction), items: simpleItems(plan.features) })) };
     break;
   case 'comparison':
     Component = Comparison;
