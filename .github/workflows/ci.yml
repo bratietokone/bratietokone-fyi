@@ -18,7 +18,7 @@ jobs:
   validate:
     # Keep the screenshot runner OS explicit; Playwright pins Chromium.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     outputs:
       artifact-id: ${{ steps.public-artifact.outputs.artifact-id }}
     steps:
