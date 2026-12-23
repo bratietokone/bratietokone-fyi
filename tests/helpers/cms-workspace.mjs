@@ -10,6 +10,7 @@ export const fixturePath = 'src/content/pages/en/cms-test-page.md';
 export const builderFixturePath = 'src/content/pages/en/cms-builder-page.md';
 export const widgetFixturePath = 'src/content/pages/en/cms-widget-settings.md';
 export const offerFixturePath = 'src/content/pages/en/cms-offer-widgets.md';
+export const featureCollectionFixturePath = 'src/content/pages/en/cms-features-collections.md';
 export const featureSourceFixturePath = 'src/content/pages/en/cms-features-sources.md';
 export const openersFixturePath = 'src/content/pages/en/cms-openers.md';
 export const iconFixturePath = 'src/content/pages/en/cms-icon-picker.md';
@@ -132,6 +133,7 @@ export async function installCmsFixture(workspace, scenario = 'page') {
     widgets: ['widget-settings.md', widgetFixturePath],
     offers: ['offer-widgets.md', offerFixturePath],
     openers: ['openers.md', openersFixturePath],
+    'feature-collections': ['features-collections.md', featureCollectionFixturePath],
     'feature-sources': ['features-sources.md', featureSourceFixturePath],
     icons: ['icon-picker.md', iconFixturePath],
     chrome: ['chrome-settings.md', chromeFixturePath],
