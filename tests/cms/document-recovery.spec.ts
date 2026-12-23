@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics } from '../helpers/cms-collections.mjs';
 import { projectRecovery } from '../helpers/cms-projects.mjs';
@@ -7,6 +7,12 @@ import { projectRecovery } from '../helpers/cms-projects.mjs';
 const admin = '/admin/index.html#/collections';
 const cases = [
   ...recoveryTopics,
+  { kind: 'linked category', collection: 'categoriesEn', slug: 'engineering',
+    file: 'src/content/categories/en/engineering.md', publicPath: '/articles/cms-older/',
+    fixtureTitle: 'Engineering' },
+  { kind: 'linked tag', collection: 'tagsEn', slug: 'test',
+    file: 'src/content/tags/en/test.md', publicPath: '/articles/cms-older/',
+    fixtureTitle: 'Test' },
   { kind: 'article', collection: 'articlesEn', slug: 'cms-recovery-probe',
     file: recoveryArticlePath, publicPath: '/articles/cms-recovery-probe/',
     fixtureTitle: 'CMS recovery probe article' },
@@ -39,16 +45,28 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
     const original = git(['show', 'HEAD:' + file]);
     expect(original.toString()).toContain(fixtureTitle);
     expect(await readFile(file)).toEqual(original);
+    const linkedKind = kind === 'linked category' ? 'category' : kind === 'linked tag' ? 'tag' : null;
     const isTopic = kind === 'category' || kind === 'tag';
+    const linkedRoute = linkedKind === 'category' ? '/blog/category/engineering/' : '/blog/tag/test/';
+    const linkedLabel = linkedKind === 'category' ? /<span\b[^>]*>\s*Engineering\s*<\/span>/ : />\s*Test\s*<\/li>/;
+    const linkedFiles = linkedKind ? git(['grep', '--untracked', '--exclude-standard', '-l', '-F', file, '--',
+      'src/content/articles/en', 'src/content/news/en']).toString().trim().split('\n') : [];
+    const linkedBefore = await Promise.all(linkedFiles.map(path => readFile(path)));
+    const localeFiles = linkedKind ? ['src/content/articles/ru/cms-created.md', file.replace('/en/', '/ru/')] : [];
+    const localeBefore = await Promise.all(localeFiles.map(path => readFile(path)));
+    if (linkedKind) expect(linkedFiles).toContain('src/content/articles/en/cms-older.md');
     const isProject = kind === 'project' || kind === 'project page';
     const dependentFiles = kind === 'project' ? [projectRecovery.parentFile, projectRecovery.child.file]
       : kind === 'project page' ? [projectRecovery.file, projectRecovery.parentFile] : [];
     async function expectDependentsUnchanged() {
       for (const path of dependentFiles) expect(await readFile(path)).toEqual(git(['show', 'HEAD:' + path]));
+      for (const [index, path] of localeFiles.entries()) expect(await readFile(path)).toEqual(localeBefore[index]);
     }
 
     const table = page.locator('table');
-    const row = table.getByRole('row').filter({ hasText: new RegExp(fixtureTitle + '|' + slug) });
+    const row = table.getByRole('row').filter(linkedKind
+      ? { has: page.getByText(fixtureTitle, { exact: true }) }
+      : { hasText: new RegExp(fixtureTitle + '|' + slug) });
     const confirmation = page.getByText(new RegExp('^Are you sure you want to delete ' + slug + '(?:\\.md)?\\?'));
     const openDeleteDialog = async () => {
       await expect(row).toHaveCount(1);
@@ -87,7 +105,23 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
     await expect(confirmation).toBeHidden();
     await expect(row).toHaveCount(0);
     await expect.poll(async () => readFile(file).then(() => 'exists', error => error.code)).toBe('ENOENT');
-    if (kind === 'project') {
+    if (linkedKind) {
+      // Native deletion also rewrites referring publications, including
+      // unpublished ones; keeping only the term is not a recovery backup.
+      await expect.poll(async () => Promise.all(linkedFiles.map(async path =>
+        !(await readFile(path, 'utf8')).includes(file)))).toEqual(linkedFiles.map(() => true));
+      const rewritten = await readFile('src/content/articles/en/cms-older.md', 'utf8');
+      if (linkedKind === 'tag') {
+        expect(rewritten).toMatch(/tag: null/);
+        await expect.poll(pageStatus).toBe(500);
+      } else {
+        expect(rewritten).toMatch(/^category: null$/m);
+        await expect.poll(async () => {
+          const article = await fetchRoute(publicPath);
+          return [article.status(), linkedLabel.test(await article.text())];
+        }).toEqual([200, false]);
+      }
+    } else if (kind === 'project') {
       // Existing route guards fail explicitly while two published pages have
       // no owner. Tina must not silently delete their files as a cascade.
       await expect.poll(async () => (await fetchRoute(projectRecovery.child.url)).status()).toBe(500);
@@ -103,12 +137,26 @@ for (const { kind, collection, slug, file, publicPath, fixtureTitle } of cases) 
 
     git(['restore', '--source=HEAD', '--', file]);
     expect(await readFile(file)).toEqual(original);
+    if (linkedKind) {
+      // Restoring the term alone does not recreate references.
+      expect(await readFile('src/content/articles/en/cms-older.md', 'utf8')).not.toContain(file);
+      for (const [index, path] of linkedFiles.entries()) {
+        await writeFile(path, linkedBefore[index]);
+        expect(await readFile(path)).toEqual(linkedBefore[index]);
+      }
+    }
     await expect.poll(pageStatus).toBe(200);
     const title = page.locator('input[name="title"]');
     await enterEditor(page, editRoute, title);
     await expect(title).toHaveValue(fixtureTitle);
     await expect(page.locator('input[name="translationKey"]')).toHaveValue(slug);
-    if (isTopic) {
+    if (linkedKind) {
+      await expect.poll(async () => (await fetchRoute(publicPath)).text()).toMatch(linkedLabel);
+      const topic = await fetchRoute(linkedRoute);
+      expect(topic.status()).toBe(200);
+      expect(await topic.text()).toContain('href="' + publicPath + '"');
+      await expectDependentsUnchanged();
+    } else if (isTopic) {
       await expect(page.locator('textarea[name="description"]')).toHaveValue('Synthetic unused taxonomy term.');
       expect((await fetchRoute('/blog/' + kind + '/' + slug + '/')).status()).toBe(404);
     } else if (kind === 'article') {

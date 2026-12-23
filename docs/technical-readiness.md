@@ -217,13 +217,18 @@ expiry message and a zeroed grid. A project stylesheet rule keeps those states
 exclusive. A frozen-clock test covers the first render separately from crossing
 the deadline, with the original static UTC fallback preserved.
 
-### Remaining Stage 3 checks by editor form
+### Stage 3 baseline and follow-on coverage
 
-Use representative fixtures for shared Tina controls, then verify each
-block's own data and output where it behaves differently. Shared control
-coverage does not mark untested matrix cells complete.
+The baseline covers all 33 registered blocks with scoped evidence and
+representative shared-control lifecycles in disposable workspaces. The
+mixed reorder and card-source tests check the saved state in both preview
+and fresh static output. [Main CI 51447490044](https://github.com/bratietokone/bratietokone-fyi/actions/runs/51447490044)
+passed after the Video settings regression, with deployment skipped.
+This does not certify every field, variant or browser. Address distinct
+gaps found in subsequent work; keep broader browser and visual coverage in
+stage 7 and reference integrity in stage 4.
 
-| Form family | Existing evidence to reuse | Next uncovered scenarios |
+| Form family | Existing evidence to reuse | Follow-on coverage |
 | --- | --- | --- |
 | Top-level block list | Note add/reorder, Content hide/show/remove, second Countdown full lifecycle, release blocks in a mini-site. The synthetic homepage checks repeated Projects and Publications title edits, byte-for-byte preservation of neighbors between saves, reader links and order, and unchanged Russian source. The [mixed reorder fixture](../tests/cms/home-composition.spec.ts) verifies ordering after drag, reopen and a neighboring edit in preview and fresh static output. | Other block-specific behavior is tracked below. |
 | Nested records and manual sources | Steps reorder; Pricing and FAQ nested edits; feature tabs, team and gallery reopen; [Comparison rows](../tests/cms/offer-widgets.spec.ts) add/drag/remove with mixed cell values and exact restoration. | Verify empty and long data in renderers with different layout rules. |
@@ -231,12 +236,24 @@ coverage does not mark untested matrix cells complete.
 | Conditional and interactive fields | Countdown invalid date, FAQ empty/long/grid/accordion, Sticky CTA thresholds, Quick Start clipboard, gallery keyboard, [Video block edits](../tests/cms/youtube-video.spec.ts) with invalid URL rejection and explicit zero overriding the URL timestamp. | Check required/optional and boundary behavior specific to each renderer, including defaults not yet exercised. Keep form provider delivery outside CMS verification. |
 | Responsive and theme rendering | Narrow/wide grids for multiple families and both site themes for FAQ. | Compare missing responsive/theme cases on composite fixtures without rewriting visual baselines; Firefox and WebKit stay in Stage 7. |
 
+## Stage 4 route and reference evidence
+
+**Linked taxonomy deletion and recovery.** In an isolated workspace,
+Tina's native deletion rewrites referring publications, including drafts.
+Deleting the category clears it; deleting the tag writes a null tag item
+that the current article schema rejects in preview. Restoring only the term does not restore the links. Restore the term and
+all affected publication files from the same pre-delete state. The browser
+test checks both locale boundaries and exact file restoration; a fresh
+static build confirms the restored labels and topic-to-article links.
+Avoid using native delete on linked terms until those links have been
+deliberately removed or reassigned. Pre-delete feedback remains open.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
 - [x] **1. Architecture:** audit subsystems and shared contracts against runtime and editor behavior. Record confirmed issues, severity and reproduced evidence; fix root causes, not speculative abstractions.
 - [x] **2. Tina stability baseline:** isolated lifecycle, rich-text persistence, validation and restart evidence recorded above. Cross-stage acceptance remains open.
-- [ ] **3. Page Builder:** maintain registry-driven block coverage, independent of production documents.
+- [x] **3. Page Builder baseline:** scoped registry-driven coverage independent of production documents; continue targeted regressions when gaps surface.
 - [ ] **4. Integrity:** test route, identity, relationship and link failures with explicit, actionable outcomes.
 - [ ] **5. Media:** verify supported editor flows, download boundaries and image rendering; document limitations without deleting assets.
 - [ ] **6. Localization:** exercise both locales in isolation and disabled Russian on main.
