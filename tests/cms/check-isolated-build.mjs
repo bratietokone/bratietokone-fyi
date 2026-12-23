@@ -38,8 +38,9 @@ const supportPath = 'src/config/support/support.json';
 const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-support-fixture.md');
 const homePreviewPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-home-composition.md');
 const homeReorderPage = 'src/content/pages/en/cms-home-reorder.md';
+const homeNarrowPage = 'src/content/pages/en/cms-home-narrow.md';
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, ...projectFixturePaths, ...projectCreatedPaths,
+  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -351,6 +352,7 @@ try {
     await installProjectFixtures(workspace);
     await copyFile(join(workspace.directory, 'tests/fixtures/support/support.json'), join(workspace.directory, supportPath));
     await copyFile(join(workspace.directory, 'tests/fixtures/home/reorder.en.md'), join(workspace.directory, homeReorderPage), constants.COPYFILE_EXCL);
+    await copyFile(join(workspace.directory, 'tests/fixtures/home/narrow.en.md'), join(workspace.directory, homeNarrowPage), constants.COPYFILE_EXCL);
     for (const [index, locale] of ['en', 'ru'].entries()) {
       await copyFile(join(workspace.directory, 'tests/fixtures/support/page.' + locale + '.md'), join(workspace.directory, supportPages[index]), constants.COPYFILE_EXCL);
       await copyFile(join(workspace.directory, 'tests/fixtures/home/page.' + locale + '.md'), join(workspace.directory, homePreviewPages[index]), constants.COPYFILE_EXCL);

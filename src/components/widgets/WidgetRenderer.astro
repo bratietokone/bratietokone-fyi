@@ -195,10 +195,14 @@ switch (block._template) {
     props = { id: block.id, text: block.text, href: block.href, label: block.label, target: block.target, icon: block.icon, showAfter: block.showAfter, mobileOnly: block.mobileOnly };
     break;
 }
-if (spacingClasses && Component && !isHero && !['note', 'stickyCta'].includes(block._template)) {
+// These cards accept unbroken identifiers and URLs from editor text or
+// collection entries. Allow emergency wrapping without clipping the text.
+const cardWrapping = ['features', 'projects'].includes(block._template) ? 'wrap-anywhere' : '';
+const containerClasses = [spacingClasses, cardWrapping].filter(Boolean).join(' ');
+if (containerClasses && Component && !isHero && !['note', 'stickyCta'].includes(block._template)) {
   // All regular AstroWind widgets support the upstream classes.container API.
   // WidgetWrapper combines it with native padding using tailwind-merge.
-  props.classes = { ...(props.classes ?? {}), container: spacingClasses };
+  props.classes = { ...(props.classes ?? {}), container: containerClasses };
 }
 ---
 {block.enabled !== false && (
