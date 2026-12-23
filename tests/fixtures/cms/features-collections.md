@@ -36,4 +36,34 @@ blocks:
       - title: CMS manual fallback news
         description: Synthetic manual feature.
         href: /about/
+  - _template: projects
+    id: cms-projects-services
+    title: CMS portfolio services
+    source:
+      type: manual
+      limit: 24
+    projectItems:
+      - title: CMS portfolio fallback services
+        description: Synthetic manual portfolio item.
+        href: /about/
+  - _template: projects
+    id: cms-projects-articles
+    title: CMS portfolio articles
+    source:
+      type: manual
+      limit: 24
+    projectItems:
+      - title: CMS portfolio fallback articles
+        description: Synthetic manual portfolio item.
+        href: /about/
+  - _template: projects
+    id: cms-projects-news
+    title: CMS portfolio news
+    source:
+      type: manual
+      limit: 24
+    projectItems:
+      - title: CMS portfolio fallback news
+        description: Synthetic manual portfolio item.
+        href: /about/
 ---
