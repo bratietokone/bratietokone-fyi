@@ -74,3 +74,58 @@ test('Features can switch to blog categories and back without losing manual card
   await visitWhenSaved('CMS manual overview');
   await expectManualCards();
 });
+
+test('Features saves separate service, article and news sources with the right reader links', async ({ page, request }) => {
+  const route = '/cms-features-collections/';
+  const editor = '/admin/index.html#/collections/edit/pagesEn/cms-features-collections';
+  const file = 'src/content/pages/en/cms-features-collections.md';
+  const cases = [
+    { type: 'services', marker: 'CMS recovery probe service', href: null },
+    { type: 'articles', marker: 'CMS older article', href: '/articles/cms-older/' },
+    { type: 'news', marker: 'CMS reference news', href: '/news/cms-detail/' },
+  ] as const;
+
+  async function sourceFor(index: number) {
+    await enterEditor(page, editor, page.locator('input[name="title"]'));
+    const rows = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
+    await expect(rows).toHaveCount(cases.length);
+    await rows.nth(index).getByText('Content — Features', { exact: true }).click();
+    await page.getByRole('button', { name: 'Data source', exact: true })
+      .and(page.locator('button:not([tabindex="-1"])')).click();
+    return page.locator('select[name="blocks.' + index + '.source.type"]');
+  }
+
+  for (const [index, fixture] of cases.entries()) {
+    const source = await sourceFor(index);
+    await expect(source).toHaveValue('manual');
+    await source.selectOption(fixture.type);
+    await saveDocument(page);
+  }
+
+  for (const [index, fixture] of cases.entries()) {
+    await expect(await sourceFor(index)).toHaveValue(fixture.type);
+  }
+  const saved = await readFile(file, 'utf8');
+  expect(Array.from(saved.matchAll(/^      type: (\w+)$/gm), match => match[1])).toEqual(cases.map(item => item.type));
+  for (const fixture of cases) expect(saved).toContain('CMS manual fallback ' + fixture.type);
+
+  await expect.poll(async () => {
+    const response = await request.get(route);
+    if (!response.ok()) return false;
+    const html = await response.text();
+    return cases.every(item => html.includes(item.marker)) && !html.includes('CMS manual fallback');
+  }).toBe(true);
+  expect((await page.goto(route, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
+  for (const fixture of cases) {
+    const section = page.locator('#cms-features-' + fixture.type);
+    await expect(section.getByRole('heading', { name: fixture.marker, exact: true })).toBeVisible();
+    await expect(section).not.toContainText(/CMS (?:manual fallback|excluded draft|archived|undated draft|Russian)/i);
+    if (fixture.href) {
+      await expect(section.getByRole('link', { name: new RegExp(fixture.marker) })).toHaveAttribute('href', fixture.href);
+      expect((await request.get(fixture.href, { maxRedirects: 0 })).ok()).toBe(true);
+    } else {
+      await expect(section.getByRole('link')).toHaveCount(0);
+    }
+  }
+  await expect(page.locator('#cms-features-news a[href^="https://example.invalid/"]')).toHaveCount(0);
+});
