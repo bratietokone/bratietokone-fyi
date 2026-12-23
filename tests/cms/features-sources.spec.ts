@@ -75,7 +75,8 @@ test('Features can switch to blog categories and back without losing manual card
   await expectManualCards();
 });
 
-test('Features saves separate service, article and news sources with the right reader links', async ({ page, request }) => {
+test('Features and Projects save service, article and news sources with the right reader links', async ({ page, request }) => {
+  test.setTimeout(150000);
   const route = '/cms-features-collections/';
   const editor = '/admin/index.html#/collections/edit/pagesEn/cms-features-collections';
   const file = 'src/content/pages/en/cms-features-collections.md';
@@ -84,48 +85,59 @@ test('Features saves separate service, article and news sources with the right r
     { type: 'articles', marker: 'CMS older article', href: '/articles/cms-older/' },
     { type: 'news', marker: 'CMS reference news', href: '/news/cms-detail/' },
   ] as const;
+  const blocks = (['features', 'projects'] as const).flatMap(widget => cases.map(item => ({ widget, ...item })));
 
   async function sourceFor(index: number) {
     await enterEditor(page, editor, page.locator('input[name="title"]'));
     const rows = page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]');
-    await expect(rows).toHaveCount(cases.length);
-    await rows.nth(index).getByText('Content — Features', { exact: true }).click();
+    await expect(rows).toHaveCount(blocks.length);
+    const label = blocks[index].widget === 'features' ? 'Content — Features' : 'Content — Projects / portfolio';
+    await rows.nth(index).getByText(label, { exact: true }).click();
     await page.getByRole('button', { name: 'Data source', exact: true })
       .and(page.locator('button:not([tabindex="-1"])')).click();
     return page.locator('select[name="blocks.' + index + '.source.type"]');
   }
 
-  for (const [index, fixture] of cases.entries()) {
+  for (const [index, fixture] of blocks.entries()) {
     const source = await sourceFor(index);
     await expect(source).toHaveValue('manual');
     await source.selectOption(fixture.type);
     await saveDocument(page);
   }
 
-  for (const [index, fixture] of cases.entries()) {
+  for (const [index, fixture] of blocks.entries()) {
     await expect(await sourceFor(index)).toHaveValue(fixture.type);
   }
   const saved = await readFile(file, 'utf8');
-  expect(Array.from(saved.matchAll(/^      type: (\w+)$/gm), match => match[1])).toEqual(cases.map(item => item.type));
-  for (const fixture of cases) expect(saved).toContain('CMS manual fallback ' + fixture.type);
+  expect(Array.from(saved.matchAll(/^      type: (\w+)$/gm), match => match[1])).toEqual(blocks.map(item => item.type));
+  for (const { type } of cases) {
+    expect(saved).toContain('CMS manual fallback ' + type);
+    expect(saved).toContain('CMS portfolio fallback ' + type);
+  }
 
   await expect.poll(async () => {
     const response = await request.get(route);
     if (!response.ok()) return false;
     const html = await response.text();
-    return cases.every(item => html.includes(item.marker)) && !html.includes('CMS manual fallback');
+    return cases.every(item => html.includes(item.marker)) && !/CMS (manual|portfolio) fallback/.test(html);
   }).toBe(true);
   expect((await page.goto(route, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
-  for (const fixture of cases) {
-    const section = page.locator('#cms-features-' + fixture.type);
+  for (const fixture of blocks) {
+    const section = page.locator('#cms-' + fixture.widget + '-' + fixture.type);
     await expect(section.getByRole('heading', { name: fixture.marker, exact: true })).toBeVisible();
-    await expect(section).not.toContainText(/CMS (?:manual fallback|excluded draft|archived|undated draft|Russian)/i);
+    await expect(section).not.toContainText(/CMS (?:manual fallback|portfolio fallback|excluded draft|archived|undated draft|Russian)/i);
+    const card = section.getByRole('link', { name: new RegExp(fixture.marker) });
     if (fixture.href) {
-      await expect(section.getByRole('link', { name: new RegExp(fixture.marker) })).toHaveAttribute('href', fixture.href);
+      await expect(card).toHaveAttribute('href', fixture.href);
+      if (fixture.widget === 'projects') {
+        // The entire portfolio card is linked, including the resolved display tag.
+        await expect(card.getByRole('heading', { name: fixture.marker })).toBeVisible();
+        if (fixture.type === 'articles') await expect(card.getByText('Test', { exact: true })).toBeVisible();
+      }
       expect((await request.get(fixture.href, { maxRedirects: 0 })).ok()).toBe(true);
     } else {
       await expect(section.getByRole('link')).toHaveCount(0);
     }
   }
-  await expect(page.locator('#cms-features-news a[href^="https://example.invalid/"]')).toHaveCount(0);
+  await expect(page.locator('#cms-features-news, #cms-projects-news').locator('a[href^="https://example.invalid/"]')).toHaveCount(0);
 });

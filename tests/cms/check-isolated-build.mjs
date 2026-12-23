@@ -260,16 +260,25 @@ async function verifyHomeReorderBuild() {
     await readFile(join(workspace.directory, 'tests/fixtures/home/page.ru.md')));
 }
 
-async function verifyFeatureCollectionBuild() {
+async function verifyCardCollectionBuild() {
   const html = await readFile(join(workspace.directory, 'dist/cms-features-collections/index.html'), 'utf8');
-  const sections = Array.from(html.matchAll(/<section\b[^>]*\bid="cms-features-(services|articles|news)"[^>]*>[\s\S]*?<\/section>/g));
-  assert.deepEqual(sections.map(section => section[1]), ['services', 'articles', 'news']);
-  assert.match(sections[0][0], /CMS recovery probe service/);
-  assert.doesNotMatch(sections[0][0], /<a\b/);
-  assert.match(sections[1][0], /href="\/articles\/cms-older\/"/);
-  assert.match(sections[2][0], /href="\/news\/cms-detail\/"/);
-  assert.doesNotMatch(sections[2][0], /href="https:\/\/example\.invalid\//);
-  for (const [markup] of sections) assert.doesNotMatch(markup, /CMS (?:manual fallback|excluded draft|archived|undated draft|Russian)/i);
+  const sections = Array.from(html.matchAll(/<section\b[^>]*\bid="cms-(features|projects)-(services|articles|news)"[^>]*>[\s\S]*?<\/section>/g));
+  const sources = ['services', 'articles', 'news'];
+  assert.deepEqual(sections.map(([, widget, source]) => widget + ':' + source),
+    ['features', 'projects'].flatMap(widget => sources.map(source => widget + ':' + source)));
+  for (const [markup, widget, source] of sections) {
+    assert.doesNotMatch(markup, /CMS (?:manual fallback|portfolio fallback|excluded draft|archived|undated draft|Russian)/i);
+    if (source === 'services') {
+      assert.match(markup, /CMS recovery probe service/);
+      assert.doesNotMatch(markup, /<a\b/);
+    } else if (source === 'articles') {
+      assert.match(markup, /href="\/articles\/cms-older\/"/);
+      if (widget === 'projects') assert.match(markup, /href="\/articles\/cms-older\/"[^>]*>[\s\S]*?>\s*Test\s*<\/li>[\s\S]*?CMS older article[\s\S]*?<\/a>/);
+    } else {
+      assert.match(markup, /href="\/news\/cms-detail\/"/);
+      assert.doesNotMatch(markup, /href="https:\/\/example\.invalid\//);
+    }
+  }
 }
 
 async function verifyFeatureSourceBuild() {
@@ -637,7 +646,7 @@ try {
     await verifyOfferWidgetBuild();
     await verifyOpenersBuild();
     await verifyFeatureSourceBuild();
-    await verifyFeatureCollectionBuild();
+    await verifyCardCollectionBuild();
     const widgetHtml = await readFile(join(workspace.directory, 'dist/cms-widget-settings/index.html'), 'utf8');
     assert.match(widgetHtml, /CMS widget settings hero/);
     assert.match(widgetHtml, /data-spacing="spacious"/);
