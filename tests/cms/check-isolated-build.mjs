@@ -37,8 +37,9 @@ if (editor) {
 const supportPath = 'src/config/support/support.json';
 const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-support-fixture.md');
 const homePreviewPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-home-composition.md');
+const homeReorderPage = 'src/content/pages/en/cms-home-reorder.md';
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...homePreviewPages, ...projectFixturePaths, ...projectCreatedPaths,
+  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -245,6 +246,19 @@ async function verifyOfferWidgetBuild() {
   assert.match(newsletter, /CMS updated signup button/);
 }
 
+async function verifyHomeReorderBuild() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-home-reorder/index.html'), 'utf8');
+  const sections = Array.from(html.matchAll(/<section\b[^>]*\bid="(cms-mixed-[\w-]+)"[^>]*>[\s\S]*?<\/section>/g));
+  assert.deepEqual(sections.map(section => section[1]),
+    ['cms-mixed-projects', 'cms-mixed-categories', 'cms-mixed-publications']);
+  assert.match(sections[0][0], /CMS mixed projects after reorder/);
+  assert.match(sections[0][0], /href="\/projects\/cms-mini\/"/);
+  assert.match(sections[1][0], /href="\/blog\/category\/engineering\/"/);
+  assert.match(sections[2][0], /href="\/articles\/cms-older\/"/);
+  assert.deepEqual(await readFile(join(workspace.directory, homePreviewPages[1])),
+    await readFile(join(workspace.directory, 'tests/fixtures/home/page.ru.md')));
+}
+
 async function verifyFeatureSourceBuild() {
   const html = await readFile(join(workspace.directory, 'dist/cms-features-sources/index.html'), 'utf8');
   const section = html.match(/<section\b[^>]*\bid="cms-features-source"[^>]*>[\s\S]*?<\/section>/)?.[0];
@@ -323,6 +337,7 @@ try {
     await installCmsCollectionFixtures(workspace);
     await installProjectFixtures(workspace);
     await copyFile(join(workspace.directory, 'tests/fixtures/support/support.json'), join(workspace.directory, supportPath));
+    await copyFile(join(workspace.directory, 'tests/fixtures/home/reorder.en.md'), join(workspace.directory, homeReorderPage), constants.COPYFILE_EXCL);
     for (const [index, locale] of ['en', 'ru'].entries()) {
       await copyFile(join(workspace.directory, 'tests/fixtures/support/page.' + locale + '.md'), join(workspace.directory, supportPages[index]), constants.COPYFILE_EXCL);
       await copyFile(join(workspace.directory, 'tests/fixtures/home/page.' + locale + '.md'), join(workspace.directory, homePreviewPages[index]), constants.COPYFILE_EXCL);
@@ -439,10 +454,11 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, homeReorderPage, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
     await npm(['run', 'build']);
+    await verifyHomeReorderBuild();
     const linkProbeHtml = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
     for (const word of ['one', 'two', 'three']) {
       assert.match(linkProbeHtml, new RegExp('<a\\b[^>]*href="https://example\\.invalid/link-' + word + '"[^>]*>CMS saved link ' + word + '</a>'));
