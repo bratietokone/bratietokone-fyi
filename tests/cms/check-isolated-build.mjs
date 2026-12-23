@@ -247,6 +247,16 @@ async function verifyOfferWidgetBuild() {
   assert.match(newsletter, /CMS updated signup button/);
 }
 
+async function verifyRestoredLinkedTaxonomyBuild() {
+  const article = await readFile(join(workspace.directory, 'dist/articles/cms-older/index.html'), 'utf8');
+  assert.match(article, /<span>Engineering<\/span>/);
+  assert.match(article, />Test<\/li>/);
+  for (const route of ['blog/category/engineering', 'blog/tag/test']) {
+    const term = await readFile(join(workspace.directory, 'dist', route, 'index.html'), 'utf8');
+    assert.match(term, /href="\/articles\/cms-older\/"/);
+  }
+}
+
 async function verifySavedVideoBlock() {
   const html = await readFile(join(workspace.directory, 'dist/cms-video-fixture/index.html'), 'utf8');
   assert.match(html, /CMS saved Page Builder video/);
@@ -812,6 +822,7 @@ try {
     assert.match(olderArticle, /youtube-nocookie\.com\/embed\/ExampleID01\?start=42/);
     assert.doesNotMatch(olderArticle, /<iframe\b|<img\b[^>]*ytimg/);
     await verifySavedVideoBlock();
+    await verifyRestoredLinkedTaxonomyBuild();
     assert.match(olderArticle, /data-publication-attachments/);
     assert.match(olderArticle, /href="\/downloads\/cms-fixture\/config\.toml"/);
     assert.match(olderArticle, /download="config\.toml"/);
