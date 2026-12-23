@@ -262,10 +262,10 @@ async function verifyHomeReorderBuild() {
 
 async function verifyCardCollectionBuild() {
   const html = await readFile(join(workspace.directory, 'dist/cms-features-collections/index.html'), 'utf8');
-  const sections = Array.from(html.matchAll(/<section\b[^>]*\bid="cms-(features|projects)-(services|articles|news)"[^>]*>[\s\S]*?<\/section>/g));
+  const sections = Array.from(html.matchAll(/<section\b[^>]*\bid="cms-(features|projects)-(services|articles|news|projects)"[^>]*>[\s\S]*?<\/section>/g));
   const sources = ['services', 'articles', 'news'];
   assert.deepEqual(sections.map(([, widget, source]) => widget + ':' + source),
-    ['features', 'projects'].flatMap(widget => sources.map(source => widget + ':' + source)));
+    [...['features', 'projects'].flatMap(widget => sources.map(source => widget + ':' + source)), 'features:projects']);
   for (const [markup, widget, source] of sections) {
     assert.doesNotMatch(markup, /CMS (?:manual fallback|portfolio fallback|excluded draft|archived|undated draft|Russian)/i);
     if (source === 'services') {
@@ -274,6 +274,10 @@ async function verifyCardCollectionBuild() {
     } else if (source === 'articles') {
       assert.match(markup, /href="\/articles\/cms-older\/"/);
       if (widget === 'projects') assert.match(markup, /href="\/articles\/cms-older\/"[^>]*>[\s\S]*?>\s*Test\s*<\/li>[\s\S]*?CMS older article[\s\S]*?<\/a>/);
+    } else if (source === 'projects') {
+      assert.match(markup, /href="\/projects\/cms-mini\/"/);
+      assert.match(markup, /href="https:\/\/example\.invalid\/cms-legacy-project"/);
+      assert.doesNotMatch(markup, /cms-mini-fallback|CMS draft mini-site|Русский мини-сайт/);
     } else {
       assert.match(markup, /href="\/news\/cms-detail\/"/);
       assert.doesNotMatch(markup, /href="https:\/\/example\.invalid\//);

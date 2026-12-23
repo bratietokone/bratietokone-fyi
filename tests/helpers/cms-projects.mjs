@@ -20,7 +20,9 @@ function child(locale, file, owner, path, title, extra = []) {
     ...extra, '---', '', 'Synthetic child body.', '',
   ].join('\n'));
 }
-project('en', 'cms-mini', 'CMS mini-site');
+project('en', 'cms-mini', 'CMS mini-site', false, [
+  'links:', '  website: https://example.invalid/cms-mini-fallback',
+]);
 project('ru', 'cms-russian-mini', 'Русский мини-сайт', false, [
   'releaseSettings:', '  repository: example/cms-tool', '  showVersion: true',
 ]);

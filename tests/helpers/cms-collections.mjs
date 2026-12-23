@@ -111,7 +111,8 @@ for (const type of types) {
     record(type, 'cms-created', 'CMS Russian ' + singular[type], { featured: true, locale: 'ru' }));
 }
 fixtures.set('src/content/projects/en/cms-regular.md',
-  record('projects', 'cms-regular', 'CMS regular project'));
+  record('projects', 'cms-regular', 'CMS regular project')
+    .replace('\n---\n', '\nlinks:\n  website: https://example.invalid/cms-legacy-project\n---\n'));
 fixtures.set('src/content/articles/en/cms-older.md',
   record('articles', 'cms-older', 'CMS older article') + [
     '', '### CMS nested heading', '', 'A technical example.', '', '## CMS second section', '',

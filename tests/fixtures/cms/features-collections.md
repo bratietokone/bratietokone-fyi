@@ -66,4 +66,15 @@ blocks:
       - title: CMS portfolio fallback news
         description: Synthetic manual portfolio item.
         href: /about/
+  - _template: features
+    id: cms-features-projects
+    title: CMS collection projects
+    preset: cards
+    source:
+      type: manual
+      limit: 24
+    featureItems:
+      - title: CMS manual fallback projects
+        description: Synthetic manual feature.
+        href: /about/
 ---

@@ -75,7 +75,7 @@ test('Features can switch to blog categories and back without losing manual card
   await expectManualCards();
 });
 
-test('Features and Projects save service, article and news sources with the right reader links', async ({ page, request }) => {
+test('Features and Projects save collection sources with the right reader links', async ({ page, request }) => {
   test.setTimeout(150000);
   const route = '/cms-features-collections/';
   const editor = '/admin/index.html#/collections/edit/pagesEn/cms-features-collections';
@@ -85,7 +85,10 @@ test('Features and Projects save service, article and news sources with the righ
     { type: 'articles', marker: 'CMS older article', href: '/articles/cms-older/' },
     { type: 'news', marker: 'CMS reference news', href: '/news/cms-detail/' },
   ] as const;
-  const blocks = (['features', 'projects'] as const).flatMap(widget => cases.map(item => ({ widget, ...item })));
+  const projectSource = {
+    widget: 'features', type: 'projects', marker: 'CMS regular project', href: 'https://example.invalid/cms-legacy-project',
+  } as const;
+  const blocks = [...(['features', 'projects'] as const).flatMap(widget => cases.map(item => ({ widget, ...item }))), projectSource];
 
   async function sourceFor(index: number) {
     await enterEditor(page, editor, page.locator('input[name="title"]'));
@@ -115,11 +118,13 @@ test('Features and Projects save service, article and news sources with the righ
     expect(saved).toContain('CMS portfolio fallback ' + type);
   }
 
+  expect(saved).toContain('CMS manual fallback projects');
+
   await expect.poll(async () => {
     const response = await request.get(route);
     if (!response.ok()) return false;
     const html = await response.text();
-    return cases.every(item => html.includes(item.marker)) && !/CMS (manual|portfolio) fallback/.test(html);
+    return blocks.every(item => html.includes(item.marker)) && !/CMS (manual|portfolio) fallback/.test(html);
   }).toBe(true);
   expect((await page.goto(route, { waitUntil: 'domcontentloaded' }))?.ok()).toBe(true);
   for (const fixture of blocks) {
@@ -134,10 +139,15 @@ test('Features and Projects save service, article and news sources with the righ
         await expect(card.getByRole('heading', { name: fixture.marker })).toBeVisible();
         if (fixture.type === 'articles') await expect(card.getByText('Test', { exact: true })).toBeVisible();
       }
-      expect((await request.get(fixture.href, { maxRedirects: 0 })).ok()).toBe(true);
+      if (fixture.href.startsWith('/')) expect((await request.get(fixture.href, { maxRedirects: 0 })).ok()).toBe(true);
     } else {
       await expect(section.getByRole('link')).toHaveCount(0);
     }
   }
+  const projectSection = page.locator('#cms-features-projects');
+  await expect(projectSection.getByRole('link', { name: /CMS mini-site/ })).toHaveAttribute('href', '/projects/cms-mini/');
+  expect((await request.get('/projects/cms-mini/', { maxRedirects: 0 })).ok()).toBe(true);
+  await expect(projectSection.locator('a[href="https://example.invalid/cms-mini-fallback"]')).toHaveCount(0);
+  await expect(projectSection).not.toContainText(/CMS draft mini-site|Русский мини-сайт/);
   await expect(page.locator('#cms-features-news, #cms-projects-news').locator('a[href^="https://example.invalid/"]')).toHaveCount(0);
 });
