@@ -77,6 +77,52 @@ test('Primary and Page Builder YouTube videos load only on explicit visitor acti
   await expectPlayer(article, 'ExampleID01', 42, 'CMS saved primary video');
   await expect(page.locator('[data-primary-video]')).toContainText('CMS saved video description');
   await expectPlayer('/cms-video-fixture/', 'ExampleID02', 65, 'CMS recorded stream');
+  const videoFile = 'src/content/pages/en/cms-video-fixture.md';
+  const videoOriginal = await readFile(videoFile, 'utf8');
+  const videoPath = '/cms-video-fixture/';
+  const videoEditor = '/admin/index.html#/collections/edit/pagesEn/cms-video-fixture';
+  const videoField = (field: string) => page.locator('[name="blocks.0.' + field + '"]');
+  async function openVideoBlock() {
+    await enterEditor(page, videoEditor, title);
+    await page.locator('[data-test="list-blocks"] [aria-roledescription="sortable"]')
+      .first().getByText('Content — Video', { exact: true }).click();
+    await expect(videoField('youtube')).toBeVisible();
+  }
+  await openVideoBlock();
+  const youtube = videoField('youtube');
+  await youtube.fill('invalid-video-url');
+  await youtube.blur();
+  await expect(page.getByText('Enter a valid HTTPS YouTube URL or ID.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  expect(await readFile(videoFile, 'utf8')).toBe(videoOriginal);
+
+  const revisedUrl = 'https://youtu.be/ExampleID06?t=90';
+  const revisedTitle = 'CMS saved Page Builder video';
+  const revisedCaption = 'CMS saved block caption';
+  await youtube.fill(revisedUrl);
+  // Zero is explicit: it cancels the 90-second hint in the URL.
+  await videoField('startAt').fill('0');
+  await videoField('videoTitle').fill(revisedTitle);
+  await videoField('caption').fill(revisedCaption);
+  await videoField('videoLanguage').fill('Finnish');
+  await saveDocument(page);
+  const saved = await readFile(videoFile, 'utf8');
+  expect(saved).toMatch(/^    startAt: 0$/m);
+  // Tina can reorder YAML keys on the first save. Verify the neighbor's
+  // source and disabled state rather than a particular key order.
+  const neighbor = saved.split(/^  - /m)[2];
+  expect(neighbor).toContain('_template: video');
+  expect(neighbor).toMatch(/^ *enabled: false$/m);
+  expect(neighbor).toMatch(/^ *youtube: ExampleID03$/m);
+
+  await openVideoBlock();
+  for (const [field, value] of Object.entries({
+    youtube: revisedUrl, startAt: '0', videoTitle: revisedTitle, caption: revisedCaption, videoLanguage: 'Finnish',
+  })) await expect(videoField(field)).toHaveValue(value);
+  await expect.poll(async () => (await request.get(videoPath)).text()).toContain(revisedTitle);
+  await expectPlayer(videoPath, 'ExampleID06', 0, revisedTitle);
+  await expect(page.locator('[data-youtube-player]')).toContainText(revisedCaption);
+  await expect(page.locator('[data-youtube-player]')).toContainText('Finnish');
   await expectPlayer('/news/cms-detail/', 'ExampleID04', 0, 'CMS news video');
   await show('/ru/articles/cms-created/');
   await expect(page.locator('[data-youtube-player]')).toHaveCount(0);

@@ -247,6 +247,16 @@ async function verifyOfferWidgetBuild() {
   assert.match(newsletter, /CMS updated signup button/);
 }
 
+async function verifySavedVideoBlock() {
+  const html = await readFile(join(workspace.directory, 'dist/cms-video-fixture/index.html'), 'utf8');
+  assert.match(html, /CMS saved Page Builder video/);
+  assert.match(html, /CMS saved block caption/);
+  assert.match(html, /Finnish/);
+  assert.match(html, /data-video-src="https:\/\/www\.youtube-nocookie\.com\/embed\/ExampleID06\?autoplay=0"/);
+  assert.match(html, /href="https:\/\/www\.youtube\.com\/watch\?v=ExampleID06"/);
+  assert.doesNotMatch(html, /<iframe\b|ExampleID02|ExampleID03/);
+}
+
 async function verifyHomeReorderBuild() {
   const html = await readFile(join(workspace.directory, 'dist/cms-home-reorder/index.html'), 'utf8');
   const sections = Array.from(html.matchAll(/<section\b[^>]*\bid="(cms-mixed-[\w-]+)"[^>]*>[\s\S]*?<\/section>/g));
@@ -482,7 +492,7 @@ try {
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
-        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, homeReorderPage, 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
+        siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, homeReorderPage, 'src/content/pages/en/cms-video-fixture.md', 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
         '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
     await npm(['run', 'build']);
@@ -801,10 +811,7 @@ try {
     assert.match(olderArticle, /CMS saved primary video/);
     assert.match(olderArticle, /youtube-nocookie\.com\/embed\/ExampleID01\?start=42/);
     assert.doesNotMatch(olderArticle, /<iframe\b|<img\b[^>]*ytimg/);
-    const videoPage = await readFile(join(workspace.directory, 'dist/cms-video-fixture/index.html'), 'utf8');
-    assert.match(videoPage, /CMS recorded stream/);
-    assert.match(videoPage, /youtube-nocookie\.com\/embed\/ExampleID02\?start=65/);
-    assert.doesNotMatch(videoPage, /<iframe\b|ExampleID03/);
+    await verifySavedVideoBlock();
     assert.match(olderArticle, /data-publication-attachments/);
     assert.match(olderArticle, /href="\/downloads\/cms-fixture\/config\.toml"/);
     assert.match(olderArticle, /download="config\.toml"/);
