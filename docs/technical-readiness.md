@@ -288,6 +288,13 @@ draft, then restores the same localized link and direct archive route. Neither
 state lists the article in the active Blog or RSS. The original source is
 restored byte-for-byte; the news files and publication date stay unchanged.
 
+**Authored section links.** The current public link sweep checks response
+status, not fragment targets. In the isolated content, a browser with
+JavaScript disabled clicks a Markdown link within an article and another
+from a news item to the same article section. Both must land on the rendered
+heading, not just an HTTP 200 URL. A fresh static build must contain both
+links and the target heading. This does not yet check every published anchor.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.

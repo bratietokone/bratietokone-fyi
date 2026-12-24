@@ -925,6 +925,9 @@ try {
     assert.match(savedReadingSource, /^showToc: true$/m);
     assert.match(savedReadingSource, /CMS added article note/);
     const newsReading = await readFile(join(workspace.directory, 'dist/news/cms-detail/index.html'), 'utf8');
+    assert.match(olderArticle, /<h3\b[^>]*\bid="cms-nested-heading"[^>]*>\s*CMS nested heading/);
+    assert.match(olderArticle, /href="#cms-nested-heading">CMS jump to this article section<\/a>/);
+    assert.match(newsReading, /href="\/articles\/cms-older\/#cms-nested-heading">CMS jump from news to the article section<\/a>/);
     assert.match(newsReading, /CMS news Markdown body/);
     assert.match(newsReading, /CMS news supplemental content/);
     assert.match(newsReading, /CMS news attachment/);
