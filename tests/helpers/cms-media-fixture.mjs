@@ -6,3 +6,9 @@ export const mediaBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABgAAAAMCAIAAAD3U
 
 export const replacementName = 'hero-infrastructure_dark.png';
 export const replacementUrl = '/images/' + replacementName;
+
+export const recoveryMediaName = 'cms-media-recovery.png';
+export const recoveryMediaUrl = '/images/' + recoveryMediaName;
+export const recoveryMediaPath = 'public' + recoveryMediaUrl;
+export const recoveryNewsPath = 'src/content/news/en/cms-media-recovery.md';
+export const recoveryNewsUrl = '/news/cms-media-recovery/';

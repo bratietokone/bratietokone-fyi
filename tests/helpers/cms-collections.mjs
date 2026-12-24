@@ -1,5 +1,6 @@
 import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
+import { mediaBytes, recoveryMediaPath, recoveryMediaUrl, recoveryNewsPath as mediaRecoveryNewsPath } from './cms-media-fixture.mjs';
 
 export const collectionPagePaths = Object.freeze({
   en: 'src/content/pages/en/cms-collection-sources.md',
@@ -321,6 +322,15 @@ fixtures.set('src/content/series/en/cms-hidden-series.md', [
   '  - publication: src/content/news/en/cms-archived.md',
   '---', '',
 ].join('\n'));
+// Keep the media recovery document out of active listings and track the
+// asset in the disposable Git baseline so a path-only restore is possible.
+fixtures.set(recoveryMediaPath, mediaBytes);
+fixtures.set(mediaRecoveryNewsPath, [
+  '---', 'title: CMS media recovery news', 'translationKey: cms-media-recovery',
+  'editorialState: archived', 'publishedAt: 2024-06-01T00:00:00.000Z',
+  'image: ' + recoveryMediaUrl, '---', '', 'Synthetic media recovery content.', '',
+].join('\n'));
+
 export const seriesCreatedPath = 'src/content/series/en/cms-series.md';
 export const collectionFixturePaths = Object.freeze([...fixtures.keys()]);
 

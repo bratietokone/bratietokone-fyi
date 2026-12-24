@@ -320,6 +320,17 @@ the original PNG. The news source and both image files are unchanged.
 This checks document-level replacement, not renaming, overwriting or
 deleting a shared file, or handling large assets.
 
+**Remove and restore a referenced image.** In the isolated local Media
+Manager, cancel deletion once, then confirm deletion of a separate
+tracked PNG referenced by a synthetic archived news item. The image
+returns 404, but the news still renders and retains its unchanged
+reference. Restoring only the PNG from the disposable Git baseline
+recovers the library entry, preview and fresh static output. Do not rely
+on the native delete prompt to identify references. Find usages before
+deleting a file, replace or remove those references intentionally, and
+keep a Git snapshot so the exact file can be recovered. The test does
+not change deletion policy.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.

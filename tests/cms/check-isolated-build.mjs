@@ -11,7 +11,7 @@ import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths, releaseBuilderFile, releaseBuilderSlug } from '../helpers/cms-projects.mjs';
 
-import { mediaBytes, mediaPath, mediaUrl, replacementUrl } from '../helpers/cms-media-fixture.mjs';
+import { mediaBytes, mediaPath, mediaUrl, recoveryMediaUrl, recoveryNewsUrl, replacementUrl } from '../helpers/cms-media-fixture.mjs';
 import { newsReferencePaths, verifyNewsReferenceBuild } from '../helpers/cms-news-references.mjs';
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -611,6 +611,10 @@ try {
       assert.ok(detail.includes('src="' + current + '"'), 'Missing saved image in ' + route);
       assert.ok(!detail.includes('src="' + previous + '"'), 'Unexpected other publication image in ' + route);
     }
+    assert.deepEqual(await readFile(join(workspace.directory, 'dist', recoveryMediaUrl.slice(1))), mediaBytes,
+      'Static build must contain the byte-exact restored image');
+    const recoveredMediaNews = await readFile(join(workspace.directory, 'dist', recoveryNewsUrl.slice(1), 'index.html'), 'utf8');
+    assert.ok(recoveredMediaNews.includes('src="' + recoveryMediaUrl + '"'), 'Missing restored image reference');
     const linkProbeHtml = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
     for (const word of ['one', 'two', 'three']) {
       assert.match(linkProbeHtml, new RegExp('<a\\b[^>]*href="https://example\\.invalid/link-' + word + '"[^>]*>CMS saved link ' + word + '</a>'));
