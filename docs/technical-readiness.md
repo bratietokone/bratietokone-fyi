@@ -311,8 +311,14 @@ again. Both saved documents use the same path under `/images/`, both
 preview pages load the actual image, and a fresh static build preserves
 the exact bytes and both references. The source checkout and the fixed
 visual fixture remain untouched. Cover images are decorative; the inline
-rich-text image test separately checks authored alt text. This does not
-test renaming, replacement, deletion or large assets.
+rich-text image test separately checks authored alt text.
+
+**Replace a selected image without affecting reuse.** Select a different
+existing file for the article cover, save and reopen the editor. The live
+and freshly built article use only the replacement; the news still uses
+the original PNG. The news source and both image files are unchanged.
+This checks document-level replacement, not renaming, overwriting or
+deleting a shared file, or handling large assets.
 
 ## Execution order and acceptance
 

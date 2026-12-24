@@ -11,7 +11,7 @@ import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths, releaseBuilderFile, releaseBuilderSlug } from '../helpers/cms-projects.mjs';
 
-import { mediaBytes, mediaPath, mediaUrl } from '../helpers/cms-media-fixture.mjs';
+import { mediaBytes, mediaPath, mediaUrl, replacementUrl } from '../helpers/cms-media-fixture.mjs';
 import { newsReferencePaths, verifyNewsReferenceBuild } from '../helpers/cms-news-references.mjs';
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -601,9 +601,15 @@ try {
     await verifyHomeReorderBuild();
     assert.deepEqual(await readFile(join(workspace.directory, 'dist', mediaUrl.slice(1))), mediaBytes,
       'Static build must copy the uploaded file without changing its bytes');
-    for (const route of ['articles/cms-older', 'news/cms-detail']) {
+    assert.deepEqual(await readFile(join(workspace.directory, 'dist', replacementUrl.slice(1))),
+      await readFile(join(workspace.directory, 'public', replacementUrl.slice(1))));
+    for (const [route, current, previous] of [
+      ['articles/cms-older', replacementUrl, mediaUrl],
+      ['news/cms-detail', mediaUrl, replacementUrl],
+    ]) {
       const detail = await readFile(join(workspace.directory, 'dist', route, 'index.html'), 'utf8');
-      assert.ok(detail.includes('src="' + mediaUrl + '"'), 'Missing shared uploaded image in ' + route);
+      assert.ok(detail.includes('src="' + current + '"'), 'Missing saved image in ' + route);
+      assert.ok(!detail.includes('src="' + previous + '"'), 'Unexpected other publication image in ' + route);
     }
     const linkProbeHtml = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
     for (const word of ['one', 'two', 'three']) {
