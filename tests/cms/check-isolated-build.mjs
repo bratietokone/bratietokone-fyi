@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { access, copyFile, mkdir, mkdtemp, readFile, stat } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, installCmsLocaleFixtures, commitWorkspaceBaseline,
@@ -39,8 +39,13 @@ const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + 
 const homePreviewPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-home-composition.md');
 const homeReorderPage = 'src/content/pages/en/cms-home-reorder.md';
 const homeNarrowPage = 'src/content/pages/en/cms-home-narrow.md';
+const reservedBlogPage = 'src/content/pages/en/blog.md';
+const reservedBlogFixture = draft => [
+  '---', 'title: CMS reserved slug probe', 'translationKey: cms-reserved-slug-probe',
+  'draft: ' + draft, '---', '', 'Synthetic ordinary page.', '',
+].join('\n');
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, ...projectFixturePaths, ...projectCreatedPaths,
+  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -247,6 +252,38 @@ async function verifyOfferWidgetBuild() {
   assert.match(newsletter, /CMS updated signup button/);
 }
 
+async function verifyReservedPageBuild() {
+  // Run after the editor and visual checks. Astro's build cache can retain
+  // entries from a failed build; never feed this fixture into another check.
+  const before = contentStatus(workspace.directory);
+  const file = join(workspace.directory, reservedBlogPage);
+  const draftOut = join(workspace.root, 'reserved-route-draft');
+  const failedOut = join(workspace.root, 'reserved-route-published');
+  const astro = join(workspace.directory, 'node_modules', '.bin', 'astro');
+  const args = ['build', '--outDir'];
+  console.log('[cms] Checking the reserved Blog route in a separate build output');
+  await writeFile(file, reservedBlogFixture(true), { flag: 'wx' });
+  try {
+    await group.run(astro, [...args, draftOut], { ASTRO_TELEMETRY_DISABLED: '1' });
+    assert.doesNotMatch(await readFile(join(draftOut, 'blog/index.html'), 'utf8'), /CMS reserved slug probe/);
+    await writeFile(file, reservedBlogFixture(false));
+    assert.throws(() => execFileSync(astro, [...args, failedOut], {
+      cwd: workspace.directory, env: { ...workspace.env, ASTRO_TELEMETRY_DISABLED: '1' },
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000,
+    }), error => {
+      assert.ifError(error.code);
+      assert.equal(error.status, 1, 'Expected a controlled build failure');
+      assert.match((error.stdout ?? '') + (error.stderr ?? ''), /Reserved page route "en\/blog": choose a different slug/);
+      return true;
+    });
+    await assert.rejects(stat(join(failedOut, 'blog/index.html')), { code: 'ENOENT' });
+  } finally {
+    await unlink(file);
+    assert.equal(contentStatus(workspace.directory), before, 'The reserved-route test must leave no content edits');
+  }
+  console.log('[cms] Draft leaves Blog intact; the published collision is rejected');
+}
+
 async function verifyRestoredLinkedTaxonomyBuild() {
   const article = await readFile(join(workspace.directory, 'dist/articles/cms-older/index.html'), 'utf8');
   assert.match(article, /<span>Engineering<\/span>/);
@@ -362,6 +399,7 @@ async function verifyRestartedTheme() {
 }
 
 let originalStatus;
+let phase = 'isolated setup and initial build';
 try {
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
@@ -448,6 +486,7 @@ try {
   console.log('[cms] Isolated Tina build and synthetic page rendering verified');
 
   if (editor) {
+    phase = 'Tina browser checks';
     const stopServers = await startCmsServers(workspace, group);
     try {
       // Preserve diagnostics outside the disposable checkout. All browser
@@ -481,6 +520,7 @@ try {
     }
   }
   if (editor && !linkProbe) {
+    phase = 'Tina restart and saved-state static checks';
     // At this point both original processes are stopped. Start fresh instances
     // and require both the restarted Tina index and Astro output to reflect
     // the saved document, not the initial fixture or stale in-memory state.
@@ -862,8 +902,21 @@ try {
     const ruNewsDetail = await readFile(join(workspace.directory, 'dist/ru/news/cms-created/index.html'), 'utf8');
     assert.match(ruNewsDetail, /href="\/ru\/articles\/cms-created\/"/);
     console.log('[cms] Saved Markdown, site, theme, logo, locale, collection sources, publication details and fresh static build verified');
-    if (visual) await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
+    if (visual) {
+      phase = 'fixed-content functional and visual regression';
+      await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
+    }
+    phase = 'reserved Blog route build';
+    await verifyReservedPageBuild();
   }
+} catch (error) {
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    // Surface the failing phase even when the job logs require sign-in.
+    // Avoid exposing assertion values or the child process environment.
+    const location = error?.stack?.match(/check-isolated-build\.mjs:\d+:\d+/)?.[0];
+    console.error('::error title=Isolated CMS checks::' + phase + (location ? ' (' + location + ')' : ''));
+  }
+  throw error;
 } finally {
   try {
     await group.cleanup();
