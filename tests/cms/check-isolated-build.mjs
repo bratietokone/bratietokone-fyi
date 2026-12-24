@@ -956,15 +956,16 @@ try {
     const ruNewsDetail = await readFile(join(workspace.directory, 'dist/ru/news/cms-created/index.html'), 'utf8');
     assert.match(ruNewsDetail, /href="\/ru\/articles\/cms-created\/"/);
     console.log('[cms] Saved Markdown, site, theme, logo, locale, collection sources, publication details and fresh static build verified');
-    if (visual) {
-      phase = 'fixed-content functional and visual regression';
-      await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
-    }
+    // The fixed visual fixture replaces content and disables Russian.
     phase = 'news article reference build';
     const beforeReferenceProbe = contentStatus(workspace.directory);
     await verifyNewsReferenceBuild(workspace, group);
     assert.equal(contentStatus(workspace.directory), beforeReferenceProbe, 'The reference probe must leave no content edits');
     console.log('[cms] News links resolve unique same-language keys and omit ambiguous or other-language targets');
+    if (visual) {
+      phase = 'fixed-content functional and visual regression';
+      await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
+    }
     phase = 'reserved Blog route build';
     await verifyReservedPageBuild();
     phase = 'duplicate project page route build';
