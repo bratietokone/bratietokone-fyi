@@ -273,6 +273,13 @@ then repeat the search before deleting the term. Take a Git snapshot
 before deletion; restoring a referenced term requires the affected
 publication files from the same snapshot as well.
 
+**News links to articles.** On a disposable bilingual checkout, a native
+Tina save changes an article referenced by a news item from published to draft
+and then archived. The live preview drops the link and returns 404 for the
+draft, then restores the same localized link and direct archive route. Neither
+state lists the article in the active Blog or RSS. The original source is
+restored byte-for-byte; the news files and publication date stay unchanged.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
