@@ -288,6 +288,13 @@ draft, then restores the same localized link and direct archive route. Neither
 state lists the article in the active Blog or RSS. The original source is
 restored byte-for-byte; the news files and publication date stay unchanged.
 
+**News reference resolution.** A separate bilingual static build verifies
+that an unchanged article translation key resolves when the article
+filename differs from the reference. Two published articles with the same key in the news item's
+locale make the key ambiguous; a published article available only in the other
+locale is not a fallback. In both cases the news remains readable and omits the
+article button. This checks rendered links, not a Tina warning or redirect.
+
 **Authored section links.** The current public link sweep checks response
 status, not fragment targets. In the isolated content, a browser with
 JavaScript disabled clicks a Markdown link within an article and another

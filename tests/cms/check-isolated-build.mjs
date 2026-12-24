@@ -11,6 +11,7 @@ import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths, releaseBuilderFile, releaseBuilderSlug } from '../helpers/cms-projects.mjs';
 
+import { newsReferencePaths, verifyNewsReferenceBuild } from '../helpers/cms-news-references.mjs';
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -50,7 +51,7 @@ const duplicateProjectPaths = [
   'src/content/project-pages/en/cms-route-alternate.md',
 ];
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...projectFixturePaths, ...projectCreatedPaths,
+  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...newsReferencePaths, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -959,6 +960,11 @@ try {
       phase = 'fixed-content functional and visual regression';
       await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
     }
+    phase = 'news article reference build';
+    const beforeReferenceProbe = contentStatus(workspace.directory);
+    await verifyNewsReferenceBuild(workspace, group);
+    assert.equal(contentStatus(workspace.directory), beforeReferenceProbe, 'The reference probe must leave no content edits');
+    console.log('[cms] News links resolve unique same-language keys and omit ambiguous or other-language targets');
     phase = 'reserved Blog route build';
     await verifyReservedPageBuild();
     phase = 'duplicate project page route build';
