@@ -273,6 +273,14 @@ then repeat the search before deleting the term. Take a Git snapshot
 before deletion; restoring a referenced term requires the affected
 publication files from the same snapshot as well.
 
+**Duplicate mini-site page address.** A real Astro build serves the published
+guide and omits a second document that is a draft with a distinct configured
+path. Setting both documents to the same project and path fails with
+`Duplicate project page route: cms-route-probe/guide` whether the second
+document is a draft or published. Different filenames and translation keys
+do not disambiguate the route. Choose a unique path even for a draft. No
+replacement page is emitted, and the fixtures are removed after the check.
+
 **News links to articles.** On a disposable bilingual checkout, a native
 Tina save changes an article referenced by a news item from published to draft
 and then archived. The live preview drops the link and returns 404 for the

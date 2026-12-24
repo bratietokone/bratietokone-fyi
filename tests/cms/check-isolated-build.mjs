@@ -44,8 +44,13 @@ const reservedBlogFixture = draft => [
   '---', 'title: CMS reserved slug probe', 'translationKey: cms-reserved-slug-probe',
   'draft: ' + draft, '---', '', 'Synthetic ordinary page.', '',
 ].join('\n');
+const duplicateProjectPaths = [
+  'src/content/projects/en/cms-route-probe.md',
+  'src/content/project-pages/en/cms-route-original.md',
+  'src/content/project-pages/en/cms-route-alternate.md',
+];
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...projectFixturePaths, ...projectCreatedPaths,
+  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -252,6 +257,18 @@ async function verifyOfferWidgetBuild() {
   assert.match(newsletter, /CMS updated signup button/);
 }
 
+function assertRejectedAstroBuild(astro, outDir, diagnostic) {
+  assert.throws(() => execFileSync(astro, ['build', '--outDir', outDir], {
+    cwd: workspace.directory, env: { ...workspace.env, ASTRO_TELEMETRY_DISABLED: '1' },
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000,
+  }), error => {
+    assert.ifError(error.code);
+    assert.equal(error.status, 1, 'Expected a controlled build failure');
+    assert.match((error.stdout ?? '') + (error.stderr ?? ''), diagnostic);
+    return true;
+  });
+}
+
 async function verifyReservedPageBuild() {
   // Run after the editor and visual checks. Astro's build cache can retain
   // entries from a failed build; never feed this fixture into another check.
@@ -267,21 +284,54 @@ async function verifyReservedPageBuild() {
     await group.run(astro, [...args, draftOut], { ASTRO_TELEMETRY_DISABLED: '1' });
     assert.doesNotMatch(await readFile(join(draftOut, 'blog/index.html'), 'utf8'), /CMS reserved slug probe/);
     await writeFile(file, reservedBlogFixture(false));
-    assert.throws(() => execFileSync(astro, [...args, failedOut], {
-      cwd: workspace.directory, env: { ...workspace.env, ASTRO_TELEMETRY_DISABLED: '1' },
-      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000,
-    }), error => {
-      assert.ifError(error.code);
-      assert.equal(error.status, 1, 'Expected a controlled build failure');
-      assert.match((error.stdout ?? '') + (error.stderr ?? ''), /Reserved page route "en\/blog": choose a different slug/);
-      return true;
-    });
+    assertRejectedAstroBuild(astro, failedOut, /Reserved page route "en\/blog": choose a different slug/);
     await assert.rejects(stat(join(failedOut, 'blog/index.html')), { code: 'ENOENT' });
   } finally {
     await unlink(file);
     assert.equal(contentStatus(workspace.directory), before, 'The reserved-route test must leave no content edits');
   }
   console.log('[cms] Draft leaves Blog intact; the published collision is rejected');
+}
+
+async function verifyDuplicateProjectPageBuild() {
+  const before = contentStatus(workspace.directory);
+  const astro = join(workspace.directory, 'node_modules', '.bin', 'astro');
+  const draftOut = join(workspace.root, 'project-route-draft');
+  const output = 'projects/cms-route-probe/guide/index.html';
+  const [owner, original, duplicate] = duplicateProjectPaths.map(path => join(workspace.directory, path));
+  const ownerFixture = ['---', 'title: CMS route probe', 'translationKey: cms-route-probe',
+    'draft: false', 'status: active', 'miniSite: true', '---', ''].join('\n');
+  const child = (key, title, path, draft) => ['---', 'title: ' + title, 'translationKey: ' + key,
+    'project: cms-route-probe', 'path: ' + path, 'draft: ' + draft, '---', '', 'Synthetic guide.', ''].join('\n');
+  const alternate = (path, draft) => child('cms-route-alternate', 'CMS alternate guide', path, draft);
+  const created = [];
+  try {
+    for (const [file, contents] of [
+      [owner, ownerFixture],
+      [original, child('cms-route-original', 'CMS original guide', 'guide', false)],
+      [duplicate, alternate('alternate', true)],
+    ]) {
+      await writeFile(file, contents, { flag: 'wx' });
+      created.push(file);
+    }
+    await group.run(astro, ['build', '--outDir', draftOut], { ASTRO_TELEMETRY_DISABLED: '1' });
+    const html = await readFile(join(draftOut, output), 'utf8');
+    assert.match(html, /CMS original guide/);
+    assert.doesNotMatch(html, /CMS alternate guide/);
+
+    await assert.rejects(stat(join(draftOut, 'projects/cms-route-probe/alternate/index.html')), { code: 'ENOENT' });
+    // Draft project pages reserve their configured path too.
+    for (const draft of [true, false]) {
+      await writeFile(duplicate, alternate('guide', draft));
+      const failedOut = join(workspace.root, draft ? 'project-route-collision-draft' : 'project-route-collision-published');
+      assertRejectedAstroBuild(astro, failedOut, /Duplicate project page route: cms-route-probe\/guide/);
+      await assert.rejects(stat(join(failedOut, output)), { code: 'ENOENT' });
+    }
+  } finally {
+    await Promise.all(created.map(file => unlink(file)));
+    assert.equal(contentStatus(workspace.directory), before, 'The project route probe must leave no content edits');
+  }
+  console.log('[cms] A distinct draft path is safe; duplicate paths are rejected even for a draft');
 }
 
 async function verifyRestoredLinkedTaxonomyBuild() {
@@ -908,6 +958,8 @@ try {
     }
     phase = 'reserved Blog route build';
     await verifyReservedPageBuild();
+    phase = 'duplicate project page route build';
+    await verifyDuplicateProjectPageBuild();
   }
 } catch (error) {
   if (process.env.GITHUB_ACTIONS === 'true') {
