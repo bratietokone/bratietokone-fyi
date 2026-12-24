@@ -251,9 +251,10 @@ deliberately removed or reassigned. Pre-delete feedback remains open.
 **Reserved ordinary page path.** A synthetic ordinary page named `blog.md`
 is excluded while it is a draft. Publishing it makes the real Astro
 build fail with `Reserved page route "en/blog": choose a different slug`,
-rather than overwriting the application Blog route. The fixture is removed
-before the other editor and final build checks. The public route policy
-is unchanged.
+rather than overwriting the application Blog route. The probe runs after
+editor and visual checks, uses separate build outputs outside the disposable
+source tree, and restores the content state on exit. The public route
+policy is unchanged.
 
 **Before deleting a term.** The current local Tina configuration has no
 supported per-document pre-delete veto. Tina's [collection action setting](https://tina.io/docs/reference/collections)

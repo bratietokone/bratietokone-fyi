@@ -253,28 +253,35 @@ async function verifyOfferWidgetBuild() {
 }
 
 async function verifyReservedPageBuild() {
+  // Run after the editor and visual checks. Astro's build cache can retain
+  // entries from a failed build; never feed this fixture into another check.
+  const before = contentStatus(workspace.directory);
   const file = join(workspace.directory, reservedBlogPage);
-  const draft = reservedBlogFixture(true);
-  assert.equal(await readFile(file, 'utf8'), draft);
-  const output = join(workspace.directory, 'dist/blog/index.html');
-  assert.doesNotMatch(await readFile(output, 'utf8'), /CMS reserved slug probe/);
-  const failedOut = join(workspace.directory, 'reserved-route-build');
+  const draftOut = join(workspace.root, 'reserved-route-draft');
+  const failedOut = join(workspace.root, 'reserved-route-published');
+  const astro = join(workspace.directory, 'node_modules', '.bin', 'astro');
+  const args = ['build', '--outDir'];
+  console.log('[cms] Checking the reserved Blog route in a separate build output');
+  await writeFile(file, reservedBlogFixture(true), { flag: 'wx' });
   try {
+    await group.run(astro, [...args, draftOut], { ASTRO_TELEMETRY_DISABLED: '1' });
+    assert.doesNotMatch(await readFile(join(draftOut, 'blog/index.html'), 'utf8'), /CMS reserved slug probe/);
     await writeFile(file, reservedBlogFixture(false));
-    assert.throws(() => execFileSync(join(workspace.directory, 'node_modules', '.bin', 'astro'),
-      ['build', '--outDir', failedOut], {
-        cwd: workspace.directory, env: { ...workspace.env, ASTRO_TELEMETRY_DISABLED: '1' },
-        encoding: 'utf8', timeout: 60000,
-      }), error => {
-        assert.equal(error.status, 1, 'Expected a controlled build failure');
-        assert.match((error.stdout ?? '') + (error.stderr ?? ''), /Reserved page route "en\/blog": choose a different slug/);
-        return true;
-      });
+    assert.throws(() => execFileSync(astro, [...args, failedOut], {
+      cwd: workspace.directory, env: { ...workspace.env, ASTRO_TELEMETRY_DISABLED: '1' },
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000,
+    }), error => {
+      assert.ifError(error.code);
+      assert.equal(error.status, 1, 'Expected a controlled build failure');
+      assert.match((error.stdout ?? '') + (error.stderr ?? ''), /Reserved page route "en\/blog": choose a different slug/);
+      return true;
+    });
     await assert.rejects(stat(join(failedOut, 'blog/index.html')), { code: 'ENOENT' });
   } finally {
     await unlink(file);
+    assert.equal(contentStatus(workspace.directory), before, 'The reserved-route test must leave no content edits');
   }
-  assert.equal(contentStatus(workspace.directory).trim(), '', 'The reserved-route test must leave no content edits');
+  console.log('[cms] Draft leaves Blog intact; the published collision is rejected');
 }
 
 async function verifyRestoredLinkedTaxonomyBuild() {
@@ -392,6 +399,7 @@ async function verifyRestartedTheme() {
 }
 
 let originalStatus;
+let phase = 'isolated setup and initial build';
 try {
   originalStatus = contentStatus(repositoryRoot);
   console.log('[cms] Exported committed revision ' + workspace.revision);
@@ -426,9 +434,7 @@ try {
   await npm(['run', 'tina:check']);
   assert.ok((await stat(join(workspace.directory, 'public/admin/index.html'))).size > 0);
   const fixtureSite = 'https://cms-preview.example.invalid';
-  if (editor) await writeFile(join(workspace.directory, reservedBlogPage), reservedBlogFixture(true), { flag: 'wx' });
   await npm(['run', 'build'], { SITE_URL: fixtureSite });
-  if (editor) await verifyReservedPageBuild();
   const sitemap = await readFile(join(workspace.directory, 'dist/sitemap-index.xml'), 'utf8');
   assert.ok(sitemap.includes('<loc>' + fixtureSite + '/sitemap-0.xml</loc>'));
   const output = join(workspace.directory, 'dist/cms-test-page/index.html');
@@ -480,6 +486,7 @@ try {
   console.log('[cms] Isolated Tina build and synthetic page rendering verified');
 
   if (editor) {
+    phase = 'Tina browser checks';
     const stopServers = await startCmsServers(workspace, group);
     try {
       // Preserve diagnostics outside the disposable checkout. All browser
@@ -513,6 +520,7 @@ try {
     }
   }
   if (editor && !linkProbe) {
+    phase = 'Tina restart and saved-state static checks';
     // At this point both original processes are stopped. Start fresh instances
     // and require both the restarted Tina index and Astro output to reflect
     // the saved document, not the initial fixture or stale in-memory state.
@@ -855,7 +863,6 @@ try {
     assert.doesNotMatch(olderArticle, /<iframe\b|<img\b[^>]*ytimg/);
     await verifySavedVideoBlock();
     await verifyRestoredLinkedTaxonomyBuild();
-    assert.doesNotMatch(await readFile(join(workspace.directory, 'dist/blog/index.html'), 'utf8'), /CMS reserved slug probe/);
     assert.match(olderArticle, /data-publication-attachments/);
     assert.match(olderArticle, /href="\/downloads\/cms-fixture\/config\.toml"/);
     assert.match(olderArticle, /download="config\.toml"/);
@@ -895,8 +902,21 @@ try {
     const ruNewsDetail = await readFile(join(workspace.directory, 'dist/ru/news/cms-created/index.html'), 'utf8');
     assert.match(ruNewsDetail, /href="\/ru\/articles\/cms-created\/"/);
     console.log('[cms] Saved Markdown, site, theme, logo, locale, collection sources, publication details and fresh static build verified');
-    if (visual) await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
+    if (visual) {
+      phase = 'fixed-content functional and visual regression';
+      await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
+    }
+    phase = 'reserved Blog route build';
+    await verifyReservedPageBuild();
   }
+} catch (error) {
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    // Surface the failing phase even when the job logs require sign-in.
+    // Avoid exposing assertion values or the child process environment.
+    const location = error?.stack?.match(/check-isolated-build\.mjs:\d+:\d+/)?.[0];
+    console.error('::error title=Isolated CMS checks::' + phase + (location ? ' (' + location + ')' : ''));
+  }
+  throw error;
 } finally {
   try {
     await group.cleanup();
