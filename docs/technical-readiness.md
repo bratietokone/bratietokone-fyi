@@ -302,6 +302,18 @@ from a news item to the same article section. Both must land on the rendered
 heading, not just an HTTP 200 URL. A fresh static build must contain both
 links and the target heading. This does not yet check every published anchor.
 
+## Stage 5 media evidence
+
+**Upload and reuse a local PNG.** In the disposable editor, upload a new
+24×12 PNG through the Media Manager while editing an article cover. Then
+select the already uploaded image in a news item without uploading it
+again. Both saved documents use the same path under `/images/`, both
+preview pages load the actual image, and a fresh static build preserves
+the exact bytes and both references. The source checkout and the fixed
+visual fixture remain untouched. Cover images are decorative; the inline
+rich-text image test separately checks authored alt text. This does not
+test renaming, replacement, deletion or large assets.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.

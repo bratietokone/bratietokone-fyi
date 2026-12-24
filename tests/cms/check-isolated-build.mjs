@@ -11,6 +11,7 @@ import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths, releaseBuilderFile, releaseBuilderSlug } from '../helpers/cms-projects.mjs';
 
+import { mediaBytes, mediaPath, mediaUrl } from '../helpers/cms-media-fixture.mjs';
 import { newsReferencePaths, verifyNewsReferenceBuild } from '../helpers/cms-news-references.mjs';
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -51,7 +52,7 @@ const duplicateProjectPaths = [
   'src/content/project-pages/en/cms-route-alternate.md',
 ];
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...newsReferencePaths, ...projectFixturePaths, ...projectCreatedPaths,
+  mediaPath, supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...newsReferencePaths, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -594,10 +595,16 @@ try {
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
         siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, homeReorderPage, 'src/content/pages/en/cms-video-fixture.md', 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
-        '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
+        '?? ' + mediaPath, '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
     await npm(['run', 'build']);
     await verifyHomeReorderBuild();
+    assert.deepEqual(await readFile(join(workspace.directory, 'dist', mediaUrl.slice(1))), mediaBytes,
+      'Static build must copy the uploaded file without changing its bytes');
+    for (const route of ['articles/cms-older', 'news/cms-detail']) {
+      const detail = await readFile(join(workspace.directory, 'dist', route, 'index.html'), 'utf8');
+      assert.ok(detail.includes('src="' + mediaUrl + '"'), 'Missing shared uploaded image in ' + route);
+    }
     const linkProbeHtml = await readFile(join(workspace.directory, 'dist/news/cms-archived/index.html'), 'utf8');
     for (const word of ['one', 'two', 'three']) {
       assert.match(linkProbeHtml, new RegExp('<a\\b[^>]*href="https://example\\.invalid/link-' + word + '"[^>]*>CMS saved link ' + word + '</a>'));
