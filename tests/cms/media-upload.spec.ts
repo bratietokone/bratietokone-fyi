@@ -1,12 +1,13 @@
 import { readFile, stat } from 'node:fs/promises';
 import { enterEditor, expect, saveDocument, test } from '../helpers/cms-browser';
-import { mediaBytes, mediaName, mediaPath, mediaUrl } from '../helpers/cms-media-fixture.mjs';
+import { mediaBytes, mediaName, mediaPath, mediaUrl, replacementName, replacementUrl } from '../helpers/cms-media-fixture.mjs';
 
-test('upload a local PNG once and reuse it in another publication', async ({ page, request }) => {
-  test.setTimeout(150000);
+test("upload and reuse a PNG, then change only one publication's image", async ({ page, request }) => {
+  test.setTimeout(180000);
   const title = page.locator('input[name="title"]');
   const picker = page.getByRole('heading', { name: 'Media Manager', exact: true });
-  const tile = page.getByRole('button').filter({ has: page.locator('[title="' + mediaName + '"]') });
+  const tileFor = (name: string) => page.getByRole('button').filter({ has: page.locator('[title="' + name + '"]') });
+  const tile = tileFor(mediaName);
   const insert = page.getByRole('button', { name: 'Insert', exact: true });
   const docs = [
     { type: 'articles', slug: 'cms-older', field: 'cover' },
@@ -20,6 +21,22 @@ test('upload a local PNG once and reuse it in another publication', async ({ pag
     hasNot: page.locator('label:not([for="' + name + '"])'),
   });
 
+  const sourceFor = (doc: typeof docs[number]) => 'src/content/' + doc.type + '/en/' + doc.slug + '.md';
+  const routeFor = (doc: typeof docs[number]) => '/' + doc.type + '/' + doc.slug + '/';
+  const imageIn = (src: string) => page.locator('main article img[src="' + src + '"]');
+
+  async function showPreview(doc: typeof docs[number], src: string) {
+    await expect.poll(async () => {
+      const res = await request.get(routeFor(doc));
+      return res.ok() && (await res.text()).includes('src="' + src + '"');
+    }).toBe(true);
+    await page.goto(routeFor(doc), { waitUntil: 'domcontentloaded' });
+    const image = imageIn(src);
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  }
+
+  const originalReplacement = await readFile('public' + replacementUrl);
   await expect(stat(mediaPath)).rejects.toMatchObject({ code: 'ENOENT' });
   for (const [index, doc] of docs.entries()) {
     await enterEditor(page, editorRoute(doc), title);
@@ -44,23 +61,38 @@ test('upload a local PNG once and reuse it in another publication', async ({ pag
     await expect(picker).toBeHidden();
     await expect(field.locator('img')).toHaveAttribute('src', mediaUrl);
     await saveDocument(page);
-    const file = 'src/content/' + doc.type + '/en/' + doc.slug + '.md';
-    await expect.poll(() => readFile(file, 'utf8')).toContain(doc.field + ': ' + mediaUrl);
+    await expect.poll(() => readFile(sourceFor(doc), 'utf8')).toContain(doc.field + ': ' + mediaUrl);
 
     await enterEditor(page, editorRoute(doc), title);
     await expect(field.locator('img')).toHaveAttribute('src', mediaUrl);
-    await expect.poll(async () => {
-      const res = await request.get('/' + doc.type + '/' + doc.slug + '/');
-      return res.ok() && (await res.text()).includes('src="' + mediaUrl + '"');
-    }).toBe(true);
-    await page.goto('/' + doc.type + '/' + doc.slug + '/');
-    const pageImage = page.locator('main article img[src="' + mediaUrl + '"]');
-    await expect(pageImage).toBeVisible();
+    await showPreview(doc, mediaUrl);
+    const pageImage = imageIn(mediaUrl);
     await expect.poll(() => pageImage.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([24, 12]);
   }
 
-  // Both documents share one backing file. The editor did not rewrite or
-  // transcode the upload between selections.
+  // Change the selected file on the article, not the shared file itself.
+  const [article, news] = docs;
+  const newsBefore = await readFile(sourceFor(news));
+  await enterEditor(page, editorRoute(article), title);
+  const cover = fieldFor(article.field);
+  await cover.getByRole('button').filter({ has: page.locator('img[src="' + mediaUrl + '"]') }).click();
+  await expect(picker).toBeVisible();
+  await tileFor(replacementName).click();
+  await insert.click({ timeout: 15000 });
+  await expect(picker).toBeHidden();
+  await expect(cover.locator('img')).toHaveAttribute('src', replacementUrl);
+  await saveDocument(page);
+  await expect.poll(() => readFile(sourceFor(article), 'utf8')).toContain('cover: ' + replacementUrl);
+
+  await enterEditor(page, editorRoute(article), title);
+  await expect(cover.locator('img')).toHaveAttribute('src', replacementUrl);
+  await showPreview(article, replacementUrl);
+  await expect(imageIn(mediaUrl)).toHaveCount(0);
+  await showPreview(news, mediaUrl);
+  await expect(imageIn(replacementUrl)).toHaveCount(0);
+
+  expect(await readFile(sourceFor(news))).toEqual(newsBefore);
+  expect(await readFile('public' + replacementUrl)).toEqual(originalReplacement);
   expect(await readFile(mediaPath)).toEqual(mediaBytes);
   const publicFile = await request.get(mediaUrl);
   expect(publicFile.ok()).toBe(true);
