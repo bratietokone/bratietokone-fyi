@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { access, copyFile, mkdir, mkdtemp, readFile, stat } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import { createCmsWorkspace, installCmsFixture, installCmsSettingsFixture, installCmsLocaleFixtures, commitWorkspaceBaseline,
@@ -39,8 +39,13 @@ const supportPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + 
 const homePreviewPages = ['en', 'ru'].map(locale => 'src/content/pages/' + locale + '/cms-home-composition.md');
 const homeReorderPage = 'src/content/pages/en/cms-home-reorder.md';
 const homeNarrowPage = 'src/content/pages/en/cms-home-narrow.md';
+const reservedBlogPage = 'src/content/pages/en/blog.md';
+const reservedBlogFixture = draft => [
+  '---', 'title: CMS reserved slug probe', 'translationKey: cms-reserved-slug-probe',
+  'draft: ' + draft, '---', '', 'Synthetic ordinary page.', '',
+].join('\n');
 const protectedPaths = [...new Set([
-  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, ...projectFixturePaths, ...projectCreatedPaths,
+  supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -247,6 +252,31 @@ async function verifyOfferWidgetBuild() {
   assert.match(newsletter, /CMS updated signup button/);
 }
 
+async function verifyReservedPageBuild() {
+  const file = join(workspace.directory, reservedBlogPage);
+  const draft = reservedBlogFixture(true);
+  assert.equal(await readFile(file, 'utf8'), draft);
+  const output = join(workspace.directory, 'dist/blog/index.html');
+  assert.doesNotMatch(await readFile(output, 'utf8'), /CMS reserved slug probe/);
+  const failedOut = join(workspace.directory, 'reserved-route-build');
+  try {
+    await writeFile(file, reservedBlogFixture(false));
+    assert.throws(() => execFileSync(join(workspace.directory, 'node_modules', '.bin', 'astro'),
+      ['build', '--outDir', failedOut], {
+        cwd: workspace.directory, env: { ...workspace.env, ASTRO_TELEMETRY_DISABLED: '1' },
+        encoding: 'utf8', timeout: 60000,
+      }), error => {
+        assert.equal(error.status, 1, 'Expected a controlled build failure');
+        assert.match((error.stdout ?? '') + (error.stderr ?? ''), /Reserved page route "en\/blog": choose a different slug/);
+        return true;
+      });
+    await assert.rejects(stat(join(failedOut, 'blog/index.html')), { code: 'ENOENT' });
+  } finally {
+    await unlink(file);
+  }
+  assert.equal(contentStatus(workspace.directory).trim(), '', 'The reserved-route test must leave no content edits');
+}
+
 async function verifyRestoredLinkedTaxonomyBuild() {
   const article = await readFile(join(workspace.directory, 'dist/articles/cms-older/index.html'), 'utf8');
   assert.match(article, /<span>Engineering<\/span>/);
@@ -396,7 +426,9 @@ try {
   await npm(['run', 'tina:check']);
   assert.ok((await stat(join(workspace.directory, 'public/admin/index.html'))).size > 0);
   const fixtureSite = 'https://cms-preview.example.invalid';
+  if (editor) await writeFile(join(workspace.directory, reservedBlogPage), reservedBlogFixture(true), { flag: 'wx' });
   await npm(['run', 'build'], { SITE_URL: fixtureSite });
+  if (editor) await verifyReservedPageBuild();
   const sitemap = await readFile(join(workspace.directory, 'dist/sitemap-index.xml'), 'utf8');
   assert.ok(sitemap.includes('<loc>' + fixtureSite + '/sitemap-0.xml</loc>'));
   const output = join(workspace.directory, 'dist/cms-test-page/index.html');
@@ -823,6 +855,7 @@ try {
     assert.doesNotMatch(olderArticle, /<iframe\b|<img\b[^>]*ytimg/);
     await verifySavedVideoBlock();
     await verifyRestoredLinkedTaxonomyBuild();
+    assert.doesNotMatch(await readFile(join(workspace.directory, 'dist/blog/index.html'), 'utf8'), /CMS reserved slug probe/);
     assert.match(olderArticle, /data-publication-attachments/);
     assert.match(olderArticle, /href="\/downloads\/cms-fixture\/config\.toml"/);
     assert.match(olderArticle, /download="config\.toml"/);

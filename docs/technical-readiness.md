@@ -248,6 +248,30 @@ static build confirms the restored labels and topic-to-article links.
 Avoid using native delete on linked terms until those links have been
 deliberately removed or reassigned. Pre-delete feedback remains open.
 
+**Reserved ordinary page path.** A synthetic ordinary page named `blog.md`
+is excluded while it is a draft. Publishing it makes the real Astro
+build fail with `Reserved page route "en/blog": choose a different slug`,
+rather than overwriting the application Blog route. The fixture is removed
+before the other editor and final build checks. The public route policy
+is unchanged.
+
+**Before deleting a term.** The current local Tina configuration has no
+supported per-document pre-delete veto. Tina's [collection action setting](https://tina.io/docs/reference/collections)
+is a collection-wide UI control, not a reference-aware guard. Do not rely
+on it to prevent cascading writes. In the repository root, search both
+tracked and newly created files for the exact reference before deletion,
+for example:
+
+```sh
+git grep --untracked --exclude-standard -n -F -- 'src/content/tags/en/example.md' -- src/content/articles src/content/news
+```
+
+Replace the example with the term's actual path and locale. If there are
+matches, remove or reassign the references deliberately in Tina, save,
+then repeat the search before deleting the term. Take a Git snapshot
+before deletion; restoring a referenced term requires the affected
+publication files from the same snapshot as well.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
