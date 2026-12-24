@@ -115,6 +115,7 @@ fixtures.set('src/content/projects/en/cms-regular.md',
     .replace('\n---\n', '\nlinks:\n  website: https://example.invalid/cms-legacy-project\n---\n'));
 fixtures.set('src/content/articles/en/cms-older.md',
   record('articles', 'cms-older', 'CMS older article') + [
+    '', '[CMS jump to this article section](#cms-nested-heading)',
     '', '### CMS nested heading', '', 'A technical example.', '', '## CMS second section', '',
     '```js', "const value = '<example>';",
     'console.log(value);', '```', '',
@@ -129,7 +130,7 @@ fixtures.set('src/content/news/en/cms-detail.md',
   record('news', 'cms-detail', 'CMS reference news', {
     date: '2024-05-01T00:00:00.000Z', externalTarget: 'https://example.invalid/cms-reference-news',
   }).replace('\n---\n', '\nblocks:\n  - _template: note\n    enabled: true\n    title: CMS news note\n    noteDescription: CMS news supplemental content\n---\n') +
-  '\nCMS news Markdown body.\n');
+  '\nCMS news Markdown body.\n\n[CMS jump from news to the article section](/articles/cms-older/#cms-nested-heading)\n');
 const quotedNewsPath = 'src/content/news/ru/cms-created.md';
 fixtures.set(quotedNewsPath, fixtures.get(quotedNewsPath) + '\n> [YouTube: Quoted reference](https://youtu.be/ExampleID05)\n');
 for (const kind of ['articles', 'news']) {
