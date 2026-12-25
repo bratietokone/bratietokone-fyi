@@ -401,6 +401,18 @@ of a reader's theme across reloads. It uses a fresh isolated fixture
 build without capturing or comparing screenshots. This is not a
 full keyboard/focus or accessibility audit; those belong to Stage 8.
 
+## Stage 8 accessibility baseline
+
+The built Blog page lacked a keyboard shortcut past repeated site
+navigation; the active header link was distinguished by styling only.
+The shared layout now exposes a localized first-Tab link to the main
+landmark. Browser tests check the visible focus target, actual focus
+transfer on Enter and the next Tab inside the content, including with
+JavaScript disabled. The fixed navigation test checks that just the
+matching header item has `aria-current="page"`. The ordinary unfocused
+appearance and the approved screenshots are unchanged. This is a
+keyboard/navigation check, not a contrast or full accessibility audit.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
@@ -410,7 +422,7 @@ full keyboard/focus or accessibility audit; those belong to Stage 8.
 - [ ] **4. Integrity:** test route, identity, relationship and link failures with explicit, actionable outcomes.
 - [ ] **5. Media:** verify supported editor flows, download boundaries and image rendering; document limitations without deleting assets.
 - [ ] **6. Localization:** exercise both locales in isolation and disabled Russian on main.
-- [ ] **7. Browser/visual:** validate populated fixtures on the stated browser and viewport matrix, preserving approved PNGs and mandatory Chromium CI.
+- [x] **7. Browser/visual baseline:** separate opt-in Firefox/WebKit runs for public output and populated fixtures; approved PNGs and mandatory Chromium CI unchanged. Real Safari and mobile devices are outside this baseline.
 - [ ] **8. SEO, accessibility and performance:** automate applicable WCAG 2.2 AA checks, review what requires keyboard/manual checks, and record dataset, environment and measurements.
 - [ ] **9. Security:** review dependencies, public output and CI boundaries; ask before accepting risks, new exceptions or scope changes. If privileged settings cannot be read, record what could and could not be verified.
 - [ ] **10. Data recovery:** rehearse restoration in a disposable workspace and record operator steps.

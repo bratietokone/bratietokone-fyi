@@ -37,6 +37,8 @@ test('desktop header follows configured navigation and returns home', async ({ p
     await link.click();
     await expectPath(page, item.path);
     await expect(link).toHaveClass(/(?:^|\s)text-link(?:\s|$)/);
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(navigation.locator('[aria-current="page"]')).toHaveCount(1);
   }
 
   await header.locator('a[href="/"]').click();

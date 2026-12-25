@@ -114,6 +114,7 @@ const themeToggleClass = 'inline-flex h-10 w-10 items-center justify-center roun
                 { 'text-link': isActive(item), 'text-default': !isActive(item) },
               ]}
               href={itemHref(item)}
+              aria-current={isActive(item) ? 'page' : undefined}
               target={item.newTab ? '_blank' : undefined}
               rel={item.newTab ? 'noopener noreferrer' : undefined}
             >
