@@ -13,7 +13,7 @@ import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCr
 
 import { mediaBytes, mediaPath, mediaUrl, recoveryMediaBytes, recoveryMediaUrl, recoveryNewsUrl, replacementUrl, transferPath, transferPng, transferUrl } from '../helpers/cms-media-fixture.mjs';
 import { newsReferencePaths, verifyNewsReferenceBuild } from '../helpers/cms-news-references.mjs';
-import { localizedPublicationPaths, verifyLocalizedPublicationBuild } from '../helpers/cms-localized-publications.mjs';
+import { localizedOutputProbePaths, verifyLocalizedOutputBuild } from '../helpers/cms-localized-publications.mjs';
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
 const editor = process.argv.includes('--editor');
@@ -53,7 +53,7 @@ const duplicateProjectPaths = [
   'src/content/project-pages/en/cms-route-alternate.md',
 ];
 const protectedPaths = [...new Set([
-  mediaPath, transferPath, supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...newsReferencePaths, ...localizedPublicationPaths, ...projectFixturePaths, ...projectCreatedPaths,
+  mediaPath, transferPath, supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...newsReferencePaths, ...localizedOutputProbePaths, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -989,11 +989,11 @@ try {
     await verifyNewsReferenceBuild(workspace, group);
     assert.equal(contentStatus(workspace.directory), beforeReferenceProbe, 'The reference probe must leave no content edits');
     console.log('[cms] News links resolve unique same-language keys and omit ambiguous or other-language targets');
-    phase = 'localized publication output build';
+    phase = 'localized publication and mini-site output build';
     const beforeLocaleProbe = contentStatus(workspace.directory);
-    await verifyLocalizedPublicationBuild(workspace, group, disabledLocaleConfig);
+    await verifyLocalizedOutputBuild(workspace, group, disabledLocaleConfig);
     assert.equal(contentStatus(workspace.directory), beforeLocaleProbe, 'The locale probe must leave no content edits');
-    console.log('[cms] Localized publication output verified with Russian enabled and disabled');
+    console.log('[cms] Localized publication and mini-site output verified with Russian enabled and disabled');
     if (visual) {
       phase = 'fixed-content functional and visual regression';
       await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });

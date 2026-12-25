@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { localeConfigPath } from './cms-workspace.mjs';
+import { localizedProjectSources, verifyLocalizedProjectOutput } from './cms-localized-projects.mjs';
 
 const articles = [
   ['en', 'cms-locale-reading', 'cms-locale-paired', 'published', 'English Beacon'],
@@ -16,7 +17,11 @@ const origin = 'https://cms-language.example.invalid';
 const prefix = locale => locale === 'ru' ? '/ru' : '';
 const href = (locale, slug) => prefix(locale) + '/articles/' + slug + '/';
 const sourcePath = (locale, slug) => `src/content/articles/${locale}/${slug}.md`;
-export const localizedPublicationPaths = articles.map(([locale, slug]) => sourcePath(locale, slug));
+const sources = [
+  ...articles.map(([locale, slug, key, state, marker]) => [sourcePath(locale, slug), articleSource(key, state, marker)]),
+  ...localizedProjectSources,
+];
+export const localizedOutputProbePaths = sources.map(([path]) => path);
 
 function articleSource(key, state, marker) {
   return [
@@ -27,9 +32,10 @@ function articleSource(key, state, marker) {
   ].join('\n');
 }
 
-async function verifyPublicationOutput(outDir, russianEnabled) {
+async function verifyLocalizedOutput(outDir, russianEnabled) {
   const output = (path, file = 'index.html') => readFile(join(outDir, path, file), 'utf8');
   const sitemap = await output('', 'sitemap-0.xml');
+  await verifyLocalizedProjectOutput({ output, origin, sitemap, russianEnabled });
   if (!russianEnabled) {
     await assert.rejects(stat(join(outDir, 'ru')), { code: 'ENOENT' });
     assert.ok(!sitemap.includes('<loc>' + origin + '/ru/'), 'Disabled locale entered sitemap');
@@ -80,7 +86,7 @@ async function verifyPublicationOutput(outDir, russianEnabled) {
   }
 }
 
-export async function verifyLocalizedPublicationBuild(workspace, group, disabledLocaleConfig) {
+export async function verifyLocalizedOutputBuild(workspace, group, disabledLocaleConfig) {
   const localeConfig = join(workspace.directory, localeConfigPath);
   const bilingualLocaleConfig = await readFile(localeConfig);
   assert.notDeepEqual(disabledLocaleConfig, bilingualLocaleConfig,
@@ -88,16 +94,15 @@ export async function verifyLocalizedPublicationBuild(workspace, group, disabled
 
   const created = new Map();
   const build = async (label, russianEnabled) => {
-    const outDir = join(workspace.root, 'localized-publication-' + label);
+    const outDir = join(workspace.root, 'localized-output-' + label);
     await group.run(join(workspace.directory, 'node_modules/.bin/astro'),
       ['build', '--outDir', outDir], { SITE_URL: origin, ASTRO_TELEMETRY_DISABLED: '1' });
-    await verifyPublicationOutput(outDir, russianEnabled);
+    await verifyLocalizedOutput(outDir, russianEnabled);
   };
 
   try {
-    for (const [locale, slug, key, state, marker] of articles) {
-      const file = join(workspace.directory, sourcePath(locale, slug));
-      const source = articleSource(key, state, marker);
+    for (const [path, source] of sources) {
+      const file = join(workspace.directory, path);
       await writeFile(file, source, { flag: 'wx' });
       created.set(file, source);
     }

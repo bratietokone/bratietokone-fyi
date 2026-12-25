@@ -367,6 +367,15 @@ English Blog, search or RSS. English articles retain their own routes and
 metadata in both builds. The probe restores the original bilingual
 workspace config byte-for-byte; the real config is never edited.
 
+**Independent mini-site translations.** Pair two project roots and nested
+pages by translation key, with independent project slugs, filenames and
+configured page paths. Only the local published paths enter each
+mini-site menu or the sitemap. Test a missing Russian child, a draft
+Russian child and the absence of routes invented from filenames, shared
+keys or the other locale's paths. Each published page keeps its local
+owner, language, canonical URL and active menu entry. The same source
+files produce no Russian routes when the locale is disabled.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
