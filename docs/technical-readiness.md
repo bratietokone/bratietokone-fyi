@@ -394,6 +394,13 @@ URL. The required Chromium run and approved visual baselines are
 unchanged. This evidence does not cover the Tina editor, standalone
 Safari or real mobile devices.
 
+The opt-in fixed reference run also exercises the existing populated
+synthetic pages in both engines, at 340, 390, 768 and 1440px. It checks
+navigation, mobile menu Enter/Space activation, page fit and persistence
+of a reader's theme across reloads. It uses a fresh isolated fixture
+build without capturing or comparing screenshots. This is not a
+full keyboard/focus or accessibility audit; those belong to Stage 8.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.

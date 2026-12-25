@@ -64,10 +64,7 @@ export async function clearVisualOutputs(reportRoot) {
   await rm(destination, { recursive: true, force: true });
 }
 
-export async function runVisualFixture(workspace, group, { browserExecutable, reportRoot, capture = false, functional = false }) {
-  const destination = await safeReportDirectory(reportRoot);
-  const rel = relative(workspace.directory, destination);
-  assert.ok(isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep), 'Reports must be outside the disposable source');
+export async function buildReferenceFixture(workspace, group, env) {
   const { directory } = workspace;
   await installVisualFixture(workspace);
   // Astro's content store contains the prior CMS build. A clean static
@@ -75,16 +72,24 @@ export async function runVisualFixture(workspace, group, { browserExecutable, re
   for (const path of ['dist', '.astro', 'node_modules/.astro', 'node_modules/.vite']) {
     await rm(join(directory, path), { recursive: true, force: true });
   }
+  await group.run('npm', ['run', 'build'], env);
+  await writeFile(join(directory, 'dist/.visual-fixture.json'), JSON.stringify({
+    kind: 'fixed-visual-fixture', sourceCommit: workspace.revision,
+  }) + '\n', { flag: 'wx' });
+}
+
+export async function runVisualFixture(workspace, group, { browserExecutable, reportRoot, capture = false, functional = false }) {
+  const destination = await safeReportDirectory(reportRoot);
+  const rel = relative(workspace.directory, destination);
+  assert.ok(isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep), 'Reports must be outside the disposable source');
+  const { directory } = workspace;
   const browsersPath = dirname(dirname(dirname(browserExecutable)));
   const env = {
     ASTRO_TELEMETRY_DISABLED: '1',
     PLAYWRIGHT_BROWSERS_PATH: browsersPath,
   };
   try {
-    await group.run('npm', ['run', 'build'], env);
-    await writeFile(join(directory, 'dist/.visual-fixture.json'), JSON.stringify({
-      kind: 'fixed-visual-fixture', sourceCommit: workspace.revision,
-    }) + '\n', { flag: 'wx' });
+    await buildReferenceFixture(workspace, group, env);
     if (functional) {
       await group.run('npm', ['run', 'test:e2e:reference:built'], env);
     }
