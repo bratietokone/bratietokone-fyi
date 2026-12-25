@@ -1,8 +1,8 @@
 import { readFile, stat } from 'node:fs/promises';
 import { enterEditor, expect, saveDocument, test } from '../helpers/cms-browser';
-import { mediaBytes, mediaName, mediaPath, mediaUrl, replacementName, replacementUrl } from '../helpers/cms-media-fixture.mjs';
+import { mediaBytes, mediaDimensions, mediaName, mediaPath, mediaUrl, replacementName, replacementUrl } from '../helpers/cms-media-fixture.mjs';
 
-test("upload and reuse a PNG, then change only one publication's image", async ({ page, request }) => {
+test("upload and reuse a wide PNG, then change only one publication's image", async ({ page, request }) => {
   test.setTimeout(180000);
   const title = page.locator('input[name="title"]');
   const picker = page.getByRole('heading', { name: 'Media Manager', exact: true });
@@ -67,7 +67,21 @@ test("upload and reuse a PNG, then change only one publication's image", async (
     await expect(field.locator('img')).toHaveAttribute('src', mediaUrl);
     await showPreview(doc, mediaUrl);
     const pageImage = imageIn(mediaUrl);
-    await expect.poll(() => pageImage.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([24, 12]);
+    await expect.poll(() => pageImage.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual(mediaDimensions);
+    for (const width of [1440, 340]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => pageImage.evaluate((el: HTMLImageElement) => {
+        const image = el.getBoundingClientRect();
+        const article = el.closest('article')!.getBoundingClientRect();
+        return {
+          fits: image.width > 0 && image.left >= Math.max(0, article.left) - 1 &&
+            image.right <= Math.min(document.documentElement.clientWidth, article.right) + 1,
+          preservesRatio: image.height > 0 &&
+            Math.abs(image.height - image.width * el.naturalHeight / el.naturalWidth) < 1,
+        };
+      }), { message: doc.slug + ' cover layout at viewport ' + width }).toEqual({ fits: true, preservesRatio: true });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
   }
 
   // Change the selected file on the article, not the shared file itself.

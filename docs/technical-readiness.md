@@ -305,11 +305,16 @@ links and the target heading. This does not yet check every published anchor.
 ## Stage 5 media evidence
 
 **Upload and reuse a local PNG.** In the disposable editor, upload a new
-24×12 PNG through the Media Manager while editing an article cover. Then
+4096×384 PNG through the Media Manager while editing an article cover. Then
 select the already uploaded image in a news item without uploading it
 again. Both saved documents use the same path under `/images/`, both
 preview pages load the actual image, and a fresh static build preserves
-the exact bytes and both references. The source checkout and the fixed
+the exact bytes and saved references. The article and news detail images
+fit their reading columns without distortion at viewport widths of 340
+and 1440 CSS pixels. This synthetic PNG is compact on disk: the check
+exercises pixel dimensions and aspect ratio, not maximum upload bytes,
+responsive image variants, or cross-browser rendering. The source checkout and
+the fixed
 visual fixture remain untouched. Cover images are decorative; the inline
 rich-text image test separately checks authored alt text.
 
@@ -318,7 +323,7 @@ existing file for the article cover, save and reopen the editor. The live
 and freshly built article use only the replacement; the news still uses
 the original PNG. The news source and both image files are unchanged.
 This checks document-level replacement, not renaming, overwriting or
-deleting a shared file, or handling large assets.
+deleting a shared file.
 
 **Remove and restore a referenced image.** In the isolated local Media
 Manager, cancel deletion once, then confirm deletion of a separate
