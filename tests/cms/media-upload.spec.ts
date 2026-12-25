@@ -1,8 +1,8 @@
 import { readFile, stat } from 'node:fs/promises';
 import { enterEditor, expect, saveDocument, test } from '../helpers/cms-browser';
-import { mediaBytes, mediaDimensions, mediaName, mediaPath, mediaUrl, replacementName, replacementUrl } from '../helpers/cms-media-fixture.mjs';
+import { mediaBytes, mediaDimensions, mediaName, mediaPath, mediaUrl, replacementName, replacementUrl, transferDimensions, transferName, transferPath, transferPng, transferUrl } from '../helpers/cms-media-fixture.mjs';
 
-test("upload and reuse a wide PNG, then change only one publication's image", async ({ page, request }) => {
+test("upload and reuse a wide PNG, then change only one publication's image", async ({ browser, page, request }) => {
   test.setTimeout(180000);
   const title = page.locator('input[name="title"]');
   const picker = page.getByRole('heading', { name: 'Media Manager', exact: true });
@@ -111,4 +111,56 @@ test("upload and reuse a wide PNG, then change only one publication's image", as
   const publicFile = await request.get(mediaUrl);
   expect(publicFile.ok()).toBe(true);
   expect(await publicFile.body()).toEqual(mediaBytes);
+
+  // Check byte volume separately from the compact wide image above.
+  const bytes = transferPng();
+  expect(bytes.length).toBeGreaterThan(1024 * 1024);
+  await expect(stat(transferPath)).rejects.toMatchObject({ code: 'ENOENT' });
+  await enterEditor(page, editorRoute(article), title);
+  await cover.getByRole('button').filter({ has: page.locator('img[src="' + replacementUrl + '"]') }).click();
+  await expect(picker).toBeVisible();
+  const files = page.locator('#modal-root input[type="file"][multiple]');
+  await files.setInputFiles({ name: transferName, mimeType: 'image/png', buffer: bytes });
+  await expect.poll(async () => (await readFile(transferPath).catch(() => null))?.equals(bytes)).toBe(true);
+  await expect(tileFor(transferName)).toHaveCount(1);
+  await insert.click({ timeout: 15000 });
+  await expect(picker).toBeHidden();
+  await expect(cover.locator('img')).toHaveAttribute('src', transferUrl);
+  await saveDocument(page);
+  await expect.poll(() => readFile(sourceFor(article), 'utf8')).toContain('cover: ' + transferUrl);
+  await enterEditor(page, editorRoute(article), title);
+  await expect(cover.locator('img')).toHaveAttribute('src', transferUrl);
+  const preview = new URL(routeFor(article), page.url());
+  const imageURL = new URL(transferUrl, preview).href;
+  await expect.poll(async () => {
+    const response = await request.get(preview.href);
+    return response.ok() && (await response.text()).includes('src="' + transferUrl + '"');
+  }).toBe(true);
+  await expect.poll(async () => (await request.head(imageURL)).ok()).toBe(true);
+  const servedFile = await request.get(imageURL);
+  expect(servedFile.ok()).toBe(true);
+  expect((await servedFile.body()).equals(bytes)).toBe(true);
+
+  // A fresh context cannot reuse the editor's thumbnail from browser cache.
+  const mobile = await browser.newContext({ viewport: { width: 340, height: 900 }, deviceScaleFactor: 2 });
+  try {
+    const reader = await mobile.newPage();
+    const [imageResponse] = await Promise.all([
+      reader.waitForResponse(response => response.url() === imageURL && response.request().resourceType() === 'image'),
+      reader.goto(preview.href),
+    ]);
+    expect(imageResponse.ok()).toBe(true);
+    // Compare the first response headers, not resource timings after a
+    // potential Astro dev reload has revalidated the image with a 304.
+    expect(await imageResponse.headerValue('content-length')).toBe(String(bytes.length));
+    const image = reader.locator('main article img[src="' + transferUrl + '"]');
+    await expect.poll(() => image.evaluate((el: HTMLImageElement) => ({
+      dimensions: [el.naturalWidth, el.naturalHeight],
+      source: el.currentSrc,
+      loading: el.loading,
+    }))).toEqual({ dimensions: transferDimensions, source: imageURL, loading: 'eager' });
+  } finally {
+    await mobile.close();
+  }
+  expect(await readFile(sourceFor(news))).toEqual(newsBefore);
 });

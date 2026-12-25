@@ -11,7 +11,7 @@ import { createProcessGroup, startCmsServers, siteOrigin, tinaOrigin } from '../
 import { recoveryArticlePath, recoveryPagePath, recoveryServicePath, recoveryNewsPath, recoveryTopics, mixedMarkdownPath, installCmsCollectionFixtures, collectionFixturePaths, collectionCreatedPaths, collectionPagePaths, taxonomyEditedPaths, taxonomyCreatedPaths, seriesCreatedPath } from '../helpers/cms-collections.mjs';
 import { projectRecovery, installProjectFixtures, projectFixturePaths, projectCreatedPaths, releaseBuilderFile, releaseBuilderSlug } from '../helpers/cms-projects.mjs';
 
-import { mediaBytes, mediaPath, mediaUrl, recoveryMediaBytes, recoveryMediaUrl, recoveryNewsUrl, replacementUrl } from '../helpers/cms-media-fixture.mjs';
+import { mediaBytes, mediaPath, mediaUrl, recoveryMediaBytes, recoveryMediaUrl, recoveryNewsUrl, replacementUrl, transferPath, transferPng, transferUrl } from '../helpers/cms-media-fixture.mjs';
 import { newsReferencePaths, verifyNewsReferenceBuild } from '../helpers/cms-news-references.mjs';
 import { installVisualFixture, runVisualFixture, clearVisualOutputs } from '../helpers/visual-fixture.mjs';
 
@@ -52,7 +52,7 @@ const duplicateProjectPaths = [
   'src/content/project-pages/en/cms-route-alternate.md',
 ];
 const protectedPaths = [...new Set([
-  mediaPath, supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...newsReferencePaths, ...projectFixturePaths, ...projectCreatedPaths,
+  mediaPath, transferPath, supportPath, ...supportPages, ...homePreviewPages, homeReorderPage, homeNarrowPage, reservedBlogPage, ...duplicateProjectPaths, ...newsReferencePaths, ...projectFixturePaths, ...projectCreatedPaths,
   'src/content/pages/en/home.md', siteSettingsPath, themeSettingsPath, russianSettingsPath, localeConfigPath,
   fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
   relatedProjectNewsPath, russianPagePath, ...russianRequiredPages, ...collectionFixturePaths, ...collectionCreatedPaths, ...taxonomyCreatedPaths, seriesCreatedPath,
@@ -595,7 +595,7 @@ try {
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
         siteSettingsPath, themeSettingsPath, russianSettingsPath, supportPath, mixedMarkdownPath, releaseBuilderFile, homeReorderPage, 'src/content/pages/en/cms-video-fixture.md', 'src/content/projects/en/cms-mini.md', 'src/content/articles/en/cms-older.md', 'src/content/articles/en/cms-archived.md', linkProbePath, relatedProjectNewsPath].map((path) => 'M ' + path),
-        '?? ' + mediaPath, '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
+        '?? ' + mediaPath, '?? ' + transferPath, '?? ' + russianPagePath, ...collectionCreatedPaths.map((path) => '?? ' + path), ...projectCreatedPaths.map((path) => '?? ' + path),
         'M ' + collectionPagePaths.en, ...taxonomyEditedPaths.map(path => 'M ' + path), ...taxonomyCreatedPaths.map(path => '?? ' + path), '?? ' + seriesCreatedPath].sort());
     await npm(['run', 'build']);
     await verifyHomeReorderBuild();
@@ -603,13 +603,21 @@ try {
       'Static build must copy the uploaded file without changing its bytes');
     assert.deepEqual(await readFile(join(workspace.directory, 'dist', replacementUrl.slice(1))),
       await readFile(join(workspace.directory, 'public', replacementUrl.slice(1))));
+    assert.deepEqual(await readFile(join(workspace.directory, 'dist', transferUrl.slice(1))), transferPng(),
+      'Static build must preserve the larger uploaded image byte-for-byte');
+    const transferArticle = await readFile(join(workspace.directory, 'dist/articles/cms-older/index.html'), 'utf8');
+    const rebuiltCover = transferArticle.match(/<img\b[^>]*src="\/images\/cms-media-transfer\.png"[^>]*>/)?.[0] ?? '';
+    assert.match(rebuiltCover, /\bloading="eager"/);
+    assert.doesNotMatch(rebuiltCover, /\bsrcset=/);
     for (const [route, current, previous] of [
-      ['articles/cms-older', replacementUrl, mediaUrl],
-      ['news/cms-detail', mediaUrl, replacementUrl],
+      ['articles/cms-older', transferUrl, [mediaUrl, replacementUrl]],
+      ['news/cms-detail', mediaUrl, [transferUrl, replacementUrl]],
     ]) {
       const detail = await readFile(join(workspace.directory, 'dist', route, 'index.html'), 'utf8');
       assert.ok(detail.includes('src="' + current + '"'), 'Missing saved image in ' + route);
-      assert.ok(!detail.includes('src="' + previous + '"'), 'Unexpected other publication image in ' + route);
+      for (const path of previous) {
+        assert.ok(!detail.includes('src="' + path + '"'), 'Unexpected other publication image in ' + route);
+      }
     }
     assert.deepEqual(await readFile(join(workspace.directory, 'dist', recoveryMediaUrl.slice(1))), recoveryMediaBytes,
       'Static build must contain the byte-exact restored image');

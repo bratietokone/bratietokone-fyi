@@ -325,6 +325,16 @@ the original PNG. The news source and both image files are unchanged.
 This checks document-level replacement, not renaming, overwriting or
 deleting a shared file.
 
+**Measure bytes on a narrow device.** Upload a separate, deterministic
+1024×512 PNG of about 1.5 MiB, save it as the article cover and reopen the
+document. A fresh Chromium context at 340 CSS pixels and 2× device pixel
+ratio requests the original eagerly and receives the same image bytes.
+The fresh static build preserves those bytes and emits the same single
+source without a responsive variant. Fitting the layout does not shrink
+the download; prepare a suitably sized cover before importing it. This
+is a measured example, not a local Tina upload limit or a site-wide
+image policy.
+
 **Remove and restore a referenced image.** In the isolated local Media
 Manager, cancel deletion once, then confirm deletion of a separate
 tracked PNG referenced by a synthetic archived news item. The image
