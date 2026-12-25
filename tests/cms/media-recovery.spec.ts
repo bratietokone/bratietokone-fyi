@@ -2,14 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
 import { enterEditor, expect, test } from '../helpers/cms-browser';
 import {
-  mediaBytes, recoveryMediaName, recoveryMediaPath, recoveryMediaUrl, recoveryNewsPath, recoveryNewsUrl,
+  recoveryMediaBytes, recoveryMediaName, recoveryMediaPath, recoveryMediaUrl, recoveryNewsPath, recoveryNewsUrl,
 } from '../helpers/cms-media-fixture.mjs';
 
 test('restore only the image after native deletion leaves a published reference', async ({ page, request }) => {
   test.setTimeout(150000);
   const bytes = await readFile(recoveryMediaPath);
   const news = await readFile(recoveryNewsPath);
-  expect(bytes).toEqual(mediaBytes);
+  expect(bytes).toEqual(recoveryMediaBytes);
   expect(news.toString()).toContain('image: ' + recoveryMediaUrl);
   expect(execFileSync('git', ['show', 'HEAD:' + recoveryMediaPath])).toEqual(bytes);
   expect(execFileSync('git', ['remote'], { encoding: 'utf8' })).toBe('');
