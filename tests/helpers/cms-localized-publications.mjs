@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile, unlink, writeFile } from 'node:fs/promises';
+import { readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { localeConfigPath } from './cms-workspace.mjs';
 
 const articles = [
   ['en', 'cms-locale-reading', 'cms-locale-paired', 'published', 'English Beacon'],
@@ -26,65 +27,93 @@ function articleSource(key, state, marker) {
   ].join('\n');
 }
 
-export async function verifyLocalizedPublicationBuild(workspace, group) {
-  const created = [];
-  const outDir = join(workspace.root, 'localized-publication-probe');
+async function verifyPublicationOutput(outDir, russianEnabled) {
   const output = (path, file = 'index.html') => readFile(join(outDir, path, file), 'utf8');
+  const sitemap = await output('', 'sitemap-0.xml');
+  if (!russianEnabled) {
+    await assert.rejects(stat(join(outDir, 'ru')), { code: 'ENOENT' });
+    assert.ok(!sitemap.includes('<loc>' + origin + '/ru/'), 'Disabled locale entered sitemap');
+  }
+  for (const [locale, slug, , state, marker] of articles) {
+    const path = href(locale, slug);
+    const canonical = origin + path;
+    if (state === 'draft' || (locale === 'ru' && !russianEnabled)) {
+      await assert.rejects(output(path), { code: 'ENOENT' });
+      assert.ok(!sitemap.includes('<loc>' + canonical + '</loc>'), 'Private route entered sitemap: ' + path);
+      continue;
+    }
+    const page = await output(path);
+    assert.ok(page.includes('lang="' + locale + '"'), 'Wrong document language: ' + path);
+    assert.ok(page.includes('rel="canonical" href="' + canonical + '"'), 'Wrong canonical: ' + path);
+    assert.ok(page.includes('name="description" content="Metadata ' + marker + '"'), 'Wrong SEO description: ' + path);
+    assert.ok(page.includes('property="og:title" content="SEO ' + marker), 'Wrong SEO title: ' + path);
+    assert.ok(page.includes('Body marker ' + marker), 'Missing localized body: ' + path);
+    assert.equal(page.includes('data-publication-archived'), state === 'archived', 'Wrong archive notice: ' + path);
+    if (state === 'published') {
+      assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), 'Published route absent from sitemap: ' + path);
+    }
+  }
+
+  // Shared translation identity does not synthesize routes or reuse the other locale's slug.
+  const unavailable = [
+    href('ru', 'cms-locale-untranslated'), href('ru', 'cms-locale-with-draft'),
+    href('en', 'cms-locale-chtenie'), href('ru', 'cms-locale-reading'),
+    href('en', 'cms-locale-paired'), href('ru', 'cms-locale-paired'),
+  ];
+  for (const path of unavailable) {
+    await assert.rejects(output(path), { code: 'ENOENT' });
+    assert.ok(!sitemap.includes('<loc>' + origin + path + '</loc>'), 'Unavailable route entered sitemap: ' + path);
+  }
+
+  for (const locale of russianEnabled ? ['en', 'ru'] : ['en']) {
+    const blog = await output(prefix(locale) + '/blog/');
+    const rows = [...blog.matchAll(/<li\b[^>]*\bdata-blog-search="([^"]*)"[^>]*>/g)].map(([, search]) => search);
+    const rss = await output(prefix(locale) + '/blog/', 'rss.xml');
+    for (const [articleLocale, slug, , state, marker] of articles) {
+      const listed = articleLocale === locale && state === 'published';
+      const path = href(articleLocale, slug);
+      const label = locale + ' Blog/RSS: ' + path;
+      assert.equal(blog.includes('href="' + path + '"'), listed, 'Blog link on ' + label);
+      assert.equal(rows.some(search => search.includes('body marker ' + marker.toLowerCase())), listed, 'Search entry on ' + label);
+      assert.equal(rss.includes('<link>' + origin + path + '</link>'), listed, 'Feed item on ' + label);
+    }
+  }
+}
+
+export async function verifyLocalizedPublicationBuild(workspace, group, disabledLocaleConfig) {
+  const localeConfig = join(workspace.directory, localeConfigPath);
+  const bilingualLocaleConfig = await readFile(localeConfig);
+  assert.notDeepEqual(disabledLocaleConfig, bilingualLocaleConfig,
+    'The disabled test config must differ from the active bilingual config');
+
+  const created = new Map();
+  const build = async (label, russianEnabled) => {
+    const outDir = join(workspace.root, 'localized-publication-' + label);
+    await group.run(join(workspace.directory, 'node_modules/.bin/astro'),
+      ['build', '--outDir', outDir], { SITE_URL: origin, ASTRO_TELEMETRY_DISABLED: '1' });
+    await verifyPublicationOutput(outDir, russianEnabled);
+  };
+
   try {
     for (const [locale, slug, key, state, marker] of articles) {
       const file = join(workspace.directory, sourcePath(locale, slug));
-      await writeFile(file, articleSource(key, state, marker), { flag: 'wx' });
-      created.push(file);
+      const source = articleSource(key, state, marker);
+      await writeFile(file, source, { flag: 'wx' });
+      created.set(file, source);
     }
-    await group.run(join(workspace.directory, 'node_modules/.bin/astro'),
-      ['build', '--outDir', outDir], { SITE_URL: origin, ASTRO_TELEMETRY_DISABLED: '1' });
-
-    const sitemap = await output('', 'sitemap-0.xml');
-    for (const [locale, slug, , state, marker] of articles) {
-      const path = href(locale, slug);
-      const canonical = origin + path;
-      if (state === 'draft') {
-        await assert.rejects(output(path), { code: 'ENOENT' });
-        assert.ok(!sitemap.includes('<loc>' + canonical + '</loc>'), 'Draft entered sitemap: ' + path);
-        continue;
-      }
-      const page = await output(path);
-      assert.ok(page.includes('lang="' + locale + '"'), 'Wrong document language: ' + path);
-      assert.ok(page.includes('rel="canonical" href="' + canonical + '"'), 'Wrong canonical: ' + path);
-      assert.ok(page.includes('name="description" content="Metadata ' + marker + '"'), 'Wrong SEO description: ' + path);
-      assert.ok(page.includes('property="og:title" content="SEO ' + marker), 'Wrong SEO title: ' + path);
-      assert.ok(page.includes('Body marker ' + marker), 'Missing localized body: ' + path);
-      assert.equal(page.includes('data-publication-archived'), state === 'archived', 'Wrong archive notice: ' + path);
-      if (state === 'published') {
-        assert.ok(sitemap.includes('<loc>' + canonical + '</loc>'), 'Published route absent from sitemap: ' + path);
-      }
-    }
-
-    // Shared translation identity does not synthesize routes or reuse the other locale's slug.
-    const unavailable = [
-      href('ru', 'cms-locale-untranslated'), href('ru', 'cms-locale-with-draft'),
-      href('en', 'cms-locale-chtenie'), href('ru', 'cms-locale-reading'),
-      href('en', 'cms-locale-paired'), href('ru', 'cms-locale-paired'),
-    ];
-    for (const path of unavailable) {
-      await assert.rejects(output(path), { code: 'ENOENT' });
-      assert.ok(!sitemap.includes('<loc>' + origin + path + '</loc>'), 'Unavailable route entered sitemap: ' + path);
-    }
-
-    for (const locale of ['en', 'ru']) {
-      const blog = await output(prefix(locale) + '/blog/');
-      const rows = [...blog.matchAll(/<li\b[^>]*\bdata-blog-search="([^"]*)"[^>]*>/g)].map(([, search]) => search);
-      const rss = await output(prefix(locale) + '/blog/', 'rss.xml');
-      for (const [articleLocale, slug, , state, marker] of articles) {
-        const listed = articleLocale === locale && state === 'published';
-        const path = href(articleLocale, slug);
-        const label = locale + ' Blog/RSS: ' + path;
-        assert.equal(blog.includes('href="' + path + '"'), listed, 'Blog link on ' + label);
-        assert.equal(rows.some(search => search.includes('body marker ' + marker.toLowerCase())), listed, 'Search entry on ' + label);
-        assert.equal(rss.includes('<link>' + origin + path + '</link>'), listed, 'Feed item on ' + label);
-      }
+    await build('both-locales', true);
+    // Keep the translations on disk. Switch only the locale config, using
+    // the same disabled bytes installed by the isolated reference fixture.
+    await writeFile(localeConfig, disabledLocaleConfig);
+    await build('disabled-russian', false);
+    for (const [file, source] of created) {
+      assert.equal(await readFile(file, 'utf8'), source, 'Build changed a localized source: ' + file);
     }
   } finally {
-    await Promise.all(created.map(file => unlink(file)));
+    await Promise.all([
+      writeFile(localeConfig, bilingualLocaleConfig),
+      ...[...created.keys()].map(file => unlink(file)),
+    ]);
   }
+  assert.deepEqual(await readFile(localeConfig), bilingualLocaleConfig, 'Probe must restore the exact locale config');
 }

@@ -359,6 +359,14 @@ language. The sitemap includes published paths and does not invent paths
 for a missing or draft translation. This probe does not define archive
 indexing or hreflang policy, and does not enable Russian on main.
 
+**Disabled Russian with translations present.** Rebuild the same bilingual
+fixture after restoring the isolated reference flag that disables Russian.
+The Russian source files remain on disk unchanged, but no `/ru/` output
+or sitemap entries are produced, and no Russian fixture appears in the
+English Blog, search or RSS. English articles retain their own routes and
+metadata in both builds. The probe restores the original bilingual
+workspace config byte-for-byte; the real config is never edited.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
