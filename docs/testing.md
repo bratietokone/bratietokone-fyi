@@ -345,6 +345,24 @@ browser-only install. This suite serves `dist/` over loopback, not the
 live site; it does not test the installed Safari application, real
 mobile hardware or the Tina editor.
 
+To check the populated synthetic pages instead of your editorial content,
+run the fixed reference functional suite on both engines:
+
+```bash
+npm ci --no-audit --no-fund
+npm run test:e2e:extended:install
+npm run test:e2e:extended:reference
+```
+
+Run from the desired committed checkout: the command exports Git HEAD
+into an isolated workspace, installs fixed content and builds it there.
+It checks layout from 340 to 1440px, mobile menu keyboard activation,
+navigation and theme persistence. The 1920px check belongs to the separate
+live-content suite above. This command neither takes screenshots nor
+changes the original checkout, its dist or the approved visual outputs.
+Test results appear in the terminal; the isolated workspace is removed
+after the run.
+
 Commands and exact CI order are documented in [README.md](../README.md#validate) and the [workflow](../.github/workflows/ci.yml). `npm run test:e2e:install` installs pinned Chromium; `npm run test:e2e` builds and checks actual routes; `npm run test:e2e:built` checks an existing fresh build. `npm run test:cms:workspace`, `npm run test:visual:workspace`, `npm run test:routes` and `npm run test:audit` run offline tests. `npm run test:cms:isolated` builds the isolated CMS fixture; `npm run test:cms:editor` additionally tests the editor; `npm run test:cms:editor -- --visual` adds the required fixed functional and visual suites. `npm run test:visual` is the standalone strict visual runner, `npm run test:visual:refresh` produces replacement candidates, and `npm run test:visual:public` captures optional current-site images. Do not directly run the reference-only built commands on actual dist; they require the isolated fixture marker. A compatible local Linux workstation or future test VM can run the relevant commands; screenshot approvals use the reference environment.
 
 ## Historical delivery sequence and ongoing acceptance
