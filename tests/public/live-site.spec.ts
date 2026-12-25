@@ -83,7 +83,7 @@ async function checkLinks(page: Page, request: APIRequestContext, origin: string
 }
 
 for (const path of published) {
-  test('live route, links and responsive layout: ' + path, async ({ page, request, baseURL }) => {
+  test('live route, links and responsive layout: ' + path, async ({ page, request, baseURL }, testInfo) => {
     const origin = new URL(baseURL!).origin;
     await page.emulateMedia({ colorScheme: 'light' });
     const response = await page.goto(path, { waitUntil: 'load' });
@@ -101,7 +101,10 @@ for (const path of published) {
     await expect(page.locator('html')).toHaveCSS('color-scheme', expectedTheme);
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', expectedBackground(expectedTheme));
     const seen = new Set<string>();
-    for (const width of [1440, 768, 390, 340]) {
+    const widths = testInfo.project.metadata.extendedViewports
+      ? [1920, 1440, 768, 390, 340]
+      : [1440, 768, 390, 340];
+    for (const width of widths) {
       await checkLayout(page, path, width);
       await checkLinks(page, request, origin, seen);
     }
