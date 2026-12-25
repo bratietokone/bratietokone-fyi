@@ -346,6 +346,19 @@ deleting a file, replace or remove those references intentionally, and
 keep a Git snapshot so the exact file can be recovered. The test does
 not change deletion policy.
 
+## Stage 6 localization evidence
+
+**Independent article translations in a bilingual build.** Test English
+and Russian articles with a shared translation key but different slugs,
+plus missing, draft and archived Russian counterparts. Published articles
+keep their own URLs, document language, body and SEO metadata. Missing or
+draft translations do not create a public route; an archived translation
+remains available by direct URL with the localized archive notice. Blog,
+its search data and RSS list only published articles in the current
+language. The sitemap includes published paths and does not invent paths
+for a missing or draft translation. This probe does not define archive
+indexing or hreflang policy, and does not enable Russian on main.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
