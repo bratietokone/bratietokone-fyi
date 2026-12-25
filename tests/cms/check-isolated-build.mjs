@@ -459,6 +459,7 @@ try {
   // Start every editor scenario from the same reference editorial dataset,
   // then install CMS-specific documents and settings with exclusive creation.
   await installVisualFixture(workspace);
+  const disabledLocaleConfig = await readFile(join(workspace.directory, localeConfigPath));
   await installCmsFixture(workspace);
   if (editor) {
     await installCmsFixture(workspace, 'builder');
@@ -990,9 +991,9 @@ try {
     console.log('[cms] News links resolve unique same-language keys and omit ambiguous or other-language targets');
     phase = 'localized publication output build';
     const beforeLocaleProbe = contentStatus(workspace.directory);
-    await verifyLocalizedPublicationBuild(workspace, group);
+    await verifyLocalizedPublicationBuild(workspace, group, disabledLocaleConfig);
     assert.equal(contentStatus(workspace.directory), beforeLocaleProbe, 'The locale probe must leave no content edits');
-    console.log('[cms] Localized publication routes, metadata, Blog/search, RSS and sitemap verified');
+    console.log('[cms] Localized publication output verified with Russian enabled and disabled');
     if (visual) {
       phase = 'fixed-content functional and visual regression';
       await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
