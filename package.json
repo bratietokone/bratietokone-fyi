@@ -32,6 +32,8 @@
     "local": "bash scripts/local-dev.sh",
     "test:e2e:install": "playwright install chromium",
     "test:e2e:built": "playwright test",
+    "test:e2e:extended:install": "playwright install firefox webkit",
+    "test:e2e:extended:built": "playwright test --config playwright.extended.config.ts",
     "test:e2e:reference:built": "playwright test --config playwright.reference.config.ts",
     "test:e2e": "npm run build && npm run test:e2e:built",
     "test:visual:capture": "node tests/helpers/visual-baselines.mjs clean-candidates && VISUAL_CAPTURE=1 playwright test --config playwright.visual.config.ts --update-snapshots=all",

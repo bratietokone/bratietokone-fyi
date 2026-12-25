@@ -324,6 +324,27 @@ Run Chromium smoke and functional tests on every PR. Add Firefox and WebKit as a
 
 Preserve the required GitHub Actions check named validate and its app binding. Integrate the browser suite into that job, or explicitly introduce a required aggregate check before splitting the job. Continue using read-only default permissions, SHA-pinned allowed GitHub actions, approval for external contributions, and no deployment secrets. Install browser binaries through the pinned Playwright CLI rather than adding an unreviewed external action. CI tests must fail on assertion failures, startup failures or missing required coverage; do not treat retries as a substitute for fixing flakes.
 
+### Optional Firefox and WebKit checks
+
+From a clean checkout, build once and run the same public functional
+checks against that local output on the pinned Playwright Firefox and
+WebKit engines. The extended run adds a 1920px layout check to the
+existing 1440, 768, 390 and 340px widths. It does not update screenshots
+or add work to the required Chromium validation.
+
+```bash
+npm ci --no-audit --no-fund
+npm run test:e2e:extended:install
+npm run build
+npm run test:e2e:extended:built
+```
+
+If a supported Linux test machine is missing browser system libraries,
+use `npx playwright install --with-deps firefox webkit` instead of the
+browser-only install. This suite serves `dist/` over loopback, not the
+live site; it does not test the installed Safari application, real
+mobile hardware or the Tina editor.
+
 Commands and exact CI order are documented in [README.md](../README.md#validate) and the [workflow](../.github/workflows/ci.yml). `npm run test:e2e:install` installs pinned Chromium; `npm run test:e2e` builds and checks actual routes; `npm run test:e2e:built` checks an existing fresh build. `npm run test:cms:workspace`, `npm run test:visual:workspace`, `npm run test:routes` and `npm run test:audit` run offline tests. `npm run test:cms:isolated` builds the isolated CMS fixture; `npm run test:cms:editor` additionally tests the editor; `npm run test:cms:editor -- --visual` adds the required fixed functional and visual suites. `npm run test:visual` is the standalone strict visual runner, `npm run test:visual:refresh` produces replacement candidates, and `npm run test:visual:public` captures optional current-site images. Do not directly run the reference-only built commands on actual dist; they require the isolated fixture marker. A compatible local Linux workstation or future test VM can run the relevant commands; screenshot approvals use the reference environment.
 
 ## Historical delivery sequence and ongoing acceptance

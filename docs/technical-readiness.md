@@ -376,6 +376,24 @@ keys or the other locale's paths. Each published page keeps its local
 owner, language, canonical URL and active menu entry. The same source
 files produce no Russian routes when the locale is disabled.
 
+**Deferred localization indexing.** Published routes and canonical URLs
+were verified for the isolated bilingual fixtures. The current head
+does not emit `hreflang` alternatives, and the language switcher links
+to language home pages, not paired documents. Review search-engine
+pairing separately before enabling the Russian edition. This does not
+block work on the currently enabled English edition.
+
+## Stage 7 browser evidence
+
+**Extended public functional checks.** An opt-in configuration runs the
+same fresh-build page, navigation and metadata checks with Playwright
+Firefox and WebKit, adding 1920px to the 340, 390, 768 and 1440px layout
+checks. The first six-page English build passed all 18 cases on the
+two engines, including the English Blog link and the legacy Publications
+URL. The required Chromium run and approved visual baselines are
+unchanged. This evidence does not cover the Tina editor, standalone
+Safari or real mobile devices.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
