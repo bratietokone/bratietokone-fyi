@@ -390,6 +390,41 @@ asserts 176/756/1606 HTML pages, one search row per publication and
 representative routes. Use the same host and repeat trials before
 comparing small changes. No thresholds are enforced.
 
+### Optional Blog browser scale benchmark
+
+From the committed checkout you want to measure, on the pinned Node version:
+
+```bash
+npm ci --no-audit --no-fund
+npm run test:e2e:install
+npm run test:performance:blog
+```
+
+The runner builds the same three synthetic datasets as the static benchmark.
+The local static server serves only the isolated output. Chromium makes
+three visits per scale, each in a fresh browser context at a 1440 × 900
+viewport, without CPU or network throttling. Server and filesystem caches
+are not reset across samples. The browser guard blocks external requests
+and fails on page errors or failed local responses. The benchmark is opt-in
+and does not change required CI, editorial files or approved screenshots.
+
+The output includes each sample and the median/min/max by scale:
+
+- **FCP:** Chromium's first-contentful-paint timestamp.
+- **Controls:** time from navigation to detection of search controls followed
+  by two animation frames, allowing a render opportunity.
+- **Search, no matches, reset:** time from capture of the final real input or
+  reset click event to the second animation-frame callback. This is a
+  render-opportunity proxy, not a physical display measurement, INP,
+  automation round-trip time or the duration of typing the whole query.
+
+Each sample asserts the initial count (150 / 700 / 1,500), a ten-result
+prefix, one matching article, a visible status with zero matches, and full
+restoration. Versions, host, viewport and sample count are printed alongside
+the results. Compare repeat runs under the same conditions; no latency
+thresholds are enforced. The benchmark does not start Tina or measure
+external transfer, real media, or the effect of a different layout.
+
 ## Historical delivery sequence and ongoing acceptance
 
 1. Inventory and architecture (this document).
