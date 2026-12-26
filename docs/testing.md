@@ -10,7 +10,7 @@ Current verified baseline (2026-12-14): [PR #38 CI run 49259194630](https://gith
 | Audit report and policy | 15 |
 | Actual public site | 6 |
 | Isolated editor | 11 |
-| Fixed reference functional | 39 |
+| Fixed reference functional | 45 |
 | Fixed reference visual | 22 |
 | **Total** | **105** |
 

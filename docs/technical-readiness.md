@@ -483,6 +483,31 @@ measured from its separate process start. This is not a measurement of
 the end-user launcher, a large media library, authoring every content
 type or production network latency.
 
+### Stage 8 focused contrast measurement
+
+The previous theme toggle ring used 40% opacity. On the built Blog header,
+a rendered pixel through the ring measured 1.86:1 (light) and 2.60:1
+(dark) against the underlying header at 1440px in Chromium 158. The
+keyboard-focused button now uses an opaque two-pixel outline with a
+two-pixel offset, using the existing heading color. Unfocused styles
+and theme tokens are unchanged.
+
+Six fixed-reference browser checks cover both themes: Blog title,
+subtitle and RSS link; Services introduction; and the actual rendered
+theme-switch focus outline at 390px and 1440px. The lowest measured
+text contrast across the samples was 5.31:1 (light RSS). The new
+outline's top-edge sample was 21.00:1 (light) and 19.13:1 (dark) in
+Chromium 158 at both widths. These are sample points, not proof about
+every edge, viewport, component, color scheme or editable theme.
+
+Text samples use computed color and an opaque solid ancestor backdrop,
+converted to sRGB; the focus test compares rendered pixels over the
+translucent header. Thresholds follow the W3C guidance for
+[minimum text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+for the author-defined focus indicator. Images, gradients, forced colors
+and the rest of the accessibility criteria are outside this check.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
