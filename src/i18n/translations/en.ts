@@ -32,6 +32,7 @@ export const en = {
   video: { title: 'YouTube video', load: 'Load YouTube player', privacy: 'Loading the player connects to YouTube. Playback does not start automatically.', watch: 'Watch on YouTube', language: 'Video language' },
   support: { heading: 'Support' },
   common: {
+    skipToMainContent: 'Skip to main content',
     readMore: 'Read more',
     viewAll: 'View all',
     language: 'Language',

@@ -32,6 +32,7 @@ export const ru = {
   video: { title: 'Видео YouTube', load: 'Загрузить плеер YouTube', privacy: 'При загрузке плеера устанавливается соединение с YouTube. Воспроизведение не начинается автоматически.', watch: 'Смотреть на YouTube', language: 'Язык видео' },
   support: { heading: 'Поддержка' },
   common: {
+    skipToMainContent: 'Перейти к основному содержимому',
     readMore: 'Читать далее',
     viewAll: 'Смотреть все',
     language: 'Язык',
