@@ -435,6 +435,30 @@ must parse and filter. The next measurement should isolate browser
 rendering and search latency. Tina indexing and save time, real network
 transfer, accessibility and cache decisions are not covered by this run.
 
+### Stage 8 Blog browser measurement
+
+The opt-in [Blog browser benchmark](testing.md#optional-blog-browser-scale-benchmark)
+ran three fresh browser contexts per scale on Debian 13 x86-64, AMD EPYC
+9V74 (nine visible logical CPUs), Node 22.23.4, and headless Chromium
+158.0.8127.0. The portable local browser was used because the pinned
+Chromium download was unavailable on this host. Viewport was 1440 × 900,
+loopback, without throttling. Dependencies and the pinned vendor snapshot
+were prepared before the run. Values are median (min–max), in milliseconds.
+
+| Publication rows | First contentful paint | Search controls | Final search key | No-match key | Reset |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 150 | 80 (64–104) | 87.3 (77.9–113) | 17.6 (11.2–22.1) | 14.7 (14–16.6) | 28.7 (27.7–28.7) |
+| 700 | 112 (104–112) | 152.3 (147.6–160.5) | 14.5 (11–19.1) | 8.9 (8.4–9.7) | 54.1 (50.3–69.3) |
+| 1500 | 196 (172–212) | 292.4 (289.4–342) | 9.3 (7.1–16.3) | 21.2 (17.2–22.9) | 165.2 (149.3–182.9) |
+
+Every visit verified ten prefix matches, one exact article, the no-match
+state and full restoration. The event timings include two animation-frame
+callbacks (an opportunity to render), not physical paint timestamps or
+INP. Reading conditions are synthetic: no network or CPU throttling, real
+media or standalone mobile devices. No thresholds or optimization choices
+follow from three samples on one host. Tina start, indexing and save time
+still require a separate measurement.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
