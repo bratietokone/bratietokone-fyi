@@ -413,6 +413,28 @@ matching header item has `aria-current="page"`. The ordinary unfocused
 appearance and the approved screenshots are unchanged. This is a
 keyboard/navigation check, not a contrast or full accessibility audit.
 
+### Stage 8 static scale measurement
+
+The opt-in [static benchmark](testing.md#optional-static-build-scale-benchmark)
+ran once per dataset on Debian 13 x86-64, AMD EPYC 9V74 (nine visible
+logical CPUs, about 9.7 GiB visible RAM), Node 22.23.4, Python 3.12.16 and
+Astro 7.4.14, on the post-keyboard baseline (`8ee1006`). Locked dependencies
+and the vendor snapshot were prepared outside the timed builds. Logs were
+redirected to a file. These are sample measurements, not budgets.
+
+| Projects / articles / news | HTML pages | Full build | Peak child RSS, MiB | Output, MiB | Blog HTML, KiB raw / gzip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 20 / 100 / 50 | 176 | 14.63 s | 831 | 6.00 | 114.6 / 7.8 |
+| 50 / 500 / 200 | 756 | 16.88 s | 901 | 15.97 | 483.9 / 17.2 |
+| 100 / 1000 / 500 | 1606 | 21.06 s | 903 | 30.55 | 1018.6 / 30.2 |
+
+Bundled assets under `_astro/` stayed at 353,688 bytes; the fixed data does
+not model large, varied images or downloads. The largest Blog renders 1500
+rows. Gzip reduces transfer size but does not reduce the DOM the reader
+must parse and filter. The next measurement should isolate browser
+rendering and search latency. Tina indexing and save time, real network
+transfer, accessibility and cache decisions are not covered by this run.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.
