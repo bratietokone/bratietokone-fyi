@@ -125,9 +125,10 @@ async function waitForReady(label, group, owned, probe, timeout = 120000) {
   throw new Error(label + ' readiness timed out: ' + last);
 }
 
-export async function startCmsServers(workspace, group, { title = 'CMS fixture page', description } = {}) {
+export async function startCmsServers(workspace, group, { title = 'CMS fixture page', description, onReady } = {}) {
   await assertCmsPortsFree();
   const bin = (name) => join(workspace.directory, 'node_modules', '.bin', name);
+  const tinaStarted = performance.now();
   const tina = group.start(bin('tinacms'), [
     'dev', '--port', String(cmsPorts.tina),
     '--datalayer-port', String(cmsPorts.data), '--noTelemetry',
@@ -146,6 +147,8 @@ export async function startCmsServers(workspace, group, { title = 'CMS fixture p
         (description === undefined || body.data.pagesEn.description === description);
     });
 
+    onReady?.('tinaGraphqlMs', performance.now() - tinaStarted);
+    const astroStarted = performance.now();
     astro = group.start(bin('astro'), [
       'dev', '--host', '127.0.0.1', '--port', String(cmsPorts.site),
     ], { ASTRO_TELEMETRY_DISABLED: '1' });
@@ -161,6 +164,7 @@ export async function startCmsServers(workspace, group, { title = 'CMS fixture p
         adminHtml.includes('localhost:' + cmsPorts.tina);
     });
     group.assertRunning(tina);
+    onReady?.('astroAdminMs', performance.now() - astroStarted);
     console.log('[cms] Local GraphQL and Astro editor endpoints ready');
     return async () => {
       // Stop Astro before Tina; both are owned process groups.

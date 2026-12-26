@@ -459,6 +459,30 @@ media or standalone mobile devices. No thresholds or optimization choices
 follow from three samples on one host. Tina start, indexing and save time
 still require a separate measurement.
 
+### Stage 8 local Tina measurement
+
+The opt-in [editor benchmark](testing.md#optional-tina-editor-scale-benchmark)
+ran once per scale on Debian 13 x86-64, AMD EPYC 9V74 (nine visible
+logical CPUs), Node 22.23.4, Tina CLI 4.0.5, Astro
+7.4.14 and headless Chromium 158.0.8127.0 at 1440 × 900. Dependencies and
+the pinned vendor snapshot were prepared outside the timed run; a portable
+local Chromium was used because the pinned download is unavailable on
+this host. Each stage is elapsed seconds in the isolated loopback harness.
+
+| Projects / articles / news | Tina GraphQL ready | Astro preview/admin ready | First article open | Save to file | Reopen |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 20 / 100 / 50 | 9.45 | 4.62 | 5.86 | 0.43 | 2.59 |
+| 50 / 500 / 200 | 8.92 | 6.49 | 5.71 | 0.76 | 2.64 |
+| 100 / 1000 / 500 | 10.64 | 6.88 | 6.65 | 0.57 | 2.67 |
+
+Each run saved the title of the final article through the UI, read the
+expected Markdown file, and reopened the same record to confirm the saved
+title. Timings are observations, not thresholds. Tina schema generation,
+indexing and polling are included in GraphQL readiness; Astro readiness is
+measured from its separate process start. This is not a measurement of
+the end-user launcher, a large media library, authoring every content
+type or production network latency.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.

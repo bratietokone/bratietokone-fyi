@@ -425,6 +425,44 @@ the results. Compare repeat runs under the same conditions; no latency
 thresholds are enforced. The benchmark does not start Tina or measure
 external transfer, real media, or the effect of a different layout.
 
+### Optional Tina editor scale benchmark
+
+From a committed checkout on the pinned Node version:
+
+```bash
+npm ci --no-audit --no-fund
+npm run test:e2e:install
+npm run test:performance:tina
+```
+
+This opt-in runner uses the same three synthetic content scales, with one
+cold process start per scale. The test data is in a committed, disposable
+export with no remotes. It clears the generated Tina admin and
+Astro/Vite caches before each start; dependencies, filesystem caches and
+the host remain in place. All editor requests stay on the fixture ports.
+Those ports (4329, 4401 and 9401) must be free. No paid services,
+production files, deployments or approved screenshots are involved.
+
+The measurements separate:
+
+- **Tina GraphQL:** process start to a successful query for the indexed
+  readiness page. Includes setup, schema generation, local indexing and
+  readiness polling; not a pure indexing measurement.
+- **Astro admin:** separate Astro process start to both the expected page
+  and generated admin being served. The two processes start sequentially
+  in this harness, unlike timings you might observe from your local launcher.
+- **Open, save, reopen:** editor route to title field; beginning the Save
+  action to a successful mutation and the expected title in the Markdown
+  file; and a fresh editor navigation to that title in the same browser context. Browser
+  startup and fixture generation are excluded. The reopened tab can reuse
+  browser caches.
+
+Each sample edits the final synthetic article, checks that the original
+body survives and confirms the new title after reopening. The runner prints
+one observation per scale and host/runtime details, not a threshold or a
+repeatability claim. There is no required CI benchmark and no changes
+to the source checkout or saved authoring content.
+
 ## Historical delivery sequence and ongoing acceptance
 
 1. Inventory and architecture (this document).
