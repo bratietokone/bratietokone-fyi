@@ -365,6 +365,31 @@ after the run.
 
 Commands and exact CI order are documented in [README.md](../README.md#validate) and the [workflow](../.github/workflows/ci.yml). `npm run test:e2e:install` installs pinned Chromium; `npm run test:e2e` builds and checks actual routes; `npm run test:e2e:built` checks an existing fresh build. `npm run test:cms:workspace`, `npm run test:visual:workspace`, `npm run test:routes` and `npm run test:audit` run offline tests. `npm run test:cms:isolated` builds the isolated CMS fixture; `npm run test:cms:editor` additionally tests the editor; `npm run test:cms:editor -- --visual` adds the required fixed functional and visual suites. `npm run test:visual` is the standalone strict visual runner, `npm run test:visual:refresh` produces replacement candidates, and `npm run test:visual:public` captures optional current-site images. Do not directly run the reference-only built commands on actual dist; they require the isolated fixture marker. A compatible local Linux workstation or future test VM can run the relevant commands; screenshot approvals use the reference environment.
 
+### Optional static build scale benchmark
+
+On Linux with Python 3 and the pinned Node version, run from a committed
+checkout:
+
+```bash
+npm ci --no-audit --no-fund
+npm run test:performance:static
+```
+
+The runner exports Git HEAD and replaces content with a fixed synthetic
+fixture. It tests 20/100/50, 50/500/200 and 100/1000/500
+projects/articles/news in that order. Every project has a mini-site and
+each publication references a project. No production files or visual
+baselines are touched. This benchmark is not part of required CI.
+
+The final JSON reports full clean-build time (including type checks),
+maximum child-process RSS in KiB (not the process tree sum), static
+output and `_astro` bytes, and raw and gzip-compressed Blog HTML bytes.
+Dependencies, fixture creation, pinned vendor download and result
+inspection are outside the measured interval. Astro data and Vite caches are reset between runs; filesystem caches are not. The runner
+asserts 176/756/1606 HTML pages, one search row per publication and
+representative routes. Use the same host and repeat trials before
+comparing small changes. No thresholds are enforced.
+
 ## Historical delivery sequence and ongoing acceptance
 
 1. Inventory and architecture (this document).

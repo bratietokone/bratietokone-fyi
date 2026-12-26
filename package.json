@@ -37,6 +37,7 @@
     "test:e2e:extended:reference": "node tests/visual/check-isolated-visual.mjs --extended",
     "test:e2e:reference:built": "playwright test --config playwright.reference.config.ts",
     "test:e2e": "npm run build && npm run test:e2e:built",
+    "test:performance:static": "node tests/performance/check-static-scale.mjs",
     "test:visual:capture": "node tests/helpers/visual-baselines.mjs clean-candidates && VISUAL_CAPTURE=1 playwright test --config playwright.visual.config.ts --update-snapshots=all",
     "test:visual:verify-capture": "VISUAL_CAPTURE=1 playwright test --config playwright.visual.config.ts --update-snapshots=none && node tests/helpers/visual-baselines.mjs seal-candidates",
     "test:visual:built": "node tests/helpers/visual-baselines.mjs verify-approved && playwright test --config playwright.visual.config.ts --update-snapshots=none",
