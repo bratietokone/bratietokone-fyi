@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { publicationSeoSources, verifyPublicationSeo } from './cms-publication-seo.mjs';
 import { localeConfigPath } from './cms-workspace.mjs';
 import { localizedProjectSources, verifyLocalizedProjectOutput } from './cms-localized-projects.mjs';
 
@@ -21,7 +22,7 @@ const sources = [
   ...articles.map(([locale, slug, key, state, marker]) => [sourcePath(locale, slug), articleSource(key, state, marker)]),
   ...localizedProjectSources,
 ];
-export const localizedOutputProbePaths = sources.map(([path]) => path);
+export const localizedOutputProbePaths = [...sources, ...publicationSeoSources].map(([path]) => path);
 
 function articleSource(key, state, marker) {
   return [
@@ -100,17 +101,23 @@ export async function verifyLocalizedOutputBuild(workspace, group, disabledLocal
     await verifyLocalizedOutput(outDir, russianEnabled);
   };
 
-  try {
-    for (const [path, source] of sources) {
+  const writeSources = async entries => {
+    for (const [path, source] of entries) {
       const file = join(workspace.directory, path);
       await writeFile(file, source, { flag: 'wx' });
       created.set(file, source);
     }
+  };
+
+  try {
+    await writeSources(sources);
     await build('both-locales', true);
     // Keep the translations on disk. Switch only the locale config, using
     // the same disabled bytes installed by the isolated reference fixture.
     await writeFile(localeConfig, disabledLocaleConfig);
+    await writeSources(publicationSeoSources);
     await build('disabled-russian', false);
+    await verifyPublicationSeo(join(workspace.root, 'localized-output-disabled-russian'), origin);
     for (const [file, source] of created) {
       assert.equal(await readFile(file, 'utf8'), source, 'Build changed a localized source: ' + file);
     }

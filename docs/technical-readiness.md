@@ -508,6 +508,25 @@ and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-con
 for the author-defined focus indicator. Images, gradients, forced colors
 and the rest of the accessibility criteria are outside this check.
 
+### Stage 8 publication SEO in static output
+
+The isolated CMS editor suite checks a public copy of the existing
+Russian-disabled test build, with the admin directory excluded as in
+the public test harness. A synthetic article uses its cover for its
+absolute Open Graph image. A synthetic news entry overrides the share
+image and canonical; the canonical and Open Graph URL share the
+override, including an escaped query separator, while sitemap and RSS
+keep the real public route. Both image files exist in the public copy.
+An unpublished news draft produces no HTML, sitemap entry or RSS item.
+
+An archived news item is still a direct public page with an archive
+notice and no RSS item. The observed default is that its route appears
+in the sitemap and its HTML has no robots meta tag; the test logs these
+two observations rather than setting a new archive indexability policy.
+No public routes, indexing directives, or editorial content changed.
+This check does not verify how search engines index pages, or add
+language alternates.
+
 ## Execution order and acceptance
 
 - [x] **0. Inventory:** check main, open PRs, CI, existing delivery history, source/test contracts and stale roadmap entries.

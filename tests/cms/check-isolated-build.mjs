@@ -989,11 +989,11 @@ try {
     await verifyNewsReferenceBuild(workspace, group);
     assert.equal(contentStatus(workspace.directory), beforeReferenceProbe, 'The reference probe must leave no content edits');
     console.log('[cms] News links resolve unique same-language keys and omit ambiguous or other-language targets');
-    phase = 'localized publication and mini-site output build';
+    phase = 'localized publication, mini-site and public SEO output build';
     const beforeLocaleProbe = contentStatus(workspace.directory);
     await verifyLocalizedOutputBuild(workspace, group, disabledLocaleConfig);
     assert.equal(contentStatus(workspace.directory), beforeLocaleProbe, 'The locale probe must leave no content edits');
-    console.log('[cms] Localized publication and mini-site output verified with Russian enabled and disabled');
+    console.log('[cms] Localized publication and mini-site output verified in both locale modes; public publication SEO verified');
     if (visual) {
       phase = 'fixed-content functional and visual regression';
       await runVisualFixture(workspace, group, { browserExecutable, reportRoot: repositoryRoot, functional: true });
