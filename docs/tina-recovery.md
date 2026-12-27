@@ -24,3 +24,15 @@ A “Save Failed” message does not establish whether the write reached disk. A
 5. Start with `npm run local`, reopen the document and check the preview. If a change rewrote references in other documents, inspect those paths separately before restoring anything else.
 
 The browser suite rehearses both request outcomes on synthetic pages and restores one tracked page while preserving a separate pending edit. It does not simulate interruption in the middle of a filesystem write or prove atomic recovery for linked changes.
+
+
+## If you need only one setting back
+
+  Use the same disk-first check for settings. For example, global theme settings
+  live at `src/config/theme/theme.json`. If you want to undo the default mode but
+  keep newer palette changes, do not restore the whole file. Stop the editor,
+  back up the JSON file, compare it with a known-good version and replace only
+  the unwanted value. Review the diff before starting Tina again. Reopen Theme
+  settings and check that the preview uses the recovered mode and still shows
+  the newer palette. The isolated suite exercises both fresh process starts:
+  first after the lost confirmation, and again after the one-field recovery.

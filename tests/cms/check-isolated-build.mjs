@@ -426,7 +426,7 @@ async function verifyOpenersBuild() {
   assert.match(countdown, /CMS Seconds/);
 }
 
-async function verifyRestartedTheme() {
+async function verifyRestartedTheme(mode) {
   const options = { redirect: 'error', signal: AbortSignal.timeout(10000) };
   const [query, site] = await Promise.all([
     fetch(tinaOrigin + '/graphql', {
@@ -440,11 +440,12 @@ async function verifyRestartedTheme() {
   const result = await query.json();
   assert.deepEqual(result.errors ?? [], []);
   assert.deepEqual(result.data.themeSettings, {
-    mode: 'dark', allowVisitorSwitcher: false,
+    mode, allowVisitorSwitcher: false,
     light: { accent: { preset: 'green' } },
     dark: { background: '#182331', accent: { preset: 'custom', custom: { primary: '#7ab8ee' } } },
   });
   const html = await site.text();
+  assert.match(html, new RegExp('\\bdefaultTheme\\s*=\\s*["\\x27]' + mode + '["\\x27]'));
   assert.match(html, /--theme-light-primary:#16a34a;/);
   assert.match(html, /--theme-dark-primary:#7ab8ee;/);
   assert.match(html, /--theme-dark-background:#182331;/);
@@ -582,17 +583,34 @@ try {
     const savedBytes = await readFile(savedFile);
     const savedThemeFile = join(workspace.directory, themeSettingsPath);
     const savedThemeBytes = await readFile(savedThemeFile);
-    const stopRestartedServers = await startCmsServers(workspace, group, {
-      title: 'CMS browser saved title',
-      description: 'CMS browser saved description',
-    });
+    const options = { title: 'CMS browser saved title', description: 'CMS browser saved description' };
+    const stopRestartedServers = await startCmsServers(workspace, group, options);
     try {
       assert.deepEqual(await readFile(savedFile), savedBytes, 'Restart rewrote the saved page');
-      await verifyRestartedTheme();
+      await verifyRestartedTheme('light');
       assert.deepEqual(await readFile(savedThemeFile), savedThemeBytes, 'Restart rewrote the saved theme');
-      console.log('[cms] Saved page and global theme verified after a fresh Tina and Astro process start');
     } finally {
       await stopRestartedServers();
+    }
+
+    // Reconcile just the unwanted field with the last known good value while
+    // both processes are stopped. Keep the separately edited palette.
+    const savedTheme = JSON.parse(savedThemeBytes.toString('utf8'));
+    assert.equal(savedTheme.mode, 'light');
+    const interruptedTheme = savedThemeBytes.toString('utf8');
+    const modeField = /("mode"\s*:\s*)"light"/g;
+    assert.equal([...interruptedTheme.matchAll(modeField)].length, 1);
+    const recoveredTheme = interruptedTheme.replace(modeField, '$1"dark"');
+    assert.deepEqual(JSON.parse(recoveredTheme), { ...savedTheme, mode: 'dark' });
+    await writeFile(savedThemeFile, recoveredTheme);
+    const stopRecoveredServers = await startCmsServers(workspace, group, options);
+    try {
+      await verifyRestartedTheme('dark');
+      assert.equal(await readFile(savedThemeFile, 'utf8'), recoveredTheme, 'Restart rewrote the recovered theme');
+      assert.deepEqual(await readFile(savedFile), savedBytes, 'Theme recovery rewrote the saved page');
+      console.log('[cms] Lost confirmation and selective theme recovery verified across fresh Tina and Astro starts');
+    } finally {
+      await stopRecoveredServers();
     }
     assert.deepEqual(contentStatus(workspace.directory).trimEnd().split('\n').map((line) => line.trimStart()).sort(),
       [...[fixturePath, builderFixturePath, widgetFixturePath, offerFixturePath, openersFixturePath, featureSourceFixturePath, featureCollectionFixturePath, iconFixturePath, chromeFixturePath,
