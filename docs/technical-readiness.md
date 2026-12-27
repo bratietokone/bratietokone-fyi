@@ -539,7 +539,15 @@ language alternates.
 - [x] **7. Browser/visual baseline:** separate opt-in Firefox/WebKit runs for public output and populated fixtures; approved PNGs and mandatory Chromium CI unchanged. Real Safari and mobile devices are outside this baseline.
 - [ ] **8. SEO, accessibility and performance:** automate applicable WCAG 2.2 AA checks, review what requires keyboard/manual checks, and record dataset, environment and measurements.
 - [ ] **9. Security:** review dependencies, public output and CI boundaries; ask before accepting risks, new exceptions or scope changes. If privileged settings cannot be read, record what could and could not be verified.
-- [ ] **10. Data recovery:** rehearse restoration in a disposable workspace and record operator steps.
+  The shipped CI preparation in #143 rejects known local-only paths and excludes
+  the generated editor from the actual public tree. Exact main run 52170101440
+  passed the output check and dependency audit under the existing policy; the
+  release artifact and deploy steps were skipped. Code review confirms the
+  release path requires a successful opted-in main build and deploy consumes
+  that artifact without rebuilding. Production environment settings, VPS,
+  credentials, file contents and archive members were not inspected. Existing
+  dependency exceptions still require review before 2027-02-01 UTC.
+- [ ] **10. Data recovery:** rehearse restoration in a disposable workspace and record [operator steps](tina-recovery.md).
 - [ ] **11. Final stabilization:** verify clean install and update, repeat complete test suites, resolve blockers, and deliver an operator guide and readiness report with evidence, residual limitations and no production deployment.
 
 Keep each PR focused. Check current main before editing, run the focused local
