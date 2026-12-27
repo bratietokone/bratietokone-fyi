@@ -117,6 +117,7 @@ npm run test:cms:workspace
 npm run test:visual:workspace
 npm run test:routes
 npm run test:audit
+npm run test:public-output
 npm run audit:dependencies
 npm ci --no-audit --no-fund
 npm run tina:check
@@ -124,7 +125,7 @@ npm run astrowind:check
 npm run build
 ```
 
-`npm run build` already includes `astro check`; use `npm run check` alone when only type checking is needed. The launcher `local -- check` runs only Tina, widget inventory and build checks; it is not the full required CI. For full browser coverage, install the pinned Chromium browser, run `npm run test:e2e:built` on the fresh build, then `npm run test:cms:editor -- --visual` against a committed revision. The latter exports committed HEAD, not working-tree edits. CI runs all these test groups and additionally sanitizes the real static output before browser checks and any publication. See [testing](docs/testing.md) for coverage and reference setup.
+`npm run build` already includes `astro check`; use `npm run check` alone when only type checking is needed. The launcher `local -- check` runs only Tina, widget inventory and build checks; it is not the full required CI. For full browser coverage, install the pinned Chromium browser, run `npm run test:e2e:built` on the fresh build, then `npm run test:cms:editor -- --visual` against a committed revision. The latter exports committed HEAD, not working-tree edits. CI runs all these test groups and additionally runs `npm run prepare:public` on the real static output before browser checks and any publication. Run that command after the build to reproduce the CI boundary locally; it removes the generated root admin from `dist/`. See [testing](docs/testing.md) for coverage and reference setup.
 
 `astrowind:check` verifies that every widget in the pinned upstream AstroWind snapshot is accounted for by our Widget Registry or a global adapter. A new upstream widget therefore cannot silently disappear from the local editing experience.
 

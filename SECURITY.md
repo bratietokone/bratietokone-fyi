@@ -12,6 +12,7 @@ Include a description, affected revision, reproduction steps and impact. Do not 
 - Production credentials belong in the protected GitHub environment, not in source files or repository variables.
 - Do not test against the live website without authorization.
 - The production website is static; the local TinaCMS editor is not published.
+- The CI public-output check rejects symlinks, special entries and recognized local-only filenames (including dotenv and key files) outside the removed root Tina admin. It does not scan file contents or inspect archives.
 - Production publication requires the exact public artifact from a successful full CI run on `main`. Never introduce an independent path that bypasses validation.
 - A draft in this public Git repository is not confidential, even if excluded from the generated website.
 - Files under `public/downloads/` are published directly, regardless of editorial status or references. Review their contents, archive members, metadata and licenses before committing. The download path/type guard does not inspect malware or prove that a file is safe. Do not use this directory for private drafts, credentials or unreviewed files.
