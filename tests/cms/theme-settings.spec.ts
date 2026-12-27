@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
-import type { Locator } from '@playwright/test';
+import type { Locator, Request, Route } from '@playwright/test';
 
 const route = '/admin/index.html#/collections/edit/themeSettings/theme';
 const file = 'src/config/theme/theme.json';
@@ -172,4 +172,53 @@ test('global theme mode, visitor precedence and palette persist through Tina', a
   });
 
   expect(errors, 'Uncaught editor or page errors').toEqual([]);
+});
+
+test('keep the saved theme when its confirmation is lost', async ({ page }) => {
+  const mode = page.locator('select[name="mode"]');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const graphQL = (url: URL) => url.pathname === '/graphql';
+  function isThemeSave(request: Request) {
+    const url = new URL(request.url());
+    if (!['localhost', '127.0.0.1'].includes(url.hostname) || url.port !== '4401' ||
+        !graphQL(url) || request.method() !== 'POST') return false;
+    const body = request.postDataJSON();
+    return /\bmutation\b[\s\S]*\bupdateDocument\b/.test(body?.query ?? '') &&
+      body?.variables?.collection === 'themeSettings' && body?.variables?.relativePath === 'theme.json';
+  }
+  let sent = 0;
+  let accepted = false;
+  async function dropReply(route: Route) {
+    if (!isThemeSave(route.request())) return route.fallback();
+    sent += 1;
+    try {
+      const response = await route.fetch({ maxRedirects: 0, maxRetries: 0, timeout: 15000 });
+      const result = await response.json();
+      accepted = response.ok() && Boolean(result.data) && !result.errors?.length;
+    } finally {
+      await route.abort('failed');
+    }
+  }
+
+  await enterEditor(page, route, mode);
+  await expect(mode).toHaveValue('dark');
+  const expected = JSON.parse(await readFile(file, 'utf8'));
+  expect(expected.mode).toBe('dark');
+  await mode.selectOption('light');
+  await expect(save).toBeEnabled();
+
+  await page.route(graphQL, dropReply);
+  try {
+    await Promise.all([
+      page.waitForEvent('requestfailed', { predicate: isThemeSave, timeout: 20000 }),
+      save.click(),
+    ]);
+    await expect(page.getByRole('heading', { name: 'Save Failed', exact: true })).toBeVisible();
+    expect(sent).toBe(1);
+    expect(accepted).toBe(true);
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ ...expected, mode: 'light' });
+  } finally {
+    await page.unroute(graphQL, dropReply);
+  }
+  // The runner restarts both processes to check this write before recovery.
 });
