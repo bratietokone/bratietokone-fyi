@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import type { Request, Route } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test, enterEditor, saveDocument } from '../helpers/cms-browser';
 
 const editRoute = '/admin/index.html#/collections/edit/pagesEn/cms-test-page';
@@ -108,4 +109,75 @@ test('retry an interrupted save and reopen the saved synthetic page', async ({ p
   const html = await (await request.get('/cms-test-page/', { maxRedirects: 0 })).text();
   expect(html).toContain(savedDescription);
   expect(errors, 'Uncaught editor errors').toEqual([]);
+});
+
+test('reopen a committed save whose confirmation was lost and restore only that page', async ({ page, request }) => {
+  const title = page.locator('input[name="title"]');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const neighbor = 'src/content/settings/ru.json';
+  const git = (...args: string[]) => execFileSync('git', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const baseline = git('show', 'HEAD:' + file);
+  const previous = await readFile(file);
+  const neighborBefore = await readFile(neighbor);
+  const neighborEdited = Buffer.concat([neighborBefore, Buffer.from('\n')]);
+  const writtenTitle = 'CMS title saved without confirmation';
+  const graphQL = (url: URL) => url.pathname === '/graphql';
+  let writes = 0;
+  let receivedSuccessfulReply = false;
+
+  async function dropReply(route: Route) {
+    if (!isFixtureSave(route.request())) return route.fallback();
+    writes += 1;
+    try {
+      // Only the exact synthetic mutation on loopback reaches Tina.
+      const response = await route.fetch({ maxRedirects: 0, maxRetries: 0, timeout: 15000 });
+      const result = await response.json();
+      receivedSuccessfulReply = response.ok() && Boolean(result.data) && !result.errors?.length;
+    } finally {
+      await route.abort('failed');
+    }
+  }
+
+  try {
+    await writeFile(neighbor, neighborEdited);
+    await enterEditor(page, editRoute, title);
+    await title.fill(writtenTitle);
+    await expect(save).toBeEnabled();
+
+    await page.route(graphQL, dropReply);
+    try {
+      const [failure] = await Promise.all([
+        page.waitForEvent('requestfailed', { predicate: isFixtureSave, timeout: 20000 }),
+        save.click(),
+      ]);
+      expect(failure.failure()?.errorText).toBe('net::ERR_FAILED');
+      await expect(page.getByRole('heading', { name: 'Save Failed', exact: true })).toBeVisible();
+      expect(receivedSuccessfulReply).toBe(true);
+      expect(writes).toBe(1);
+      const markdown = await readFile(file, 'utf8');
+      expect(markdown).toContain(writtenTitle);
+      expect(markdown).toContain('CMS fixture baseline heading');
+      expect(markdown).toMatch(/^translationKey:\s*['"]?cms-test-page['"]?\s*$/m);
+      await enterEditor(page, editRoute, title);
+      await expect(title).toHaveValue(writtenTitle);
+      await expect(save).toBeDisabled();
+      expect(writes).toBe(1);
+    } finally {
+      await page.unroute(graphQL, dropReply);
+    }
+
+    git('restore', '--source=HEAD', '--', file);
+    expect(await readFile(file)).toEqual(baseline);
+    expect(await readFile(neighbor)).toEqual(neighborEdited);
+    await expect.poll(async () => {
+      const response = await request.get('/cms-test-page/', { maxRedirects: 0 });
+      if (!response.ok()) return false;
+      const html = await response.text();
+      return html.includes(initialTitle) && !html.includes(writtenTitle);
+    }).toBe(true);
+  } finally {
+    // Preserve the saved result expected by subsequent locale/restart checks.
+    await writeFile(file, previous);
+    await writeFile(neighbor, neighborBefore);
+  }
 });
