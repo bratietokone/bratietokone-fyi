@@ -41,6 +41,7 @@ jobs:
           npm run test:routes
           npm run test:audit
           npm run test:public-output
+          npm run test:local-update
       - name: Audit locked npm dependencies (including development)
         run: npm run audit:dependencies
       - run: npm ci --no-audit --no-fund
