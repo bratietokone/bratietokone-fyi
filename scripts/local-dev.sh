@@ -42,7 +42,7 @@ update_repository() {
   fi
   echo '[local] Fetching origin/main (fast-forward only)...'
   git fetch origin main
-  git merge --ff-only origin/main
+  git merge --ff-only --no-overwrite-ignore origin/main
 }
 
 activate_node() {

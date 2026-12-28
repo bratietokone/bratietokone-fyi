@@ -85,9 +85,9 @@ npm run local -- check    # Tina, AstroWind coverage, and production build
 
 The launcher reads `.nvmrc` (using nvm when installed) and reuses `node_modules/` unless dependencies are missing or package metadata has changed. Its incremental installation uses `npm install`, not the clean, lockfile-based `npm ci` used by CI. Review unexpected lockfile changes and do not commit them as incidental content edits. The existing AstroWind pin check also reuses `vendor/astrowind/` without downloading again.
 
-The update mode runs only from the `main` branch, refuses to run if tracked files have local edits, and updates with `git merge --ff-only`. It **never** resets, stashes, or deletes local content. Commit or stash your edits before updating. If Git cannot safely apply an update (including an untracked-file collision), it stops.
+The update mode runs only from the `main` branch, refuses to run if tracked files have local edits, and updates with `git merge --ff-only --no-overwrite-ignore`. It **never** resets, stashes, or deletes local content. Commit or stash your edits before updating. If Git cannot safely apply an update (including a collision with an untracked or ignored file), it stops.
 
-For ordinary work, use `npm run local` without updating or clearing caches. The commands below remain available directly for advanced use.
+For ordinary work, use `npm run local` without updating or clearing caches. Tina generates its local schema lock under `tina/`; it is not an editorial change and is ignored. The npm dependency lockfile remains tracked. See the [local TinaCMS guide](docs/tina-local.md) for a first edit, updates and recovery. The commands below remain available directly for advanced use.
 
 ## Development
 
@@ -118,6 +118,7 @@ npm run test:visual:workspace
 npm run test:routes
 npm run test:audit
 npm run test:public-output
+npm run test:local-update
 npm run audit:dependencies
 npm ci --no-audit --no-fund
 npm run tina:check
